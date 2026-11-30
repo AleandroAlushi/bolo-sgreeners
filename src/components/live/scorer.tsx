@@ -131,43 +131,69 @@ function Scorer({ game: initialGame, initialEvents, ownName, opponentName, photo
     }
   }, [game.id, events, pendingIds, deletedIds]);
 
-  // invio al database ogni secondo e mezzo (si riprova finché non va)
-  const flushing = useRef(false);
-  const flush = useCallback(async () => {
-    if (flushing.current) return;
-    flushing.current = true;
-    try {
-      let ok = true;
-      if (pendingIds.length) {
-        const rows = events.filter((e) => pendingIds.includes(e.id)).map((e) => ({ ...e, game_id: game.id }));
-        const { error } = rows.length ? await db.from("live_events").upsert(rows) : { error: null };
-        if (error) ok = false;
-        else setPendingIds((p) => p.filter((id) => !rows.some((r) => r.id === id)));
-      }
-      if (deletedIds.length) {
-        const { error } = await db.from("live_events").delete().in("id", deletedIds);
-        if (error) ok = false;
-        else setDeletedIds((d) => d.filter((id) => !deletedIds.includes(id)));
-      }
-      if (gameDirty) {
-        const { error } = await db
-          .from("live_games")
-          .update({
-            status: game.status,
-            period: game.period,
-            clock_remaining: game.clock_remaining,
-            clock_running: game.clock_running,
-            clock_updated_at: game.clock_updated_at,
-          })
-          .eq("id", game.id);
-        if (error) ok = false;
-        else setGameDirty(false);
-      }
-      setOnline(ok);
-    } finally {
-      flushing.current = false;
+  // ultimo stato noto, per il salvataggio finale (che aspetta gli invii in corso)
+  const left = useRef({ pending: pendingIds.length, deleted: deletedIds.length });
+  useEffect(() => {
+    left.current = { pending: pendingIds.length, deleted: deletedIds.length };
+  }, [pendingIds, deletedIds]);
+  // perché l'invio non va: senza rete è normale, altrimenti è un errore da mostrare
+  const [sendError, setSendError] = useState<string | null>(null);
+  const failed = useCallback(
+    async (error: { message: string; code?: string }) => {
+      setSendError(error.message);
+      // accesso scaduto (il telefono non è riuscito a rinnovarlo): si rinnova e al prossimo giro riprova
+      if (error.code === "PGRST301" || /jwt|token/i.test(error.message)) await db.auth.refreshSession().catch(() => undefined);
+    },
+    [db],
+  );
+
+  // invio al database ogni secondo e mezzo (si riprova finché non va). Se un invio è già in
+  // corso si aspetta quello: il salvataggio finale non deve partire prima che sia finito.
+  const inFlight = useRef<Promise<void> | null>(null);
+  const flushNow = useCallback(async () => {
+    let ok = true;
+    if (pendingIds.length) {
+      const rows = events.filter((e) => pendingIds.includes(e.id)).map((e) => ({ ...e, game_id: game.id }));
+      const { error } = rows.length ? await db.from("live_events").upsert(rows) : { error: null };
+      if (error) {
+        ok = false;
+        await failed(error);
+      } else setPendingIds((p) => p.filter((id) => !rows.some((r) => r.id === id)));
     }
-  }, [db, events, pendingIds, deletedIds, gameDirty, game]);
+    if (deletedIds.length) {
+      const { error } = await db.from("live_events").delete().in("id", deletedIds);
+      if (error) {
+        ok = false;
+        await failed(error);
+      } else setDeletedIds((d) => d.filter((id) => !deletedIds.includes(id)));
+    }
+    if (gameDirty) {
+      const { error } = await db
+        .from("live_games")
+        .update({
+          status: game.status,
+          period: game.period,
+          clock_remaining: game.clock_remaining,
+          clock_running: game.clock_running,
+          clock_updated_at: game.clock_updated_at,
+        })
+        .eq("id", game.id);
+      if (error) {
+        ok = false;
+        await failed(error);
+      } else setGameDirty(false);
+    }
+    setOnline(ok);
+    if (ok) setSendError(null);
+  }, [db, events, pendingIds, deletedIds, gameDirty, game, failed]);
+  const flush = useCallback(async () => {
+    if (inFlight.current) return inFlight.current;
+    const p = flushNow().finally(() => {
+      inFlight.current = null;
+    });
+    inFlight.current = p;
+    return p;
+  }, [flushNow]);
 
   useEffect(() => {
     const t = setInterval(() => void flush(), 1500);
@@ -237,9 +263,25 @@ function Scorer({ game: initialGame, initialEvents, ownName, opponentName, photo
   };
 
   const save = async () => {
+    setSaving("Invio delle ultime azioni…");
+    // prima che il box score si costruisca sul server, tutte le azioni devono esserci arrivate:
+    // si aspetta l'invio in corso e si riprova qualche volta
+    for (let i = 0; i < 4; i++) {
+      await flush();
+      await new Promise((r) => setTimeout(r, 300)); // lo stato aggiornato arriva a `left`
+      if (!left.current.pending && !left.current.deleted) break;
+      await new Promise((r) => setTimeout(r, 1200));
+    }
+    const notSent = left.current.pending + left.current.deleted;
+    if (notSent) {
+      // niente salvataggio: le azioni restano sul telefono e si possono ancora inviare
+      setSaving(
+        `Non salvato: ${notSent} ${notSent === 1 ? "azione è" : "azioni sono"} ancora solo su questo telefono. Controlla la connessione e riprova, senza chiudere la pagina.`,
+      );
+      return;
+    }
     setSaving("Salvataggio…");
-    await flush();
-    const res = await saveLiveBoxScore(game.id);
+    const res = await saveLiveBoxScore(game.id, { count: events.length, lastN: events.at(-1)?.n ?? 0 });
     setSaving(res.message);
     if (res.ok) {
       setGame((g) => ({ ...g, status: "saved" }));
@@ -290,12 +332,20 @@ function Scorer({ game: initialGame, initialEvents, ownName, opponentName, photo
           </div>
           <Team name={opponentName} score={s.score.opp} fouls={s.teamFouls.opp} />
         </div>
-        <p className={cx("mt-3 text-center text-[0.7rem]", online && !pendingIds.length && !deletedIds.length ? "text-text/50" : "text-secondary")}>
+        <p
+          className={cx(
+            "mt-3 text-center text-[0.7rem]",
+            !online && sendError && navigator.onLine ? "font-bold text-loss" : online && !pendingIds.length && !deletedIds.length ? "text-text/50" : "text-secondary",
+          )}
+        >
           {online
             ? pendingIds.length || deletedIds.length
               ? "Invio in corso…"
               : "Tutto salvato · visibile in diretta"
-            : `Senza rete: ${pendingIds.length + deletedIds.length} azioni salvate sul telefono, verranno inviate appena torna la connessione`}
+            : sendError && navigator.onLine
+              ? // c'è rete ma il server rifiuta: lo si dice chiaramente, con il motivo
+                `Invio bloccato (${pendingIds.length + deletedIds.length} azioni sul telefono): ${sendError}`
+              : `Senza rete: ${pendingIds.length + deletedIds.length} azioni salvate sul telefono, verranno inviate appena torna la connessione`}
         </p>
       </div>
 
