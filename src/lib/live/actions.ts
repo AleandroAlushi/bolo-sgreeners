@@ -67,7 +67,7 @@ export interface FinalizeResult {
 }
 
 /** Fine partita: gli eventi diventano il box score ufficiale (stesso percorso dell'import HTML). */
-export async function saveLiveBoxScore(gameId: string): Promise<FinalizeResult> {
+export async function saveLiveBoxScore(gameId: string, expected?: { count: number; lastN: number }): Promise<FinalizeResult> {
   const session = await getStaff();
   if (!session) return { ok: false, message: "Account non abilitato." };
   const { supabase } = session;
@@ -81,6 +81,14 @@ export async function saveLiveBoxScore(gameId: string): Promise<FinalizeResult> 
   if (!match || !own) return { ok: false, message: "Partita o squadra non trovata." };
   const list = (events ?? []) as LiveEvent[];
   if (!list.some((e) => e.kind !== "in" && e.kind !== "out")) return { ok: false, message: "Non ci sono statistiche da salvare." };
+  // il telefono ha azioni che qui non sono arrivate (30/11/2026: persi gli ultimi 5 minuti):
+  // meglio non salvare che salvare un box score a metà
+  if (expected && (list.length < expected.count || (list.at(-1)?.n ?? 0) < expected.lastN)) {
+    return {
+      ok: false,
+      message: `Non salvato: sul telefono ci sono ${expected.count} azioni, sul server ${list.length}. Aspetta che arrivino (serve la rete) e riprova.`,
+    };
+  }
 
   const { report, mappings } = buildLiveReport(
     { period: game.period, periods: game.periods, period_seconds: game.period_seconds, roster: game.roster as unknown as LiveRosterEntry[], opponent_name: game.opponent_name },
