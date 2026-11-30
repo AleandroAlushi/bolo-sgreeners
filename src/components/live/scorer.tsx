@@ -153,8 +153,11 @@ function Scorer({ game: initialGame, initialEvents, ownName, opponentName, photo
   const flushNow = useCallback(async () => {
     let ok = true;
     if (pendingIds.length) {
-      const rows = events.filter((e) => pendingIds.includes(e.id)).map((e) => ({ ...e, game_id: game.id }));
-      const { error } = rows.length ? await db.from("live_events").upsert(rows) : { error: null };
+      // "brick" sempre presente: in un invio di più azioni, quelle senza il campo arrivavano come
+      // null e il database rifiutava tutto il gruppo (30/11/2026: persi gli ultimi 5 minuti).
+      // defaultToNull: false → un campo mancante prende il valore predefinito, non null.
+      const rows = events.filter((e) => pendingIds.includes(e.id)).map((e) => ({ ...e, brick: e.brick === true, game_id: game.id }));
+      const { error } = rows.length ? await db.from("live_events").upsert(rows, { defaultToNull: false }) : { error: null };
       if (error) {
         ok = false;
         await failed(error);
