@@ -15,6 +15,7 @@ import {
 import { saveLiveBoxScore } from "@/lib/live/actions";
 import { publicMediaUrl } from "@/lib/media";
 import { browserClient } from "@/lib/supabase/browser";
+import { BACKUP_EVERY, downloadBackup, playedSeconds, readBackup, writeBackup, type LiveBackup } from "@/lib/live/backup";
 import { cx } from "../ui";
 import { IconAssist, IconBlock, IconDreb, IconFoul, IconOreb, IconSteal, IconSub, IconTurnover } from "./action-icons";
 
@@ -41,7 +42,10 @@ interface Props {
   canMakeGraphics?: boolean;
 }
 
-type Pending = { kind: LiveKind; made: boolean | null; label: string; brick?: boolean } | null;
+type Pending = { kind: LiveKind; made: boolean | null; label: string; brick?: boolean; ownOnly?: boolean } | null;
+/** dopo un tiro sbagliato: chi ha tirato (per capire di chi è il rimbalzo offensivo e difensivo) */
+type ReboundAsk = { shooter: "own" | "opp" } | null;
+const SHOTS: LiveKind[] = ["1pt", "2pt", "3pt"];
 
 const ACTION_LABEL: Record<LiveKind, string> = {
   "2pt": "2 punti",
@@ -153,8 +157,11 @@ function Scorer({ game: initialGame, initialEvents, ownName, opponentName, photo
   const flushNow = useCallback(async () => {
     let ok = true;
     if (pendingIds.length) {
-      const rows = events.filter((e) => pendingIds.includes(e.id)).map((e) => ({ ...e, game_id: game.id }));
-      const { error } = rows.length ? await db.from("live_events").upsert(rows) : { error: null };
+      // "brick" sempre presente: in un invio di più azioni, quelle senza il campo arrivavano come
+      // null e il database rifiutava tutto il gruppo (30/11/2026: persi gli ultimi 5 minuti).
+      // defaultToNull: false → un campo mancante prende il valore predefinito, non null.
+      const rows = events.filter((e) => pendingIds.includes(e.id)).map((e) => ({ ...e, brick: e.brick === true, game_id: game.id }));
+      const { error } = rows.length ? await db.from("live_events").upsert(rows, { defaultToNull: false }) : { error: null };
       if (error) {
         ok = false;
         await failed(error);
@@ -217,6 +224,75 @@ function Scorer({ game: initialGame, initialEvents, ownName, opponentName, photo
     return () => clearInterval(t);
   }, [game.clock_running]);
 
+  // copia di sicurezza (lib/live/backup.ts): separata da quella di lavoro, "Salva" non la cancella.
+  // Ogni 2 minuti di gioco (a orologio fermo, ogni 2 minuti veri), a ogni cambio di periodo e prima di salvare.
+  const eventsRef = useRef(events);
+  useEffect(() => {
+    eventsRef.current = events;
+  }, [events]);
+  const [backup, setBackup] = useState<LiveBackup | null>(() => readBackup(initialGame.id));
+  // azioni annullate: non devono tornare indietro con il ripristino dalla copia
+  const [undoneIds, setUndoneIds] = useState<string[]>(() => backup?.undone ?? []);
+  const undone = useRef(undoneIds);
+  useEffect(() => {
+    undone.current = undoneIds;
+  }, [undoneIds]);
+  const lastBackup = useRef({ played: backup ? playedSeconds(backup.game, backup.game.clock_remaining) : 0, wall: 0, count: backup?.events.length ?? -1 });
+  const [backupFailed, setBackupFailed] = useState(false);
+  const makeBackup = useCallback(() => {
+    const g = gameRef.current;
+    const ev = eventsRef.current;
+    const left = clockNow(g);
+    const b: LiveBackup = {
+      v: 1,
+      gameId: g.id,
+      matchId: g.match_id,
+      opponentName,
+      savedAt: new Date().toISOString(),
+      game: { period: g.period, periods: g.periods, period_seconds: g.period_seconds, clock_remaining: left, status: g.status },
+      roster: g.roster,
+      events: ev,
+      undone: undone.current,
+    };
+    const ok = writeBackup(b);
+    setBackupFailed(!ok);
+    if (ok) {
+      setBackup(b);
+      lastBackup.current = { played: playedSeconds(g, left), wall: Date.now(), count: ev.length };
+    }
+    return b;
+  }, [opponentName]);
+  useEffect(() => {
+    const t = setInterval(() => {
+      const g = gameRef.current;
+      if (eventsRef.current.length === lastBackup.current.count) return; // niente di nuovo da copiare
+      const played = playedSeconds(g, clockNow(g)) - lastBackup.current.played >= BACKUP_EVERY;
+      const waited = !g.clock_running && Date.now() - lastBackup.current.wall >= BACKUP_EVERY * 1000;
+      if (played || waited) makeBackup();
+    }, 5000);
+    return () => clearInterval(t);
+  }, [makeBackup]);
+  useEffect(() => {
+    // cambio di periodo o fine partita: copia subito
+    if (eventsRef.current.length) {
+      const t = setTimeout(makeBackup, 0);
+      return () => clearTimeout(t);
+    }
+  }, [game.period, game.status, makeBackup]);
+  const [backupOpen, setBackupOpen] = useState(false);
+  // azioni che sono nella copia ma non qui (es. memoria di lavoro svuotata): si possono rimettere in invio
+  const missing = useMemo(() => {
+    if (!backup || game.status === "saved") return [];
+    const here = new Set(events.map((e) => e.id));
+    const gone = new Set([...(backup.undone ?? []), ...undoneIds]);
+    return backup.events.filter((e) => !here.has(e.id) && !gone.has(e.id));
+  }, [backup, events, game.status, undoneIds]);
+  const restoreFromBackup = () => {
+    const ids = new Set(missing.map((e) => e.id));
+    setEvents((e) => [...e.filter((x) => !ids.has(x.id)), ...missing].sort((a, b) => a.n - b.n));
+    setPendingIds((p) => [...p.filter((x) => !ids.has(x)), ...ids]);
+  };
+
   const clockUsed = events.some((e) => e.clock !== null) || game.clock_running || game.clock_remaining !== game.period_seconds || game.period > 1;
   const add = (items: (Omit<LiveEvent, "id" | "n" | "period" | "clock" | "brick"> & { brick?: boolean })[]) => {
     let n = events.reduce((m, e) => Math.max(m, e.n), 0);
@@ -227,6 +303,7 @@ function Scorer({ game: initialGame, initialEvents, ownName, opponentName, photo
     if (navigator.vibrate) navigator.vibrate(15);
   };
   const remove = (id: string) => {
+    setUndoneIds((u) => (u.includes(id) ? u : [...u, id]));
     setEvents((e) => e.filter((x) => x.id !== id));
     if (pendingIds.includes(id)) setPendingIds((p) => p.filter((x) => x !== id));
     else setDeletedIds((d) => [...d, id]);
@@ -245,6 +322,18 @@ function Scorer({ game: initialGame, initialEvents, ownName, opponentName, photo
     if (!action) return;
     add([{ kind: action.kind, made: action.made, team, player_id: playerId, ...(action.brick ? { brick: true } : {}) }]);
     setAction(null);
+    // tiro sbagliato (già salvato): si chiede subito il rimbalzo; toccando fuori non si registra niente altro
+    if (action.made === false && SHOTS.includes(action.kind)) setRebound({ shooter: team });
+  };
+  const [rebound, setRebound] = useState<ReboundAsk>(null);
+  const takeRebound = (offensive: boolean) => {
+    if (!rebound) return;
+    const team = offensive ? rebound.shooter : rebound.shooter === "own" ? "opp" : "own";
+    const kind = offensive ? "oreb" : "dreb";
+    setRebound(null);
+    // rimbalzo degli avversari: si salva subito; nostro: si sceglie chi l'ha preso
+    if (team === "opp") add([{ kind, made: null, team: "opp", player_id: null }]);
+    else setAction({ kind, made: null, label: offensive ? "Rimbalzo offensivo" : "Rimbalzo difensivo", ownOnly: true });
   };
 
   const ask = (kind: LiveKind, made: boolean | null = null, brick = false) => {
@@ -263,6 +352,7 @@ function Scorer({ game: initialGame, initialEvents, ownName, opponentName, photo
   };
 
   const save = async () => {
+    makeBackup();
     setSaving("Invio delle ultime azioni…");
     // prima che il box score si costruisca sul server, tutte le azioni devono esserci arrivate:
     // si aspetta l'invio in corso e si riprova qualche volta
@@ -366,6 +456,13 @@ function Scorer({ game: initialGame, initialEvents, ownName, opponentName, photo
         </button>
         <button type="button" onClick={() => setStatsOpen(true)} className="rounded-full border border-sky/60 bg-sky/10 px-3 py-1 text-xs font-semibold text-sky">
           📊 Statistiche
+        </button>
+        <button
+          type="button"
+          onClick={() => setBackupOpen(true)}
+          className={cx("rounded-full border px-3 py-1 text-xs font-semibold", missing.length || backupFailed ? "border-loss bg-loss/15 text-loss" : "border-border text-muted")}
+        >
+          💾 Copia{missing.length ? ` · ${missing.length} da recuperare` : ""}
         </button>
       </div>
 
@@ -522,12 +619,39 @@ function Scorer({ game: initialGame, initialEvents, ownName, opponentName, photo
             {onCourt.map((r) => (
               <PlayerTile key={r.player_id} r={r} photo={photos[r.player_id]} big fouls={s.players.get(r.player_id)?.pf ?? 0} onClick={() => pick(r.player_id, "own")} />
             ))}
-            {action.kind !== "ast" && (
+            {action.kind !== "ast" && !action.ownOnly && (
               <button type="button" onClick={() => pick(null, "opp")} className="flex aspect-[4/3] flex-col items-center justify-center rounded-2xl border-2 border-loss/50 bg-loss/10 p-2 text-center font-semibold">
                 <span className="text-4xl">⛹</span>
                 <span className="mt-1 line-clamp-2 text-base">{opponentName}</span>
               </button>
             )}
+          </div>
+        </Sheet>
+      )}
+
+      {/* dopo un tiro sbagliato: rimbalzo offensivo o difensivo (toccando fuori: palla fuori, nessun rimbalzo) */}
+      {rebound && (
+        <Sheet title="Rimbalzo?" closeLabel="Nessun rimbalzo" onClose={() => setRebound(null)}>
+          <p className="-mt-1 mb-3 text-sm text-muted">Il tiro sbagliato è già salvato. Se la palla è uscita, tocca fuori o &quot;Nessun rimbalzo&quot;.</p>
+          <div className="grid grid-cols-2 gap-3">
+            {([true, false] as const).map((offensive) => {
+              const ours = offensive === (rebound.shooter === "own");
+              return (
+                <button
+                  key={String(offensive)}
+                  type="button"
+                  onClick={() => takeRebound(offensive)}
+                  className={cx(
+                    "flex aspect-[4/3] flex-col items-center justify-center gap-1 rounded-2xl border-2 p-2 text-center",
+                    ours ? "border-primary/60 bg-primary/10" : "border-loss/50 bg-loss/10",
+                  )}
+                >
+                  <span className="text-primary">{offensive ? ACTION_ICON.oreb : ACTION_ICON.dreb}</span>
+                  <span className="display text-2xl leading-none">{offensive ? "Offensivo" : "Difensivo"}</span>
+                  <span className="text-sm font-semibold text-muted">{ours ? ownName : opponentName}</span>
+                </button>
+              );
+            })}
           </div>
         </Sheet>
       )}
@@ -570,6 +694,41 @@ function Scorer({ game: initialGame, initialEvents, ownName, opponentName, photo
       {wallOpen && (
         <Sheet title={`🧱 Il muro · ${brickEvents.length} ${brickEvents.length === 1 ? "mattone" : "mattoni"}`} closeLabel="Chiudi" onClose={() => setWallOpen(false)}>
           <WallBuilders bricks={brickEvents} roster={game.roster} photos={photos} opponentName={opponentName} />
+        </Sheet>
+      )}
+
+      {backupOpen && (
+        <Sheet title="Copia di sicurezza" closeLabel="Chiudi" onClose={() => setBackupOpen(false)}>
+          <div className="space-y-3 text-sm">
+            <p className="text-muted">
+              Il telefono fa una copia della partita ogni 2 minuti di gioco, a ogni cambio di quarto e prima di salvare. &quot;Salva&quot; non la cancella;
+              restano le ultime 5 partite.
+            </p>
+            <p>
+              {backup
+                ? `Ultima copia: ${new Date(backup.savedAt).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })} · ${backup.events.length} azioni`
+                : "Nessuna copia ancora."}
+            </p>
+            {backupFailed && <p className="font-semibold text-loss">La copia non è riuscita: il telefono potrebbe avere poco spazio. Scarica il file.</p>}
+            {missing.length > 0 && (
+              <div className="rounded-2xl border border-loss/60 bg-loss/10 p-3">
+                <p className="font-semibold">
+                  Nella copia ci sono {missing.length} azioni che qui mancano.
+                </p>
+                <button type="button" onClick={restoreFromBackup} className="mt-2 w-full rounded-full bg-loss px-4 py-2 font-semibold text-white">
+                  Rimettile in invio
+                </button>
+              </div>
+            )}
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => makeBackup()} className="rounded-full border border-border px-3 py-2 font-semibold">
+                Copia adesso
+              </button>
+              <button type="button" onClick={() => downloadBackup(backup ?? makeBackup())} className="rounded-full bg-primary px-3 py-2 font-semibold text-primary-ink">
+                Scarica il file
+              </button>
+            </div>
+          </div>
         </Sheet>
       )}
 
