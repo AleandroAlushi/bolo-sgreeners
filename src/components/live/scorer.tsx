@@ -42,7 +42,10 @@ interface Props {
   canMakeGraphics?: boolean;
 }
 
-type Pending = { kind: LiveKind; made: boolean | null; label: string; brick?: boolean } | null;
+type Pending = { kind: LiveKind; made: boolean | null; label: string; brick?: boolean; ownOnly?: boolean } | null;
+/** dopo un tiro sbagliato: chi ha tirato (per capire di chi è il rimbalzo offensivo e difensivo) */
+type ReboundAsk = { shooter: "own" | "opp" } | null;
+const SHOTS: LiveKind[] = ["1pt", "2pt", "3pt"];
 
 const ACTION_LABEL: Record<LiveKind, string> = {
   "2pt": "2 punti",
@@ -319,6 +322,18 @@ function Scorer({ game: initialGame, initialEvents, ownName, opponentName, photo
     if (!action) return;
     add([{ kind: action.kind, made: action.made, team, player_id: playerId, ...(action.brick ? { brick: true } : {}) }]);
     setAction(null);
+    // tiro sbagliato (già salvato): si chiede subito il rimbalzo; toccando fuori non si registra niente altro
+    if (action.made === false && SHOTS.includes(action.kind)) setRebound({ shooter: team });
+  };
+  const [rebound, setRebound] = useState<ReboundAsk>(null);
+  const takeRebound = (offensive: boolean) => {
+    if (!rebound) return;
+    const team = offensive ? rebound.shooter : rebound.shooter === "own" ? "opp" : "own";
+    const kind = offensive ? "oreb" : "dreb";
+    setRebound(null);
+    // rimbalzo degli avversari: si salva subito; nostro: si sceglie chi l'ha preso
+    if (team === "opp") add([{ kind, made: null, team: "opp", player_id: null }]);
+    else setAction({ kind, made: null, label: offensive ? "Rimbalzo offensivo" : "Rimbalzo difensivo", ownOnly: true });
   };
 
   const ask = (kind: LiveKind, made: boolean | null = null, brick = false) => {
@@ -604,12 +619,39 @@ function Scorer({ game: initialGame, initialEvents, ownName, opponentName, photo
             {onCourt.map((r) => (
               <PlayerTile key={r.player_id} r={r} photo={photos[r.player_id]} big fouls={s.players.get(r.player_id)?.pf ?? 0} onClick={() => pick(r.player_id, "own")} />
             ))}
-            {action.kind !== "ast" && (
+            {action.kind !== "ast" && !action.ownOnly && (
               <button type="button" onClick={() => pick(null, "opp")} className="flex aspect-[4/3] flex-col items-center justify-center rounded-2xl border-2 border-loss/50 bg-loss/10 p-2 text-center font-semibold">
                 <span className="text-4xl">⛹</span>
                 <span className="mt-1 line-clamp-2 text-base">{opponentName}</span>
               </button>
             )}
+          </div>
+        </Sheet>
+      )}
+
+      {/* dopo un tiro sbagliato: rimbalzo offensivo o difensivo (toccando fuori: palla fuori, nessun rimbalzo) */}
+      {rebound && (
+        <Sheet title="Rimbalzo?" closeLabel="Nessun rimbalzo" onClose={() => setRebound(null)}>
+          <p className="-mt-1 mb-3 text-sm text-muted">Il tiro sbagliato è già salvato. Se la palla è uscita, tocca fuori o &quot;Nessun rimbalzo&quot;.</p>
+          <div className="grid grid-cols-2 gap-3">
+            {([true, false] as const).map((offensive) => {
+              const ours = offensive === (rebound.shooter === "own");
+              return (
+                <button
+                  key={String(offensive)}
+                  type="button"
+                  onClick={() => takeRebound(offensive)}
+                  className={cx(
+                    "flex aspect-[4/3] flex-col items-center justify-center gap-1 rounded-2xl border-2 p-2 text-center",
+                    ours ? "border-primary/60 bg-primary/10" : "border-loss/50 bg-loss/10",
+                  )}
+                >
+                  <span className="text-primary">{offensive ? ACTION_ICON.oreb : ACTION_ICON.dreb}</span>
+                  <span className="display text-2xl leading-none">{offensive ? "Offensivo" : "Difensivo"}</span>
+                  <span className="text-sm font-semibold text-muted">{ours ? ownName : opponentName}</span>
+                </button>
+              );
+            })}
           </div>
         </Sheet>
       )}
