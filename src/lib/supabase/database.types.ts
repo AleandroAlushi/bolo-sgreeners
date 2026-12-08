@@ -637,6 +637,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"csi_group_results": {
+                  Row: {
+                    "away_csi_team_id": number | null,"away_name": string,"away_periods": number[] | null,"away_score": number | null,"competition_id": string,"csi_match_id": number,"group_name": string,"home_csi_team_id": number | null,"home_name": string,"home_periods": number[] | null,"home_score": number | null,"id": string,"match_date": string | null,"result_approved": boolean | null,"round_label": string | null,"round_number": number | null,"start_time": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "away_csi_team_id"?: number | null,"away_name": string,"away_periods"?: number[] | null,"away_score"?: number | null,"competition_id": string,"csi_match_id": number,"group_name": string,"home_csi_team_id"?: number | null,"home_name": string,"home_periods"?: number[] | null,"home_score"?: number | null,"id"?: string,"match_date"?: string | null,"result_approved"?: boolean | null,"round_label"?: string | null,"round_number"?: number | null,"start_time"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "away_csi_team_id"?: number | null,"away_name"?: string,"away_periods"?: number[] | null,"away_score"?: number | null,"competition_id"?: string,"csi_match_id"?: number,"group_name"?: string,"home_csi_team_id"?: number | null,"home_name"?: string,"home_periods"?: number[] | null,"home_score"?: number | null,"id"?: string,"match_date"?: string | null,"result_approved"?: boolean | null,"round_label"?: string | null,"round_number"?: number | null,"start_time"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    ]
+                },"csi_group_standings": {
+                  Row: {
+                    "as_of": string | null,"competition_id": string,"csi_team_id": number,"group_name": string,"id": string,"is_own_group": boolean,"logo_path": string | null,"losses": number,"ot_losses": number,"played": number,"points": number,"points_against": number | null,"points_for": number | null,"position": number,"team_id": string | null,"team_name": string,"updated_at": string,"wins": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "as_of"?: string | null,"competition_id": string,"csi_team_id": number,"group_name": string,"id"?: string,"is_own_group"?: boolean,"logo_path"?: string | null,"losses"?: number,"ot_losses"?: number,"played"?: number,"points"?: number,"points_against"?: number | null,"points_for"?: number | null,"position": number,"team_id"?: string | null,"team_name": string,"updated_at"?: string,"wins"?: number
+                  }
+                  Update: {
+                    "as_of"?: string | null,"competition_id"?: string,"csi_team_id"?: number,"group_name"?: string,"id"?: string,"is_own_group"?: boolean,"logo_path"?: string | null,"losses"?: number,"ot_losses"?: number,"played"?: number,"points"?: number,"points_against"?: number | null,"points_for"?: number | null,"position"?: number,"team_id"?: string | null,"team_name"?: string,"updated_at"?: string,"wins"?: number
+                  }
+                  Relationships: [
+                    ]
                 },"league_results": {
                   Row: {
                     "away_name": string,"away_periods": number[] | null,"away_score": number | null,"away_team_id": string | null,"competition_id": string,"csi_game_code": string | null,"csi_match_id": number,"home_name": string,"home_periods": number[] | null,"home_score": number | null,"home_team_id": string | null,"id": string,"match_date": string | null,"result_approved": boolean | null,"round_label": string | null,"round_number": number | null,"start_time": string | null,"updated_at": string,"venue_name": string | null

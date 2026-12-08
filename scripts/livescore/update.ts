@@ -19,13 +19,14 @@
  * le statistiche dei giocatori arrivano solo dai box score. Le gare nuove usano la stessa chiave
  * dell'import storico (stagione/competizione/csi-<id>), così i due strumenti non si pestano i piedi.
  */
+import { createHash } from "node:crypto";
 import { appendFileSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { slugify } from "../../src/lib/admin/forms";
 import { normalizeTeamName } from "../../src/lib/importers/normalize";
 import type { TablesInsert, TablesUpdate } from "../../src/lib/supabase/database.types";
 import { client } from "../import-historical/persist";
-import { fetchLivescore, fetchRoundResults, LivescoreBlockedError, type Config, type LivescoreResult } from "./fetch";
+import { fetchGroups, fetchLivescore, fetchRoundResults, LivescoreBlockedError, type Config, type LivescoreResult } from "./fetch";
 import { revalidateSite } from "./revalidate";
 
 const CURATED = join(process.cwd(), "data", "curated");
@@ -86,7 +87,7 @@ async function main() {
   if (!seasonRow) throw new Error(`Stagione ${season} assente nel database: lancia prima l'import storico`);
   const comps = must(await db.from("competitions").select("id, slug").eq("season_id", seasonRow.id), "Competizioni");
   const compId = new Map(comps.map((c) => [c.slug, c.id]));
-  const teams = must(await db.from("teams").select("id, slug, name"), "Squadre");
+  const teams = must(await db.from("teams").select("id, slug, name, logo_path"), "Squadre");
   const teamId = new Map<string, string | null>(teams.map((t) => [t.slug, t.id]));
 
   // nomi ufficiali CSI → squadra (come nell'import storico)
@@ -304,7 +305,132 @@ async function main() {
     if (!dryRun && rows.length > 0) must(await db.from("official_standings").upsert(rows, { onConflict: "competition_id,team_id" }), "Classifica");
   }
 
+  // --- tutti i gironi della competizione (tendina dei gironi e percorso playoff) -------------
+  for (const c of seasonCfg.competitions) {
+    const competitionId = compId.get(c.slug);
+    if (!competitionId || !c.csi_project_id || !seasonCfg.csiTeamId) continue;
+    try {
+      await updateGroups(competitionId, c.slug, c.csi_project_id, seasonCfg.csiTeamId);
+    } catch (e) {
+      // gli altri gironi sono un di più: un problema qui non deve fermare l'aggiornamento del nostro
+      warnings.push(`Altri gironi ${c.slug}: ${(e as Error).message}`);
+    }
+  }
+
   await report();
+
+  async function updateGroups(competitionId: string, competition: string, projectId: number, ownCsiTeamId: number) {
+    const { groups, results } = await fetchGroups(projectId);
+    if (groups.length === 0) return;
+    const ownGroup = groups.find((g) => g.rows.some((r) => r.teamId === ownCsiTeamId))?.name ?? null;
+    // in prova le tabelle potrebbero non esserci ancora (migration non applicata): si parte da vuoto
+    const orEmpty = <T,>(res: { data: T[] | null; error: { message: string } | null }, what: string): T[] =>
+      res.error && dryRun ? [] : must(res, what);
+    const before = orEmpty(
+      await db.from("csi_group_standings").select("csi_team_id, logo_path, position, points, played").eq("competition_id", competitionId),
+      "Classifiche dei gironi",
+    );
+    const logoOf = new Map(before.filter((b) => b.logo_path).map((b) => [b.csi_team_id, b.logo_path!]));
+    const teamLogo = new Map(teams.filter((t) => t.logo_path).map((t) => [t.id, t.logo_path!]));
+    // stesso file per più squadre = segnaposto del Livescore
+    const logoUses = new Map<string, number>();
+    for (const g of groups) for (const r of g.rows) if (r.logoUrl) logoUses.set(r.logoUrl, (logoUses.get(r.logoUrl) ?? 0) + 1);
+
+    const rows: TablesInsert<"csi_group_standings">[] = [];
+    let newLogos = 0;
+    for (const g of groups) {
+      for (const [i, r] of g.rows.entries()) {
+        const tid = knownTeam(r.team);
+        let logo = logoOf.get(r.teamId!) ?? (tid ? teamLogo.get(tid) : undefined) ?? null;
+        if (!logo && r.logoUrl && logoUses.get(r.logoUrl) === 1 && r.teamId !== ownCsiTeamId && !dryRun) {
+          logo = await copyLogo(r.teamId!, r.logoUrl);
+          if (logo) newLogos++;
+        }
+        rows.push({
+          competition_id: competitionId,
+          group_name: g.name,
+          is_own_group: g.name === ownGroup,
+          csi_team_id: r.teamId!,
+          team_name: r.team,
+          team_id: tid,
+          logo_path: logo,
+          position: r.position ?? i + 1,
+          played: r.played ?? 0,
+          wins: r.wins ?? 0,
+          losses: r.losses ?? 0,
+          ot_losses: r.ssp ?? 0,
+          points: r.points ?? 0,
+          points_for: r.pf,
+          points_against: r.pa,
+          as_of: ls.retrievedAt,
+        });
+      }
+    }
+    const changedRows = rows.filter((r) => {
+      const b = before.find((x) => x.csi_team_id === r.csi_team_id);
+      return !b || b.position !== r.position || Number(b.points) !== Number(r.points) || b.played !== r.played;
+    });
+    const goneTeams = before.filter((b) => !rows.some((r) => r.csi_team_id === b.csi_team_id)).map((b) => b.csi_team_id);
+
+    const beforeResults = orEmpty(
+      await db.from("csi_group_results").select("csi_match_id, home_score, away_score, match_date, start_time, result_approved").eq("competition_id", competitionId),
+      "Risultati dei gironi",
+    );
+    const resultRows: TablesInsert<"csi_group_results">[] = results
+      .filter((r) => r.group)
+      .map((r) => ({
+        competition_id: competitionId,
+        group_name: r.group!,
+        csi_match_id: r.csiMatchId,
+        round_number: r.round,
+        round_label: r.roundLabel,
+        match_date: r.date,
+        start_time: r.time,
+        home_csi_team_id: r.homeTeamId,
+        away_csi_team_id: r.awayTeamId,
+        home_name: r.home,
+        away_name: r.away,
+        home_score: r.homeScore,
+        away_score: r.awayScore,
+        home_periods: r.homePeriods.length ? r.homePeriods : null,
+        away_periods: r.awayPeriods.length ? r.awayPeriods : null,
+        result_approved: r.resultApproved,
+      }));
+    const changedResults = results.filter((r) => r.group && roundChanged(beforeResults.find((b) => b.csi_match_id === r.csiMatchId), r));
+    const goneResults = beforeResults.filter((b) => !resultRows.some((r) => r.csi_match_id === b.csi_match_id)).map((b) => b.csi_match_id);
+    for (const r of results.filter((x) => x.group && x.group !== ownGroup && x.scoreFix)) warnings.push(r.scoreFix!);
+
+    if (changedRows.length || goneTeams.length || changedResults.length || goneResults.length || newLogos) {
+      changes.push(
+        `Gironi ${competition} (${groups.map((g) => g.name).join(", ")}): ${changedRows.length} righe di classifica e ${changedResults.length} partite nuove o cambiate` +
+          (newLogos ? `, ${newLogos} loghi copiati` : ""),
+      );
+    }
+    if (dryRun) return;
+    must(await db.from("csi_group_standings").upsert(rows, { onConflict: "competition_id,csi_team_id" }), "Classifiche dei gironi");
+    if (goneTeams.length) must(await db.from("csi_group_standings").delete().eq("competition_id", competitionId).in("csi_team_id", goneTeams), "Squadre tolte dai gironi");
+    for (let i = 0; i < resultRows.length; i += 200) {
+      must(await db.from("csi_group_results").upsert(resultRows.slice(i, i + 200), { onConflict: "csi_match_id" }), "Risultati dei gironi");
+    }
+    if (goneResults.length) must(await db.from("csi_group_results").delete().eq("competition_id", competitionId).in("csi_match_id", goneResults), "Partite tolte dai gironi");
+  }
+
+  /** Copia il logo di una squadra dal Livescore nel bucket media (una volta sola: poi resta salvato). */
+  async function copyLogo(csiTeamId: number, url: string): Promise<string | null> {
+    try {
+      const res = await fetch(url, { headers: { "User-Agent": "archivio-bolo-sgreeners" } });
+      const type = res.headers.get("content-type")?.split(";")[0] ?? "";
+      const ext = ({ "image/png": "png", "image/jpeg": "jpg" } as Record<string, string>)[type];
+      if (!res.ok || !ext) return null;
+      const body = Buffer.from(await res.arrayBuffer());
+      const path = `teams/csi-${csiTeamId}-${createHash("sha1").update(body).digest("hex").slice(0, 8)}.${ext}`;
+      const up = await db.storage.from("media").upload(path, body, { contentType: type, upsert: true });
+      await new Promise((r) => setTimeout(r, 300)); // gentilezza verso il server CSI
+      return up.error ? null : path;
+    } catch {
+      return null;
+    }
+  }
 
   // --- riepilogo e aggiornamento del sito ----------------------------------------------------
   async function report() {

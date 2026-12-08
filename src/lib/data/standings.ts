@@ -8,11 +8,12 @@ import {
   type StandingRow,
   type StandingsDiscrepancy,
 } from "@/lib/domain/standings";
+import { quotientTotal } from "@/lib/domain/playoff";
 import type { Tables } from "@/lib/supabase/database.types";
 import { DATA_TAG, db, dbReady, unwrap } from "./core";
 import { getLeagueResults, getSeasonMatches } from "./matches";
 
-export type StandingsMode = "computed" | "official" | "own-only" | "none";
+export type StandingsMode = "computed" | "official" | "own-only" | "none" | "group";
 
 export interface CompetitionStandings {
   competition: Tables<"competitions">;
@@ -121,7 +122,11 @@ export async function getSeasonStandings(seasonId: string): Promise<CompetitionS
         points_for: pfPa(o).pf,
         points_against: pfPa(o).pa,
         point_diff: pfPa(o).pf - pfPa(o).pa,
-        extra: o.extra,
+        // il quoziente del CSI usa i punti gonfiati dei supplementari: con PF/PS corretti si ricalcola
+        extra:
+          "quoziente_totale" in o.extra && (pfPa(o).pf !== (o.points_for ?? 0) || pfPa(o).pa !== (o.points_against ?? 0))
+            ? { ...o.extra, quoziente_totale: quotientTotal(o.points, o.played, pfPa(o).pf, pfPa(o).pa) }
+            : o.extra,
       }));
 
     if (!rule) {

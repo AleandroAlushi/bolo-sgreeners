@@ -194,40 +194,72 @@ async function projectResults(projectId: number, teamId: number | null) {
   return out;
 }
 
+/** Una tabella di classifica del Livescore (un girone): righe, intestazioni e titolo del girone. */
+function parseRankingTable(table: HTMLElement) {
+  const headers = table.querySelectorAll("thead th").map((th) => text(th));
+  const rows = table.querySelectorAll("tbody tr").map((tr) => {
+    const cells = tr.querySelectorAll("td").map((td) => text(td));
+    const link = tr.querySelector('a[href*="team_id="]');
+    const col = (name: string) => cells[headers.indexOf(name)];
+    const logo = tr.querySelector('img[src*="teams/logos/"]')?.getAttribute("src");
+    return {
+      position: int(col("Pos")),
+      team: text(link),
+      teamId: idFrom(link?.getAttribute("href"), "team_id"),
+      points: dec(col("Pti")),
+      played: int(col("PG")),
+      wins: int(col("V")),
+      losses: int(col("S")),
+      ssp: int(col("SSP")),
+      pf: int(col("PF")),
+      pa: int(col("PS")),
+      qc: dec(col("Q. C.")),
+      qtot: dec(col("Q. Tot")),
+      logoUrl: logo ? new URL(logo, BASE).toString() : null,
+    };
+  });
+  // titolo del girone: l'intestazione che precede la tabella
+  let title: string | null = null;
+  for (let el = table.parentNode; el && !title; el = el.parentNode) {
+    const h = el.querySelector("h5, h4, h3");
+    if (h) title = text(h);
+  }
+  return { title, headers, rows };
+}
+
 async function projectStandings(projectId: number, teamId: number) {
   const root = await section(projectId, "ranking");
   for (const table of root.querySelectorAll("table")) {
-    const headers = table.querySelectorAll("thead th").map((th) => text(th));
-    const rows = table.querySelectorAll("tbody tr").map((tr) => {
-      const cells = tr.querySelectorAll("td").map((td) => text(td));
-      const link = tr.querySelector('a[href*="team_id="]');
-      const col = (name: string) => cells[headers.indexOf(name)];
-      return {
-        position: int(col("Pos")),
-        team: text(link),
-        teamId: idFrom(link?.getAttribute("href"), "team_id"),
-        points: dec(col("Pti")),
-        played: int(col("PG")),
-        wins: int(col("V")),
-        losses: int(col("S")),
-        ssp: int(col("SSP")),
-        pf: int(col("PF")),
-        pa: int(col("PS")),
-        qc: dec(col("Q. C.")),
-        qtot: dec(col("Q. Tot")),
-      };
-    });
+    const { title, headers, rows } = parseRankingTable(table);
     if (!rows.some((r) => r.teamId === teamId)) continue;
-    // titolo del girone: l'intestazione che precede la tabella
-    let title: string | null = null;
-    for (let el = table.parentNode; el && !title; el = el.parentNode) {
-      const h = el.querySelector("h5, h4, h3");
-      if (h) title = text(h);
-    }
-    return { group: title, headers: headers.filter((h) => !["Ultime 5", "% vittorie"].includes(h)), rows };
+    return { group: title, headers: headers.filter((h) => !["Ultime 5", "% vittorie"].includes(h)), rows: rows.map((r) => ({ ...r, logoUrl: undefined })) };
   }
   return null;
 }
+
+/** "PCA - SILVER - Girone B" → "Girone B" (se il titolo non lo dice, "Girone 2"). */
+const groupName = (title: string | null, index: number) => title?.match(/Girone\s+\S+/i)?.[0].replace(/^girone/i, "Girone") ?? title ?? `Girone ${index + 1}`;
+
+/**
+ * Tutti i gironi di una competizione (es. PCA Silver A–D): classifica di ogni girone, con i loghi, e
+ * tutte le partite con il girone a cui appartengono (dalle squadre in classifica).
+ */
+export async function fetchGroups(projectId: number, opts: { cache?: boolean } = {}) {
+  useCache = opts.cache ?? false;
+  const root = await section(projectId, "ranking");
+  const groups = root.querySelectorAll("table").map((table, i) => {
+    const { title, rows } = parseRankingTable(table);
+    return { name: groupName(title, i), rows: rows.filter((r) => r.teamId !== null && r.team) };
+  });
+  const groupOf = new Map<number, string>();
+  for (const g of groups) for (const r of g.rows) groupOf.set(r.teamId!, g.name);
+  const results = (await projectResults(projectId, null)).map((r) => ({
+    ...r,
+    group: groupOf.get(r.homeTeamId ?? -1) ?? groupOf.get(r.awayTeamId ?? -1) ?? null,
+  }));
+  return { groups, results };
+}
+export type LivescoreGroups = Awaited<ReturnType<typeof fetchGroups>>;
 
 type MatchDetails = Awaited<ReturnType<typeof projectResults>>[number] & { url: string; seasonLabel: string | null };
 
