@@ -195,7 +195,6 @@ async function Team({ params }: { params: Promise<{ stagione: string; squadra: s
             );
           })}
         </ul>
-        <p className="mt-2 text-xs text-muted">Risultati dal Livescore CSI. Le formazioni delle altre squadre non sono pubbliche, quindi qui non ci sono.</p>
       </section>
     </div>
   );

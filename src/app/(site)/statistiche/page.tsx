@@ -4,7 +4,7 @@ import { LoadingBlock } from "@/components/loading";
 import { ALL_TIME, SeasonSelector } from "@/components/navigation";
 import { TeamRecords } from "@/components/records";
 import { StatsExplorer } from "@/components/stats-explorer";
-import { EmptyState, Notice, SectionTitle } from "@/components/ui";
+import { EmptyState, SectionTitle } from "@/components/ui";
 import { getSeasons } from "@/lib/data/seasons";
 import { getAllTimeStats, getRecordsData, getStatDefinitions } from "@/lib/data/stats";
 import { recordScopes, teamGameRecords } from "@/lib/domain/records";
@@ -36,9 +36,6 @@ async function Stats() {
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted">Tutte le partite con statistiche di tutte le stagioni ({stats.seasons}).</p>
-      {stats.careerTotals.some((t) => t.includes_historical_aggregates) && (
-        <Notice>Alcuni totali includono dati storici senza dettaglio partita: nei filtri per fase non sono conteggiati.</Notice>
-      )}
       <StatsExplorer
         defs={defs}
         seasonRows={stats.careerTotals as TotalsRow[]}

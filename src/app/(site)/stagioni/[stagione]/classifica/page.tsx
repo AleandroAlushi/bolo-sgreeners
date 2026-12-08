@@ -5,7 +5,7 @@ import { LoadingBlock } from "@/components/loading";
 import { MatchRow } from "@/components/match";
 import { PlayoffPath } from "@/components/playoff-path";
 import { StandingsTable } from "@/components/standings";
-import { EmptyState, MoreLink, Notice, SectionTitle } from "@/components/ui";
+import { EmptyState, MoreLink, SectionTitle } from "@/components/ui";
 import { getCompetitionGroups, type CompetitionGroup } from "@/lib/data/groups";
 import { getLeagueResults, getSeasonMatches } from "@/lib/data/matches";
 import { resolveSeason } from "@/lib/data/params";
@@ -59,7 +59,6 @@ async function Standings({ params }: { params: Promise<{ stagione: string }> }) 
   return (
     <div className="space-y-10">
       {standings.map((s) => {
-        const record = season.records.find((r) => r.competition_id === s.competition.id);
         const format = playoffFormat(season.slug, s.competition.slug);
         const compGroups = groups[s.competition.id] ?? [];
         const hasTable = s.mode === "computed" || s.mode === "official";
@@ -92,21 +91,13 @@ async function Standings({ params }: { params: Promise<{ stagione: string }> }) 
                 />
               ) : hasTable ? (
                 ownTable
-              ) : s.mode === "own-only" && s.competition.kind === "playoff" ? (
+              ) : s.mode === "own-only" ? (
                 <div className="card divide-y divide-border/60 p-1">
                   {matches
                     .filter((m) => m.competition_id === s.competition.id)
                     .map((m) => (
                       <MatchRow key={m.id} match={m} showPhase={false} />
                     ))}
-                </div>
-              ) : s.mode === "own-only" ? (
-                <div className="space-y-3">
-                  <Notice>
-                    Classifica non ancora disponibile: nel database ci sono solo le partite dei Bolo Sgreeners
-                    {record ? ` (record ${record.wins}-${record.losses}, ${record.points_for}-${record.points_against})` : ""}. Per
-                    vederla serve importare la classifica ufficiale CSI o il calendario completo.
-                  </Notice>
                 </div>
               ) : (
                 <EmptyState title="Nessun dato">Non ci sono ancora partite per questa competizione.</EmptyState>

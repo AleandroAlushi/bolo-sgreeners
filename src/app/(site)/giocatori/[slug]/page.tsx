@@ -228,9 +228,6 @@ async function Profile({ params }: { params: Promise<{ slug: string }> }) {
             <StatCard label="Recuperi" value={career.stl ?? "–"} hint={`${formatNumber(avg(career.stl, career.stl_games), 1)} a partita`} />
             <StatCard label="Triple" value={career.fg3m ?? "–"} accent="secondary" hint={career.fg3a ? `su ${career.fg3a} tentativi` : undefined} />
           </div>
-          {career.includes_historical_aggregates && (
-            <p className="mt-2 text-xs text-muted">La carriera include totali storici senza dettaglio partita.</p>
-          )}
         </section>
       ) : (
         <EmptyState title="Nessuna statistica">Per questo giocatore non ci sono ancora statistiche registrate.</EmptyState>
