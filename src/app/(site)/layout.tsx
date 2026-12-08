@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { IconLock } from "@/components/icons";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { WhatsNew } from "@/components/whats-new";
 import { BottomNav, BottomNavView, FeedbackLink, FeedbackLinkView, TopNavLinks, TopNavLinksView } from "@/components/navigation";
 import { getFeaturedSeason } from "@/lib/data/seasons";
 
@@ -66,6 +67,9 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
       </footer>
       <Suspense fallback={<BottomNavView seasonSlug={seasonSlug} pathname="" />}>
         <BottomNav seasonSlug={seasonSlug} />
+      </Suspense>
+      <Suspense fallback={null}>
+        <WhatsNew seasonSlug={seasonSlug} />
       </Suspense>
     </>
   );

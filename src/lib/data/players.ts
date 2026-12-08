@@ -3,6 +3,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import type { Tables } from "@/lib/supabase/database.types";
 import { DATA_TAG, db, dbReady, unwrap, unwrapMaybe } from "./core";
 import type { PlayerGameLine } from "./matches";
+import { getPerBySeason, withCareerPer, withSeasonPer } from "./stats";
 
 export type Player = Tables<"players">;
 export type RosterEntry = Tables<"v_season_roster">;
@@ -117,7 +118,7 @@ export async function getPlayerProfile(slug: string): Promise<PlayerProfile | nu
   const client = db();
   const player = unwrapMaybe(await client.from("players").select("*").eq("slug", slug).maybeSingle(), "il giocatore");
   if (!player) return null;
-  const [rosters, seasonTotals, compTotals, career, log, awards, staffRoles] = await Promise.all([
+  const [rosters, seasonTotals, compTotals, career, log, awards, staffRoles, per] = await Promise.all([
     client.from("v_season_roster").select("*").eq("player_id", player.id),
     client.from("v_player_season_totals").select("*").eq("player_id", player.id),
     client.from("v_player_competition_totals").select("*").eq("player_id", player.id),
@@ -125,6 +126,7 @@ export async function getPlayerProfile(slug: string): Promise<PlayerProfile | nu
     client.from("v_player_game_lines").select("*").eq("player_id", player.id).order("match_date", { ascending: false }),
     client.from("match_awards").select("match_id").eq("player_id", player.id).eq("award", "mvp"),
     client.from("v_season_staff").select("*").eq("player_id", player.id).order("season_slug"),
+    getPerBySeason(),
   ]);
   const mvpIds = unwrap(awards, "gli MVP").map((a) => a.match_id);
   const mvps = mvpIds.length
@@ -133,9 +135,12 @@ export async function getPlayerProfile(slug: string): Promise<PlayerProfile | nu
   return {
     player,
     rosters: unwrap(rosters, "le stagioni del giocatore").sort((a, b) => (a.season_slug ?? "").localeCompare(b.season_slug ?? "")),
-    seasonTotals: unwrap(seasonTotals, "le statistiche stagionali"),
+    seasonTotals: withSeasonPer(unwrap(seasonTotals, "le statistiche stagionali"), per),
     competitionTotals: unwrap(compTotals, "le statistiche per fase"),
-    career: unwrapMaybe(career, "le statistiche di carriera"),
+    career: (() => {
+      const c = unwrapMaybe(career, "le statistiche di carriera");
+      return c ? withCareerPer([c], per)[0] : null;
+    })(),
     gameLog: unwrap(log, "le partite del giocatore"),
     mvps,
     staffRoles: unwrap(staffRoles, "i ruoli nello staff"),

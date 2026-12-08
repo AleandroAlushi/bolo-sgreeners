@@ -235,6 +235,12 @@ La musica si aggiunge su Instagram, dalla sua libreria, così non ci sono proble
 
 ## Altre cose decise
 
+- **Finestra "Novità" (dal 10/12/2026):** dopo ogni aggiornamento con novità visibili, alla prima apertura del sito compare una finestra con le novità (una volta per telefono, localStorage `sg-novita-vista`; non nella schermata delle statistiche live). **A ogni PR con cambiamenti per chi usa il sito si aggiorna `src/lib/whats-new.ts`**: nuovo `id` (la data) e 3-5 voci brevi, senza dettagli tecnici.
+
+- **Efficiency (dal 10/12/2026):** formula NBA, punti + rimbalzi + assist + recuperi + stoppate − tiri dal campo sbagliati − liberi sbagliati − perse. Calcolata partita per partita nelle view dei totali (`eff`, `eff_games`, `eff_on_min`, `eff_min`), conta solo le partite con tutte le voci (alcuni box score 2023-24 e 2025-26 sono parziali). Nel catalogo: EFF, EFF/G (almeno 2 partite), EFF/30.
+- **PER Sgreeners e Game Score (dal 10/12/2026):** il PER (formula di Hollinger) usa la nostra squadra come "lega": pesi dai totali di stagione, 15 = media degli Sgreeners pesata sui minuti, solo partite con i minuti, nullo sotto i 60 minuti; in carriera media delle stagioni pesata sui minuti. Lo calcola il sito (`src/lib/domain/advanced.ts`, `getPerBySeason`), non il database; nel catalogo c'è la voce `per` per i Leader. Il Game Score (Hollinger) è nel box score di ogni partita. Accanto a EFF, EFF/G, EFF/30, PER e GmSc c'è una ⓘ che apre la spiegazione (scelta dell'utente: spiegazioni solo al tocco, mai note fisse).
+- **Calendario solo per data (dal 10/12/2026):** tolte le viste per giornata e "Tutte le squadre" e le scritte "Nª giornata" (con le gare da recuperare confondevano); restano le fasi dei playoff ("Quarti · gara 1"). `src/components/league-rounds.tsx` non è più usato.
+
 - **Niente note esplicative sul sito pubblico (dall'8/12/2026):** chi visita vede solo cose utili (es. "Tocca una squadra…", legende, regole dei turni). Le spiegazioni su come sono calcolati i dati, da dove arrivano o cosa manca nel database non vanno sul sito: restano nel codice e in queste note.
 
 - **Staff:** in tutte le stagioni Pietro Venturi è dirigente accompagnatore e Aleandro Alushi fa le statistiche.
@@ -243,7 +249,7 @@ La musica si aggiunge su Instagram, dalla sua libreria, così non ci sono proble
   - Il suo profilo conta e mostra anche le stagioni da staff, con le loro foto e video.
 - **Video ritagliati di nuovo:** Dede con `--alto=0.85`, Caro con `--alto=0.65`.
 - **Federico Rossi:** la mano "mistero" è una gag voluta.
-- **Statistiche:** ordine delle colonne MIN · PTS · TIRI · TIRI% · 3P · 3P% · TL · TL% · RO · RD · AST · REC · STP · PP · F · +/-. Le tabelle si ordinano toccando l'intestazione. Nei totali MIN sono i minuti totali e MPG la media a partita, come PTS e PPG.
+- **Statistiche:** ordine delle colonne MIN · PTS · TIRI · TIRI% · 3P · 3P% · TL · TL% · RO · RD · AST · REC · STP · PP · F · +/- · EFF (nei totali anche EFF/G). Le tabelle si ordinano toccando l'intestazione. Nei totali MIN sono i minuti totali e MPG la media a partita, come PTS e PPG.
 - **Pagine delle statistiche:** tre schede, *Leader*, *Totali e medie* e *Record*. Il filtro per fase vale per le prime due; la scelta "Per 30 minuti" sta solo dentro *Totali e medie* e cambia la tabella, non i leader.
 - **Schede delle altre squadre:** dalla classifica si tocca il nome di una squadra (`/stagioni/<stagione>/classifica/<squadra>`). Ci sono record, punti fatti e subiti, casa e trasferta, stato di forma, parziali medi per quarto, le partite contro di noi e tutti i risultati, presi dal Livescore CSI. Le formazioni degli avversari non ci sono: il Livescore non le pubblica.
 - **Record:** quelli personali sono nella scheda del giocatore, di sempre o di una stagione (PTS, RT, AST, REC, STP in una partita). Quelli di squadra stanno nelle statistiche, nella scheda *Record*: in quelle di stagione i record della stagione, in *All time* quelli di sempre con il selettore delle stagioni. Mostrano le 3 migliori prestazioni per statistica e i record delle partite (più punti, vittoria più larga, meno punti subiti).

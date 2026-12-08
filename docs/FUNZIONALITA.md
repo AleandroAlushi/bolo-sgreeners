@@ -5,15 +5,19 @@ Per la gestione tecnica (Livescore, import, Supabase, Vercel) vedi [GESTIONE.md]
 
 ## Cosa fa
 
-- **Sito pubblico**: home con stagione in evidenza, ultima/prossima partita e leader; archivio
-  stagioni; per ogni stagione panoramica, calendario (per giornata o per data), classifica,
-  squadra (roster a figurine e staff) e statistiche (leader con soglie minime, totali e medie,
-  filtro per fase), più le statistiche **All time** di tutte le stagioni (`/statistiche`); pagina
-  giocatore (carriera, stagioni, fasi, record personali, partita per partita, altezza e mano);
-  pagina partita (punteggio, parziali, palestra, leader, MVP, box score, confronto squadre, fonti,
-  grafiche da scaricare); schede delle altre squadre dalla classifica; area squadra riservata
-  (compleanni, paste e statistiche live); **feedback** (`/feedback`: idee e segnalazioni che legge
-  solo l'admin).
+- **Sito pubblico**:
+  - home con stagione in evidenza, ultima/prossima partita e leader; finestra **Novità** dopo ogni
+    aggiornamento (una volta per telefono, `src/lib/whats-new.ts`);
+  - per ogni stagione: panoramica, **calendario per data**, **classifica** (nostro girone, altri
+    gironi Silver e classifica generale dalla tendina, percorso verso i playoff), squadra (figurine
+    e staff) e **statistiche** (leader, totali e medie, per 30 minuti, record);
+  - statistiche **All time** (`/statistiche`); scheda giocatore (carriera, stagioni, fasi, record,
+    partita per partita); pagina partita (punteggio, parziali, andamento, MVP, box score con EFF e
+    Game Score, diretta e chat); schede delle altre squadre del girone;
+  - statistiche avanzate: **EFF**, EFF/G, EFF/30, **PER Sgreeners** (15 = media della squadra) e
+    **Game Score**, con la ⓘ che ne spiega il significato; tutte le tabelle si ordinano toccando
+    l'intestazione;
+  - area squadra riservata (calendario, compleanni, paste); **feedback** (`/feedback`).
 - **Area admin** (`/admin`), che si apre su **Oggi** (diretta da riprendere, prossima e ultima
   partita):
   - *Partita*: Oggi, Partite (correzione delle statistiche, MVP), Grafiche per Instagram;
@@ -40,7 +44,7 @@ andamento, tabellino con minuti e +/-, confronto squadre, aggiornati ogni 5 seco
 striscia "LIVE". A fine partita *Termina partita → Salva box score* trasforma gli eventi nel box
 score ufficiale con la stessa funzione dell'import HTML (`import_live_report` → `import_match_report`):
 statistiche, medie e classifiche funzionano come con il file di Easy Stats. Possono prendere le
-statistiche gli account della squadra (ruolo `team`) e gli admin.
+statistiche solo gli admin e il ruolo `stats` (dal 25/11/2026 non più l'account `team`).
 
 ## Notifiche push
 
