@@ -49,16 +49,6 @@ export function ModeToggle({ mode, onChange }: { mode: TotalsMode; onChange: (m:
   );
 }
 
-export function Per30Note() {
-  return (
-    <p className="mt-2 text-xs text-muted">
-      Per 30 minuti: quanto produrrebbe il giocatore in 30 minuti in campo (le nostre partite durano 40&apos;, come i &ldquo;per 36&rdquo;
-      dell&apos;NBA su 48&apos;). Contano solo le partite con i minuti registrati; sotto i {PER_30_MIN_MINUTES} minuti i valori sono in grigio perché
-      poco indicativi.
-    </p>
-  );
-}
-
 /**
  * Statistiche della stagione (o di sempre) in tre schede: Leader, Totali e medie, Record.
  * Il filtro per fase vale per le prime due; la scelta "per 30 minuti" sta solo nella tabella.
@@ -136,14 +126,7 @@ export function StatsExplorer({ defs, seasonRows, competitionRows, competitions,
             <ModeToggle mode={mode} onChange={setMode} />
           </div>
           <TotalsTable rows={tableRows} firstHeader="Giocatore" mode={mode} />
-          {mode === "per30" ? (
-            <Per30Note />
-          ) : (
-            <p className="mt-2 text-xs text-muted">
-              Le medie sono calcolate sulle partite in cui la statistica è stata registrata (alcune gare hanno dati parziali).
-            </p>
-          )}
-        </section>
+                  </section>
       )}
 
       {view === "record" && records}
@@ -173,7 +156,6 @@ export function PlayerTotals({
             <ModeToggle mode={mode} onChange={setMode} />
           </div>
           <TotalsTable rows={seasonRows} firstHeader="Stagione" totalRow={careerRow} mode={mode} />
-          {mode === "per30" && <Per30Note />}
         </section>
       )}
       {competitionRows.length > 1 && (

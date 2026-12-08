@@ -5,7 +5,7 @@ import { LiveBanner } from "@/components/live/live-match";
 import { NotifyToggle } from "@/components/notify-toggle";
 import { MatchCard, MatchRow, ResultBadge } from "@/components/match";
 import { Leaderboard } from "@/components/stats";
-import { EmptyState, MoreLink, Notice, SectionTitle, StatCard } from "@/components/ui";
+import { EmptyState, MoreLink, SectionTitle, StatCard } from "@/components/ui";
 import { dbReady, getToday } from "@/lib/data/core";
 import { getSeasonMatches, lastAndNext } from "@/lib/data/matches";
 import { getFeaturedSeason, getSeasons } from "@/lib/data/seasons";
@@ -23,7 +23,7 @@ export default async function HomePage() {
       </EmptyState>
     );
   }
-  const { featured, current } = await getFeaturedSeason();
+  const { featured } = await getFeaturedSeason();
   if (!featured) return <EmptyState title="Nessuna stagione in archivio">Le stagioni appariranno qui dopo il primo import.</EmptyState>;
 
   const [matches, stats, defs, standings, today] = await Promise.all([
@@ -101,12 +101,6 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {current && current.id !== featured.id && (
-        <Notice>
-          <strong>{current.label} in corso:</strong> calendario e risultati non sono ancora stati importati. Qui sotto trovi
-          l&apos;ultima stagione disponibile.
-        </Notice>
-      )}
 
       {/* il giorno della partita: striscia "LIVE" se qualcuno prende le statistiche dal sito */}
       {next?.involves_own_team && (

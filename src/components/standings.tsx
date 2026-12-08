@@ -3,17 +3,7 @@ import type { CompetitionStandings } from "@/lib/data/standings";
 import { formatNumber } from "@/lib/domain/format";
 import { zoneOf, type PlayoffFormat, type PlayoffZone } from "@/lib/domain/playoff";
 import { TeamBadge } from "./match";
-import { Notice, cx } from "./ui";
-
-const FIELD_LABEL: Record<string, string> = {
-  position: "posizione",
-  played: "partite",
-  wins: "vittorie",
-  losses: "sconfitte",
-  points: "punti",
-  points_for: "punti fatti",
-  points_against: "punti subiti",
-};
+import { cx } from "./ui";
 
 /** Colore della fascia playoff (barretta accanto alla posizione e legenda). */
 export const ZONE_COLOR: Record<PlayoffZone["key"], string> = {
@@ -45,22 +35,6 @@ export function StandingsTable({ data, seasonSlug, format }: { data: Competition
   const showQuotient = data.rows.some((r) => r.extra && "quoziente_totale" in r.extra);
   return (
     <div className="space-y-3">
-      {data.mode === "official" && (
-        <Notice>
-          {data.officialSource ? data.officialSource.label : "Classifica ufficiale CSI"}: nel database non ci sono tutte le partite del
-          campionato, quindi non è possibile ricalcolarla.
-        </Notice>
-      )}
-      {data.discrepancies.length > 0 && (
-        <Notice tone="warning">
-          La classifica calcolata dalle partite non coincide con quella ufficiale CSI:{" "}
-          {data.discrepancies
-            .slice(0, 6)
-            .map((d) => `${d.team_name} (${FIELD_LABEL[d.field] ?? d.field}: CSI ${d.official ?? "–"}, calcolata ${d.computed ?? "–"})`)
-            .join("; ")}
-          .
-        </Notice>
-      )}
       {/* da telefono: colonna del nome stretta e fissa, le statistiche scorrono fino in fondo */}
       <div className="-mx-4 overflow-x-auto overscroll-x-none sm:mx-0">
         <table className="stat-table">
@@ -131,19 +105,6 @@ export function StandingsTable({ data, seasonSlug, format }: { data: Competition
         </table>
       </div>
       {format && <ZoneLegend format={format} />}
-      {(data.mode === "official" || data.mode === "group") && data.pointsFromResults && (
-        <p className="text-xs text-muted">
-          Punti fatti e subiti ricalcolati dai risultati delle partite: la classifica del CSI, nelle partite finite ai supplementari, conta due
-          volte il punteggio dei tempi regolamentari{showQuotient ? " (anche il quoziente è ricalcolato)" : ""}.
-        </p>
-      )}
-      {data.rule && (
-        <p className="text-xs text-muted">
-          Punti: vittoria {formatNumber(Number(data.rule.points_win))}, sconfitta {formatNumber(Number(data.rule.points_loss))}
-          {data.rule.points_ot_loss !== null && `, sconfitta ai supplementari ${formatNumber(Number(data.rule.points_ot_loss))}`}
-          {!data.rule.is_verified && " · regolamento dedotto dai dati, da confermare"}
-        </p>
-      )}
     </div>
   );
 }

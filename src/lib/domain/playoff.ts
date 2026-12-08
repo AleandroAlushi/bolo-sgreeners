@@ -55,9 +55,9 @@ export const PLAYOFF_FORMATS: PlayoffFormat[] = [
         [1, 2],
       ],
       rounds: {
-        quarters: "Quarti al meglio delle 3 partite (l'anno scorso a inizio aprile)",
-        semis: "Semifinali al meglio delle 3 (tra fine aprile e maggio)",
-        final: "Finale e finale per il 3° posto in gara secca (inizio giugno)",
+        quarters: "Quarti al meglio delle 3 partite",
+        semis: "Semifinali al meglio delle 3 partite",
+        final: "Finale e finale per il 3° posto in gara secca",
       },
     },
   },

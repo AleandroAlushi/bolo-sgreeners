@@ -1,5 +1,5 @@
 import type { CompetitionGroup } from "@/lib/data/groups";
-import { buildBracket, pathAs, type OwnPath, type PlayoffFormat, type SeedTeam } from "@/lib/domain/playoff";
+import { buildBracket, zoneOf, type OwnPath, type PlayoffFormat, type SeedTeam } from "@/lib/domain/playoff";
 import { TeamBadge } from "./match";
 import { Badge, SectionTitle, cx } from "./ui";
 
@@ -20,20 +20,20 @@ function Team({ t, seed, size = 28, compact = false }: { t: SeedTeam | null; see
 }
 
 /** Il nostro percorso se finissimo 1° o 2°: quarti, possibili semifinaliste, possibili finaliste. */
-function PathCard({ path, position, group, current }: { path: OwnPath; position: number; group: string; current: boolean }) {
+function PathCard({ path, position, group }: { path: OwnPath; position: number; group: string }) {
   const steps = [
     { label: "Quarti", hint: "al meglio delle 3", teams: [path.quarterOpponent], intro: null },
     { label: "Semifinale", hint: "al meglio delle 3", teams: path.semiOpponents, intro: "Una tra" },
     { label: "Finale", hint: "gara secca", teams: path.finalOpponents, intro: "Una tra" },
   ];
   return (
-    <article className={cx("card relative overflow-hidden p-4", current && "border-primary/50")}>
-      {current && <div aria-hidden className="absolute inset-x-0 top-0 h-0.5 bg-primary" />}
+    <article className="card relative overflow-hidden border-primary/50 p-4">
+      <div aria-hidden className="absolute inset-x-0 top-0 h-0.5 bg-primary" />
       <header className="mb-3 flex items-center justify-between gap-2">
-        <p className="display text-2xl leading-none">
-          Da {position}° nel {group}
-        </p>
-        {current ? <Badge tone="primary">Oggi</Badge> : <Badge>Ipotesi</Badge>}
+        <p className="display text-2xl leading-none">Il nostro percorso</p>
+        <Badge tone="primary">
+          {position}° nel {group}
+        </Badge>
       </header>
       <ol className="relative space-y-3 border-l border-border pl-4">
         {steps.map((s) => (
@@ -78,38 +78,28 @@ export function PlayoffPath({ format, groups }: { format: PlayoffFormat; groups:
   const bracket = buildBracket(format, input);
   const ownGroup = groups.find((g) => g.rows.some((r) => r.isOwn));
   const ownPos = ownGroup?.rows.find((r) => r.isOwn)?.position ?? null;
-  const paths = ownGroup ? [1, 2].map((p) => ({ position: p, path: pathAs(format, input, p) })) : [];
-  const teams = ownGroup?.rows.length ?? 10;
-  const played = Math.max(0, ...(ownGroup?.rows.map((r) => r.played) ?? [0]));
-  const totalRounds = (teams - 1) * 2;
-  const asOf = groups[0]?.asOf;
+  const zone = ownPos !== null ? zoneOf(format, ownPos) : null;
 
   return (
     <section>
       <SectionTitle eyebrow="Se il campionato finisse oggi">Verso i playoff</SectionTitle>
-      <p className="mb-4 text-sm text-muted">
-        Le prime due di ogni girone vanno ai <span className="font-semibold text-text">{format.bracket.name}</span>, il tabellone più alto.
-        {ownGroup && ownPos !== null && (
-          <>
-            {" "}
-            Oggi siamo <span className="font-semibold text-primary">{ownPos}° nel {ownGroup.name}</span>
-            {ownPos > 2 ? ": ecco cosa succederebbe se finissimo primi o secondi." : "."}
-          </>
-        )}{" "}
-        Classifiche dopo {played} giornate su {totalRounds}
-        {asOf ? ` (aggiornate al ${new Date(asOf).toLocaleDateString("it-IT", { day: "numeric", month: "long" })})` : ""}: è tutto provvisorio.
-      </p>
-
-      {ownGroup && (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {paths.map(({ position, path }) =>
-            path ? <PathCard key={position} path={path} position={position} group={ownGroup.name.replace(/^Girone/, "girone")} current={ownPos === position} /> : null,
+      {ownGroup && ownPos !== null && (
+        <p className="mb-4 text-sm text-muted">
+          Oggi siamo <span className="font-semibold text-primary">{ownPos}° nel {ownGroup.name}</span>
+          {zone ? (
+            <>
+              : <span className="font-semibold text-text">{zone.label}</span>.
+            </>
+          ) : (
+            "."
           )}
-        </div>
+        </p>
       )}
 
+      {ownGroup && bracket.own && <PathCard path={bracket.own} position={ownPos!} group={ownGroup.name.replace(/^Girone/, "girone")} />}
+
       <div className="card mt-4 p-4">
-        <p className="display mb-3 text-2xl leading-none">Il tabellone di oggi</p>
+        <p className="display mb-3 text-2xl leading-none">{format.bracket.name}</p>
         <div className="grid gap-4 sm:grid-cols-2">
           {format.bracket.semis.map((semi, i) => (
             <div key={i} className="space-y-2">
@@ -134,7 +124,6 @@ export function PlayoffPath({ format, groups }: { format: PlayoffFormat; groups:
           <li>{format.bracket.rounds.semis}.</li>
           <li>{format.bracket.rounds.final}.</li>
         </ul>
-        <p>{format.basedOn}</p>
       </div>
     </section>
   );

@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { LoadingBlock } from "@/components/loading";
 import { TeamRecords } from "@/components/records";
 import { StatsExplorer } from "@/components/stats-explorer";
-import { ButtonLink, EmptyState, Notice, SectionTitle } from "@/components/ui";
+import { ButtonLink, EmptyState, SectionTitle } from "@/components/ui";
 import { getSeasons } from "@/lib/data/seasons";
 import { resolveSeason } from "@/lib/data/params";
 import { getRecordsData, getSeasonStats, getStatDefinitions } from "@/lib/data/stats";
@@ -42,12 +42,6 @@ async function Stats({ params }: { params: Promise<{ stagione: string }> }) {
   }
   return (
     <div className="space-y-4">
-      {aggregateRows.length > 0 && (
-        <Notice>
-          Questa stagione include anche totali storici senza dettaglio partita: sono conteggiati nelle carriere ma non in queste
-          classifiche.
-        </Notice>
-      )}
       <StatsExplorer
         defs={defs}
         seasonRows={matchRows as TotalsRow[]}
