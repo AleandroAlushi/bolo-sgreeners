@@ -47,6 +47,26 @@ function groupAsStandings(base: CompetitionStandings, g: CompetitionGroup): Comp
   };
 }
 
+/**
+ * Classifica generale di tutti i gironi: le squadre non hanno giocato lo stesso numero di partite,
+ * quindi si ordina per punti a partita, poi per rapporto punti fatti/subiti, poi per punti fatti.
+ */
+function overallStandings(base: CompetitionStandings, groups: CompetitionGroup[]): CompetitionStandings {
+  const all = groups.flatMap((g) => g.rows.map((r) => ({ r, letter: g.name.match(/Girone\s+(\S+)/i)?.[1]?.toUpperCase() ?? g.name })));
+  const ppg = (x: (typeof all)[number]) => (x.r.played ? x.r.points / x.r.played : 0);
+  const ratio = (x: (typeof all)[number]) => (x.r.pointsAgainst ? x.r.pointsFor / x.r.pointsAgainst : 0);
+  all.sort((a, b) => ppg(b) - ppg(a) || ratio(b) - ratio(a) || b.r.pointsFor - a.r.pointsFor || a.r.name.localeCompare(b.r.name, "it"));
+  const merged = groupAsStandings(base, { name: "Generale", isOwn: false, pointsFixed: groups.some((g) => g.pointsFixed), asOf: null, rows: all.map((x) => x.r) });
+  return {
+    ...merged,
+    rows: merged.rows.map((row, i) => ({
+      ...row,
+      position: i + 1,
+      extra: { ...row.extra, girone: all[i].letter, posizione_girone: all[i].r.position, punti_partita: ppg(all[i]) },
+    })),
+  };
+}
+
 async function Standings({ params }: { params: Promise<{ stagione: string }> }) {
   const season = await resolveSeason(params);
   const [standings, matches, league, groups] = await Promise.all([
@@ -69,25 +89,30 @@ async function Standings({ params }: { params: Promise<{ stagione: string }> }) 
           </>
         );
         const ownIndex = compGroups.findIndex((g) => g.isOwn);
+        const withGroups = hasTable && compGroups.length > 1 && ownIndex >= 0;
+        // le giornate sono solo quelle del nostro girone: il link compare solo con il nostro girone scelto
+        const giornate = league.some((r) => r.competition_id === s.competition.id) ? (
+          <MoreLink href={`/stagioni/${season.slug}/calendario#giornate`}>Giornate</MoreLink>
+        ) : null;
         return (
           <div key={s.competition.id} className="space-y-10">
             <section>
               <SectionTitle
                 eyebrow={s.competition.kind === "playoff" ? "Playoff" : s.competition.kind === "poule" ? "Poule" : "Regular season"}
-                action={
-                  league.some((r) => r.competition_id === s.competition.id) ? (
-                    <MoreLink href={`/stagioni/${season.slug}/calendario#giornate`}>Giornate</MoreLink>
-                  ) : undefined
-                }
+                action={withGroups ? undefined : giornate}
               >
                 {s.competition.name}
               </SectionTitle>
-              {hasTable && compGroups.length > 1 && ownIndex >= 0 ? (
+              {withGroups ? (
                 // la nostra classifica (con le schede delle squadre) + gli altri gironi dalla tendina
                 <GroupSwitcher
                   initial={ownIndex}
-                  options={compGroups.map((g) => ({ label: g.name, own: g.isOwn }))}
-                  panels={compGroups.map((g) => (g.isOwn ? <div key={g.name}>{ownTable}</div> : <StandingsTable key={g.name} data={groupAsStandings(s, g)} format={format} />))}
+                  ownAction={giornate}
+                  options={[...compGroups.map((g) => ({ label: g.name, own: g.isOwn })), { label: "Classifica generale", own: false }]}
+                  panels={[
+                    ...compGroups.map((g) => (g.isOwn ? <div key={g.name}>{ownTable}</div> : <StandingsTable key={g.name} data={groupAsStandings(s, g)} format={format} />)),
+                    <StandingsTable key="generale" data={overallStandings(s, compGroups)} seasonSlug={season.slug} format={format} />,
+                  ]}
                 />
               ) : hasTable ? (
                 ownTable
