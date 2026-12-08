@@ -26,6 +26,14 @@ interface Column {
 
 const asNum = (v: NumLike) => (typeof v === "number" ? v : null);
 
+/** Efficiency (come l'NBA): punti + rimbalzi + assist + recuperi + stoppate − tiri e liberi sbagliati − perse. */
+function lineEff(l: Partial<LineLike>): number | null {
+  const v = [l.points, l.reb, l.ast, l.stl, l.blk, l.fga, l.fgm, l.fta, l.ftm, l.tov].map(asNum);
+  if (v.some((x) => x === null)) return null;
+  const [pts, reb, ast, stl, blk, fga, fgm, fta, ftm, tov] = v as number[];
+  return pts + reb + ast + stl + blk - (fga - fgm) - (fta - ftm) - tov;
+}
+
 const pairCol = (key: string, label: string, title: string, m: keyof LineLike, a: keyof LineLike): Column => ({
   key,
   label,
@@ -83,6 +91,15 @@ const BOX_COLUMNS: Column[] = [
   numCol("tov", "PP", "Palle perse", { better: "low" }),
   numCol("pf", "F", "Falli", { better: "low" }),
   numCol("plus_minus", "+/-", "Plus/minus", { signed: true }),
+  {
+    key: "eff",
+    label: "EFF",
+    title: "Efficiency",
+    value: (l) => lineEff(l),
+    render: (l) => formatNumber(lineEff(l)),
+    sort: (l) => lineEff(l),
+    better: "high",
+  },
 ];
 
 const sortColumns = (cols: Column[]): SortColumn[] => cols.map(({ key, label, title, better, strong }) => ({ key, label, title, better, strong }));
@@ -365,6 +382,7 @@ const per30Cols: StatColumn[] = [
   p30("tov", "PP", "Palle perse", { better: "low" }),
   p30("pf", "F", "Falli", { better: "low" }),
   p30("plus_minus", "+/-", "Plus/minus"),
+  p30("eff", "EFF", "Efficiency", { strong: true }),
 ];
 
 /** Colonne dei totali: stesso ordine del box score della partita (con partite e media punti). */
@@ -389,6 +407,8 @@ const totalCols: StatColumn[] = [
   count("tov", "PP", "Palle perse", "low"),
   count("pf", "F", "Falli", "low"),
   { label: "+/-", title: "Plus/minus", render: (r) => formatSigned(num(r, "plus_minus")), present: (r) => (num(r, "plus_minus_games") ?? 0) > 0, sort: (r) => num(r, "plus_minus") },
+  { label: "EFF", title: "Efficiency totale", render: (r) => formatNumber(num(r, "eff")), present: (r) => (num(r, "eff_games") ?? 0) > 0, sort: (r) => num(r, "eff") },
+  { label: "EFF/G", title: "Efficiency a partita", render: (r) => formatNumber(avg(r, "eff"), 1), present: (r) => avg(r, "eff") !== null, sort: (r) => avg(r, "eff"), strong: true },
 ];
 
 /** Pochi minuti: il valore per 30' esiste ma è poco indicativo. */

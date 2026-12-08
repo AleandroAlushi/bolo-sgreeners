@@ -4,7 +4,7 @@ import { CalendarView } from "@/components/calendar-view";
 import { LoadingBlock } from "@/components/loading";
 import { SeasonCalendarButton } from "@/components/match-actions";
 import { EmptyState } from "@/components/ui";
-import { getLeagueResults, getSeasonMatches } from "@/lib/data/matches";
+import { getSeasonMatches } from "@/lib/data/matches";
 import { resolveSeason } from "@/lib/data/params";
 
 export async function generateMetadata({ params }: PageProps<"/stagioni/[stagione]/calendario">): Promise<Metadata> {
@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: PageProps<"/stagioni/[stagion
 
 async function Calendar({ params }: { params: Promise<{ stagione: string }> }) {
   const season = await resolveSeason(params);
-  const [matches, league] = await Promise.all([getSeasonMatches(season.id), getLeagueResults(season.id)]);
+  const matches = await getSeasonMatches(season.id);
   if (matches.length === 0) return <EmptyState title="Calendario non disponibile">Le partite di questa stagione non sono ancora state inserite.</EmptyState>;
   return (
     <div className="space-y-4">
@@ -22,9 +22,7 @@ async function Calendar({ params }: { params: Promise<{ stagione: string }> }) {
         <p className="text-sm text-muted">Tutte le partite dei Bolo Sgreeners, anche nel tuo calendario.</p>
         <SeasonCalendarButton path={`/ics/stagione/${season.slug}`} />
       </div>
-      <div id="giornate" className="scroll-mt-24">
-        <CalendarView matches={matches} league={league} competitions={season.competitions.map((c) => ({ id: c.id, name: c.name }))} />
-      </div>
+      <CalendarView matches={matches} />
     </div>
   );
 }

@@ -64,9 +64,9 @@ export function ResultBadge({ result }: { result: string | null | undefined }) {
   return null;
 }
 
+/** Solo le fasi dei playoff ("Quarti · gara 1"): le giornate della regular season non si mostrano. */
 function roundText(m: MatchView) {
-  if (m.round_label) return m.round_label;
-  if (m.round_number) return `${m.round_number}ª giornata`;
+  if (m.round_label && !/giornata/i.test(m.round_label)) return m.round_label;
   return null;
 }
 

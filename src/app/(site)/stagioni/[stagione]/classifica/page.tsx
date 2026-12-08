@@ -5,9 +5,9 @@ import { LoadingBlock } from "@/components/loading";
 import { MatchRow } from "@/components/match";
 import { PlayoffPath } from "@/components/playoff-path";
 import { StandingsTable } from "@/components/standings";
-import { EmptyState, MoreLink, SectionTitle } from "@/components/ui";
+import { EmptyState, SectionTitle } from "@/components/ui";
 import { getCompetitionGroups, type CompetitionGroup } from "@/lib/data/groups";
-import { getLeagueResults, getSeasonMatches } from "@/lib/data/matches";
+import { getSeasonMatches } from "@/lib/data/matches";
 import { resolveSeason } from "@/lib/data/params";
 import { getSeasonStandings, type CompetitionStandings } from "@/lib/data/standings";
 import { playoffFormat } from "@/lib/domain/playoff";
@@ -69,10 +69,9 @@ function overallStandings(base: CompetitionStandings, groups: CompetitionGroup[]
 
 async function Standings({ params }: { params: Promise<{ stagione: string }> }) {
   const season = await resolveSeason(params);
-  const [standings, matches, league, groups] = await Promise.all([
+  const [standings, matches, groups] = await Promise.all([
     getSeasonStandings(season.id),
     getSeasonMatches(season.id),
-    getLeagueResults(season.id),
     getCompetitionGroups(season.id),
   ]);
   if (standings.length === 0) return <EmptyState title="Nessuna classifica">Per questa stagione non ci sono ancora competizioni.</EmptyState>;
@@ -90,16 +89,11 @@ async function Standings({ params }: { params: Promise<{ stagione: string }> }) 
         );
         const ownIndex = compGroups.findIndex((g) => g.isOwn);
         const withGroups = hasTable && compGroups.length > 1 && ownIndex >= 0;
-        // le giornate sono solo quelle del nostro girone: il link compare solo con il nostro girone scelto
-        const giornate = league.some((r) => r.competition_id === s.competition.id) ? (
-          <MoreLink href={`/stagioni/${season.slug}/calendario#giornate`}>Giornate</MoreLink>
-        ) : null;
         return (
           <div key={s.competition.id} className="space-y-10">
             <section>
               <SectionTitle
                 eyebrow={s.competition.kind === "playoff" ? "Playoff" : s.competition.kind === "poule" ? "Poule" : "Regular season"}
-                action={withGroups ? undefined : giornate}
               >
                 {s.competition.name}
               </SectionTitle>
@@ -107,7 +101,6 @@ async function Standings({ params }: { params: Promise<{ stagione: string }> }) 
                 // la nostra classifica (con le schede delle squadre) + gli altri gironi dalla tendina
                 <GroupSwitcher
                   initial={ownIndex}
-                  ownAction={giornate}
                   options={[...compGroups.map((g) => ({ label: g.name, own: g.isOwn })), { label: "Classifica generale", own: false }]}
                   panels={[
                     ...compGroups.map((g) => (g.isOwn ? <div key={g.name}>{ownTable}</div> : <StandingsTable key={g.name} data={groupAsStandings(s, g)} format={format} />)),
