@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { CompetitionStandings } from "@/lib/data/standings";
 import { formatNumber } from "@/lib/domain/format";
+import { zoneOf, type PlayoffFormat, type PlayoffZone } from "@/lib/domain/playoff";
 import { TeamBadge } from "./match";
 import { Notice, cx } from "./ui";
 
@@ -14,7 +15,30 @@ const FIELD_LABEL: Record<string, string> = {
   points_against: "punti subiti",
 };
 
-export function StandingsTable({ data, seasonSlug }: { data: CompetitionStandings; seasonSlug?: string }) {
+/** Colore della fascia playoff (barretta accanto alla posizione e legenda). */
+export const ZONE_COLOR: Record<PlayoffZone["key"], string> = {
+  super: "bg-primary",
+  top: "bg-sky",
+  middle: "bg-accent",
+  poule: "bg-muted/50",
+};
+
+export function ZoneLegend({ format }: { format: PlayoffFormat }) {
+  return (
+    <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted">
+      {format.zones.map((z) => (
+        <li key={z.key} className="inline-flex items-center gap-1.5">
+          <span className={cx("h-3 w-1 rounded-full", ZONE_COLOR[z.key])} aria-hidden />
+          <span>
+            {z.from === z.to ? `${z.from}ª` : `${z.from}ª–${z.to}ª`} · {z.label}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function StandingsTable({ data, seasonSlug, format }: { data: CompetitionStandings; seasonSlug?: string; format?: PlayoffFormat | null }) {
   // scheda della squadra: la nostra pagina Squadra per noi, la scheda avversari per le altre
   const hrefOf = (teamId: string, own: boolean) =>
     !seasonSlug ? null : own ? `/stagioni/${seasonSlug}/squadra` : data.slugs[teamId] ? `/stagioni/${seasonSlug}/classifica/${data.slugs[teamId]}` : null;
@@ -58,6 +82,13 @@ export function StandingsTable({ data, seasonSlug }: { data: CompetitionStanding
               <tr key={r.team_id} className={r.is_own_team ? "is-own" : undefined}>
                 <td className="w-[9.5rem] min-w-[9.5rem] max-w-[9.5rem] whitespace-normal sm:w-auto sm:min-w-[12rem] sm:max-w-[16rem] sm:whitespace-nowrap">
                   <span className="flex items-center gap-2">
+                    {format && (
+                      <span
+                        className={cx("-ml-1 h-7 w-1 shrink-0 rounded-full", zoneOf(format, r.position) ? ZONE_COLOR[zoneOf(format, r.position)!.key] : "bg-transparent")}
+                        title={zoneOf(format, r.position)?.label}
+                        aria-hidden
+                      />
+                    )}
                     <span className={cx("display w-4 shrink-0 text-center text-base sm:w-5", r.position <= 1 ? "text-primary" : "text-muted")}>{r.position}</span>
                     <TeamBadge name={r.name} own={r.is_own_team} logo={data.logos[r.team_id]} size={26} />
                     {(() => {
@@ -99,10 +130,11 @@ export function StandingsTable({ data, seasonSlug }: { data: CompetitionStanding
           </tbody>
         </table>
       </div>
-      {data.mode === "official" && data.pointsFromResults && (
+      {format && <ZoneLegend format={format} />}
+      {(data.mode === "official" || data.mode === "group") && data.pointsFromResults && (
         <p className="text-xs text-muted">
           Punti fatti e subiti ricalcolati dai risultati delle partite: la classifica del CSI, nelle partite finite ai supplementari, conta due
-          volte il punteggio dei tempi regolamentari.
+          volte il punteggio dei tempi regolamentari{showQuotient ? " (anche il quoziente è ricalcolato)" : ""}.
         </p>
       )}
       {data.rule && (
