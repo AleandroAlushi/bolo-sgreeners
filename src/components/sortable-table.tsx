@@ -10,6 +10,8 @@ export interface SortColumn {
   /** "high": il valore più alto è il migliore (punti, rimbalzi...); "low": il più basso (perse, falli) */
   better: "high" | "low";
   strong?: boolean;
+  /** classi delle celle di questa colonna (es. carattere dei punti in classifica) */
+  className?: string;
 }
 
 export interface SortRow {
@@ -20,6 +22,8 @@ export interface SortRow {
   /** valori numerici per ordinare, nello stesso ordine delle colonne (null = in fondo) */
   values: (number | null)[];
   className?: string;
+  /** classi per singola cella (es. verde/rosso della differenza punti) */
+  cellClasses?: (string | undefined)[];
   title?: string;
   /** righe poco indicative (es. pochi minuti nei valori per 30'): restano sotto le altre */
   demote?: boolean;
@@ -27,7 +31,7 @@ export interface SortRow {
 
 /**
  * Tabella statistiche ordinabile: un tocco sull'intestazione mette in alto il migliore in quella
- * voce, un secondo tocco inverte. Senza ordinamento le righe restano nell'ordine ricevuto.
+ * voce, un secondo tocco inverte, un terzo torna all'ordine di partenza (quello ricevuto).
  */
 export function SortableTable({
   columns,
@@ -76,7 +80,7 @@ export function SortableTable({
                 <th key={c.key} title={c.title} aria-sort={active ? ((columns[i].better === "high") === sort.best ? "descending" : "ascending") : undefined}>
                   <button
                     type="button"
-                    onClick={() => setSort(active ? { key: c.key, best: !sort.best } : { key: c.key, best: true })}
+                    onClick={() => setSort(!active ? { key: c.key, best: true } : sort.best ? { key: c.key, best: false } : null)}
                     className={cx("relative inline-flex items-center whitespace-nowrap uppercase hover:text-primary", active && "text-primary")}
                     title={`Ordina per ${c.title.toLowerCase()}`}
                   >
@@ -98,7 +102,10 @@ export function SortableTable({
             <tr key={r.key} className={r.className} title={r.title}>
               <td className={headClassName}>{r.head}</td>
               {r.cells.map((cell, i) => (
-                <td key={columns[i].key} className={cx("tabular-nums", columns[i].strong && "font-semibold text-text", sort?.col === i && "bg-primary/5")}>
+                <td
+                  key={columns[i].key}
+                  className={cx("tabular-nums", columns[i].strong && "font-semibold text-text", columns[i].className, r.cellClasses?.[i], sort?.col === i && "bg-primary/5")}
+                >
                   {cell}
                 </td>
               ))}

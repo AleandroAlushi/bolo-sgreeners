@@ -3,6 +3,7 @@ import type { CompetitionStandings } from "@/lib/data/standings";
 import { formatNumber } from "@/lib/domain/format";
 import { zoneOf, type PlayoffFormat, type PlayoffZone } from "@/lib/domain/playoff";
 import { TeamBadge } from "./match";
+import { SortableTable, type SortColumn, type SortRow } from "./sortable-table";
 import { cx } from "./ui";
 
 /** Colore della fascia playoff (barretta accanto alla posizione e legenda). */
@@ -39,92 +40,95 @@ export function StandingsTable({ data, seasonSlug, format }: { data: Competition
   // classifica generale: punti a partita e girone di ogni squadra; la fascia playoff segue la posizione nel girone
   const showPerGame = data.rows.some((r) => r.extra && "punti_partita" in r.extra);
   const zonePos = (r: (typeof data.rows)[number]) => Number(r.extra?.posizione_girone ?? r.position);
+  const columns: SortColumn[] = [
+    { key: "pt", label: "PT", title: "Punti in classifica", better: "high", className: "display text-base text-text" },
+    ...(showPerGame ? [{ key: "ptg", label: "PT/G", title: "Punti a partita", better: "high" as const }] : []),
+    { key: "g", label: "G", title: "Partite giocate", better: "high" },
+    { key: "v", label: "V", title: "Vittorie", better: "high" },
+    { key: "s", label: "S", title: "Sconfitte", better: "low" },
+    { key: "pf", label: "PF", title: "Punti fatti", better: "high" },
+    { key: "ps", label: "PS", title: "Punti subiti", better: "low" },
+    { key: "diff", label: "DIFF", title: "Differenza punti", better: "high" },
+    ...(showQuotient ? [{ key: "qtot", label: "Q.TOT", title: "Quoziente totale", better: "high" as const }] : []),
+  ];
+  const rows: SortRow[] = data.rows.map((r) => {
+    const ptg = Number(r.extra?.punti_partita ?? NaN);
+    const qtot = Number(r.extra?.quoziente_totale ?? NaN);
+    const href = hrefOf(r.team_id, r.is_own_team);
+    const cls = cx(
+      "line-clamp-2 min-w-0 text-[0.78rem] font-semibold leading-tight sm:line-clamp-none sm:truncate sm:text-sm",
+      r.is_own_team && "text-primary",
+      href && "underline-offset-2 hover:text-primary hover:underline",
+    );
+    const label = (
+      <>
+        {/* da telefono il nome stabile della squadra, senza sponsor */}
+        <span className="sm:hidden">{data.shortNames[r.team_id] ?? r.name}</span>
+        <span className="hidden sm:inline">{r.name}</span>
+      </>
+    );
+    const zone = format ? zoneOf(format, zonePos(r)) : null;
+    const cell = (key: string, text: string, value: number | null, className?: string) => ({ key, text, value, className });
+    const cells = [
+      cell("pt", formatNumber(r.points), r.points),
+      ...(showPerGame ? [cell("ptg", formatNumber(ptg, 2), Number.isFinite(ptg) ? ptg : null)] : []),
+      cell("g", String(r.played), r.played),
+      cell("v", String(r.wins), r.wins),
+      cell("s", String(r.losses), r.losses),
+      cell("pf", String(r.points_for), r.points_for),
+      cell("ps", String(r.points_against), r.points_against),
+      cell("diff", r.point_diff > 0 ? `+${r.point_diff}` : String(r.point_diff), r.point_diff, r.point_diff > 0 ? "text-win" : r.point_diff < 0 ? "text-loss" : undefined),
+      ...(showQuotient ? [cell("qtot", formatNumber(qtot, 3), Number.isFinite(qtot) ? qtot : null)] : []),
+    ];
+    return {
+      key: r.team_id,
+      className: r.is_own_team ? "is-own" : undefined,
+      cells: cells.map((c) => c.text),
+      values: cells.map((c) => c.value),
+      cellClasses: cells.map((c) => c.className),
+      head: (
+        <span className="flex items-center gap-2">
+          {format && (
+            <span className={cx("-ml-1 h-7 w-1 shrink-0 rounded-full", zone ? ZONE_COLOR[zone.key] : "bg-transparent")} title={zone?.label} aria-hidden />
+          )}
+          {/* la posizione resta quella in classifica anche quando si ordina per un'altra colonna */}
+          <span className={cx("display w-4 shrink-0 text-center text-base sm:w-5", r.position <= 1 ? "text-primary" : "text-muted")}>{r.position}</span>
+          <span className="relative shrink-0">
+            <TeamBadge name={r.name} own={r.is_own_team} logo={data.logos[r.team_id]} size={26} />
+            {typeof r.extra?.girone === "string" && (
+              <span
+                className={cx(
+                  "display absolute -bottom-1 -right-1.5 flex h-4 w-4 items-center justify-center rounded-full text-[0.62rem] leading-none text-primary-ink ring-2 ring-surface",
+                  GROUP_COLOR[r.extra.girone] ?? "bg-muted",
+                )}
+                title={`Girone ${r.extra.girone}`}
+              >
+                {r.extra.girone}
+              </span>
+            )}
+          </span>
+          {href ? (
+            <Link href={href} className={cls} title={`Scheda di ${r.name}`}>
+              {label}
+            </Link>
+          ) : (
+            <span className={cls} title={r.name}>
+              {label}
+            </span>
+          )}
+        </span>
+      ),
+    };
+  });
   return (
     <div className="space-y-3">
       {/* da telefono: colonna del nome stretta e fissa, le statistiche scorrono fino in fondo */}
-      <div className="-mx-4 overflow-x-auto overscroll-x-none sm:mx-0">
-        <table className="stat-table">
-          <thead>
-            <tr>
-              <th>Squadra</th>
-              <th title="Punti in classifica">PT</th>
-              {showPerGame && <th title="Punti a partita">PT/G</th>}
-              <th title="Partite giocate">G</th>
-              <th title="Vittorie">V</th>
-              <th title="Sconfitte">S</th>
-              <th title="Punti fatti">PF</th>
-              <th title="Punti subiti">PS</th>
-              <th title="Differenza punti">DIFF</th>
-              {showQuotient && <th title="Quoziente totale CSI (punti/partite + PF/PS)">Q.TOT</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {data.rows.map((r) => (
-              <tr key={r.team_id} className={r.is_own_team ? "is-own" : undefined}>
-                <td className="w-[9.5rem] min-w-[9.5rem] max-w-[9.5rem] whitespace-normal sm:w-auto sm:min-w-[12rem] sm:max-w-[16rem] sm:whitespace-nowrap">
-                  <span className="flex items-center gap-2">
-                    {format && (
-                      <span
-                        className={cx("-ml-1 h-7 w-1 shrink-0 rounded-full", zoneOf(format, zonePos(r)) ? ZONE_COLOR[zoneOf(format, zonePos(r))!.key] : "bg-transparent")}
-                        title={zoneOf(format, zonePos(r))?.label}
-                        aria-hidden
-                      />
-                    )}
-                    <span className={cx("display w-4 shrink-0 text-center text-base sm:w-5", r.position <= 1 ? "text-primary" : "text-muted")}>{r.position}</span>
-                    <span className="relative shrink-0">
-                      <TeamBadge name={r.name} own={r.is_own_team} logo={data.logos[r.team_id]} size={26} />
-                      {typeof r.extra?.girone === "string" && (
-                        <span
-                          className={cx(
-                            "display absolute -bottom-1 -right-1.5 flex h-4 w-4 items-center justify-center rounded-full text-[0.62rem] leading-none text-primary-ink ring-2 ring-surface",
-                            GROUP_COLOR[r.extra.girone] ?? "bg-muted",
-                          )}
-                          title={`Girone ${r.extra.girone}`}
-                        >
-                          {r.extra.girone}
-                        </span>
-                      )}
-                    </span>
-                    {(() => {
-                      const href = hrefOf(r.team_id, r.is_own_team);
-                      const cls = cx("line-clamp-2 min-w-0 text-[0.78rem] font-semibold leading-tight sm:line-clamp-none sm:truncate sm:text-sm", r.is_own_team && "text-primary", href && "underline-offset-2 hover:text-primary hover:underline");
-                      const label = (
-                        <>
-                          {/* da telefono il nome stabile della squadra, senza sponsor */}
-                          <span className="sm:hidden">{data.shortNames[r.team_id] ?? r.name}</span>
-                          <span className="hidden sm:inline">{r.name}</span>
-                        </>
-                      );
-                      return href ? (
-                        <Link href={href} className={cls} title={`Scheda di ${r.name}`}>
-                          {label}
-                        </Link>
-                      ) : (
-                        <span className={cls} title={r.name}>
-                          {label}
-                        </span>
-                      );
-                    })()}
-                  </span>
-                </td>
-                <td className="display text-base tabular-nums text-text">{formatNumber(r.points)}</td>
-                {showPerGame && <td className="tabular-nums">{formatNumber(Number(r.extra?.punti_partita ?? NaN), 2)}</td>}
-                <td className="tabular-nums">{r.played}</td>
-                <td className="tabular-nums">{r.wins}</td>
-                <td className="tabular-nums">{r.losses}</td>
-                <td className="tabular-nums">{r.points_for}</td>
-                <td className="tabular-nums">{r.points_against}</td>
-                <td className={cx("tabular-nums", r.point_diff > 0 ? "text-win" : r.point_diff < 0 ? "text-loss" : "")}>
-                  {r.point_diff > 0 ? `+${r.point_diff}` : r.point_diff}
-                </td>
-                {showQuotient && (
-                  <td className="tabular-nums">{formatNumber(Number(r.extra?.quoziente_totale ?? NaN), 3)}</td>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <SortableTable
+        columns={columns}
+        rows={rows}
+        firstHeader="Squadra"
+        headClassName="w-[9.5rem] min-w-[9.5rem] max-w-[9.5rem] whitespace-normal sm:w-auto sm:min-w-[12rem] sm:max-w-[16rem] sm:whitespace-nowrap"
+      />
       {format && <ZoneLegend format={format} />}
     </div>
   );
