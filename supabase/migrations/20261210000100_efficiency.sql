@@ -6,6 +6,7 @@
 -- storici sono parziali): le view dei totali espongono, in coda, eff ed eff_games (partite con
 -- l'efficiency), più eff_on_min ed eff_min per il valore per 30 minuti. Le view sono identiche a
 -- quelle della migration 20261102000300_per_30, con le colonne nuove aggiunte in fondo.
+-- Nel catalogo anche il PER Sgreeners, calcolato dal sito (non dal database).
 -- =============================================================================
 
 create or replace view public.v_player_competition_totals with (security_invoker = true) as
@@ -176,12 +177,15 @@ select
 from public.v_player_season_totals t
 group by t.player_id;
 
-insert into public.stat_columns (column_name) values ('eff') on conflict do nothing;
+-- "per" (PER Sgreeners) non è nelle view: lo calcola il sito dai totali di stagione (src/lib/domain/advanced.ts)
+-- e lo aggiunge alle righe; la colonna serve solo perché il catalogo possa usarlo nei Leader
+insert into public.stat_columns (column_name) values ('eff'), ('per') on conflict do nothing;
 
 insert into public.stat_definitions
   (key, label, short_label, category, kind, column_name, decimals, higher_is_better, show_in_leaderboards, min_games, min_minutes, sort_order)
 values
   ('eff',     'Efficiency',             'EFF',     'impact', 'total',    'eff', 0, true, true, 0, 0,  82),
   ('effpg',   'Efficiency a partita',   'EFF/G',   'impact', 'per_game', 'eff', 1, true, true, 2, 0,  83),
-  ('eff_p30', 'Efficiency per 30''',    'EFF/30',  'impact', 'per_30',   'eff', 1, true, true, 2, 60, 84)
+  ('eff_p30', 'Efficiency per 30''',    'EFF/30',  'impact', 'per_30',   'eff', 1, true, true, 2, 60, 84),
+  ('per',     'PER',                    'PER',     'impact', 'total',    'per', 1, true, true, 2, 0,  85)
 on conflict (key) do nothing;

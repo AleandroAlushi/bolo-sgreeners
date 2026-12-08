@@ -3,9 +3,11 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { PlayerGameLine, TeamMatchStats } from "@/lib/data/matches";
 import { formatMadeAttempted, formatMinutes, formatNumber, formatPct, formatSigned, ratio } from "@/lib/domain/format";
+import { STAT_INFO, STAT_INFO_BY_KEY, gameScore, lineEff } from "@/lib/domain/advanced";
 import { buildLeaderboard, PER_30_MIN_MINUTES, per30, per30Minutes, thresholdLabel, type StatDefinition, type TotalsRow } from "@/lib/domain/stats";
 import { PlayerAvatar } from "./player";
 import { SortableTable, type SortColumn, type SortRow } from "./sortable-table";
+import { StatInfo } from "./stat-info";
 import { Card, cx } from "./ui";
 
 type NumLike = number | null | undefined;
@@ -22,17 +24,11 @@ interface Column {
   sort: (l: Partial<LineLike>) => number | null;
   better: "high" | "low";
   strong?: boolean;
+  info?: { title: string; text: string };
 }
 
 const asNum = (v: NumLike) => (typeof v === "number" ? v : null);
 
-/** Efficiency (come l'NBA): punti + rimbalzi + assist + recuperi + stoppate − tiri e liberi sbagliati − perse. */
-function lineEff(l: Partial<LineLike>): number | null {
-  const v = [l.points, l.reb, l.ast, l.stl, l.blk, l.fga, l.fgm, l.fta, l.ftm, l.tov].map(asNum);
-  if (v.some((x) => x === null)) return null;
-  const [pts, reb, ast, stl, blk, fga, fgm, fta, ftm, tov] = v as number[];
-  return pts + reb + ast + stl + blk - (fga - fgm) - (fta - ftm) - tov;
-}
 
 const pairCol = (key: string, label: string, title: string, m: keyof LineLike, a: keyof LineLike): Column => ({
   key,
@@ -99,10 +95,22 @@ const BOX_COLUMNS: Column[] = [
     render: (l) => formatNumber(lineEff(l)),
     sort: (l) => lineEff(l),
     better: "high",
+    info: STAT_INFO.EFF,
+  },
+  {
+    key: "gmsc",
+    label: "GmSc",
+    title: "Game Score",
+    value: (l) => gameScore(l),
+    render: (l) => formatNumber(gameScore(l), 1),
+    sort: (l) => gameScore(l),
+    better: "high",
+    strong: true,
+    info: STAT_INFO.GmSc,
   },
 ];
 
-const sortColumns = (cols: Column[]): SortColumn[] => cols.map(({ key, label, title, better, strong }) => ({ key, label, title, better, strong }));
+const sortColumns = (cols: Column[]): SortColumn[] => cols.map(({ key, label, title, better, strong, info }) => ({ key, label, title, better, strong, info }));
 const lineRow = (cols: Column[], key: string, head: ReactNode, l: Partial<LineLike>): SortRow => ({
   key,
   head,
@@ -256,7 +264,10 @@ export function Leaderboard({
     <Card className={compact ? "p-3.5" : "p-4"}>
       <div className="mb-3 flex items-baseline justify-between gap-2">
         <h3 className="display text-lg">{def.label}</h3>
-        <span className="text-xs font-semibold text-muted">{def.short_label}</span>
+        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted">
+          {def.short_label}
+          {STAT_INFO_BY_KEY[def.key] && <StatInfo info={STAT_INFO[STAT_INFO_BY_KEY[def.key]]} label={def.short_label} />}
+        </span>
       </div>
       {entries.length === 0 ? (
         <p className="text-sm text-muted">Dati non sufficienti.</p>
@@ -409,6 +420,7 @@ const totalCols: StatColumn[] = [
   { label: "+/-", title: "Plus/minus", render: (r) => formatSigned(num(r, "plus_minus")), present: (r) => (num(r, "plus_minus_games") ?? 0) > 0, sort: (r) => num(r, "plus_minus") },
   { label: "EFF", title: "Efficiency totale", render: (r) => formatNumber(num(r, "eff")), present: (r) => (num(r, "eff_games") ?? 0) > 0, sort: (r) => num(r, "eff") },
   { label: "EFF/G", title: "Efficiency a partita", render: (r) => formatNumber(avg(r, "eff"), 1), present: (r) => avg(r, "eff") !== null, sort: (r) => avg(r, "eff"), strong: true },
+  { label: "PER", title: "Player Efficiency Rating", render: (r) => formatNumber(num(r, "per"), 1), present: (r) => num(r, "per") !== null, sort: (r) => num(r, "per"), strong: true },
 ];
 
 /** Pochi minuti: il valore per 30' esiste ma è poco indicativo. */
@@ -431,7 +443,7 @@ export function TotalsTable({
   const dim = (r: TotalsRow) => mode === "per30" && fewMinutes(r);
   return (
     <SortableTable
-      columns={visible.map((c) => ({ key: c.label, label: c.label, title: c.title, better: c.better ?? "high", strong: c.strong }))}
+      columns={visible.map((c) => ({ key: c.label, label: c.label, title: c.title, better: c.better ?? "high", strong: c.strong, info: STAT_INFO[mode === "per30" && c.label === "EFF" ? "EFF/30" : c.label] }))}
       firstHeader={firstHeader}
       rows={rows.map((r, i) => ({
         key: `${r.label}-${i}`,
