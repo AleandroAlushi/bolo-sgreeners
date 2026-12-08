@@ -110,23 +110,23 @@ export function careerPer(seasons: { per: number | null; minutes: number | null 
 export const STAT_INFO: Record<string, { title: string; text: string }> = {
   EFF: {
     title: "Efficiency",
-    text: "Punti + rimbalzi + assist + recuperi + stoppate, meno tiri sbagliati, liberi sbagliati e palle perse. Più è alta, più hai inciso sulla partita.",
+    text: "EFF = (punti + rimbalzi + assist + recuperi + stoppate) − (tiri dal campo sbagliati + tiri liberi sbagliati + palle perse). Più è alta, più hai inciso sulla partita.",
   },
   "EFF/G": {
     title: "Efficiency a partita",
-    text: "L'efficiency media di una partita: punti, rimbalzi, assist, recuperi e stoppate, meno tiri sbagliati, liberi sbagliati e palle perse.",
+    text: "Media dell'efficiency nelle partite giocate. EFF = (punti + rimbalzi + assist + recuperi + stoppate) − (tiri dal campo sbagliati + tiri liberi sbagliati + palle perse). Più è alta, più hai inciso sulla partita.",
   },
   "EFF/30": {
     title: "Efficiency per 30 minuti",
-    text: "L'efficiency riportata a 30 minuti in campo: mette sullo stesso piano chi gioca tanto e chi gioca poco.",
+    text: "EFF/30 = efficiency totale ÷ minuti giocati × 30. È l'efficiency riportata a 30 minuti in campo, per confrontare minutaggi diversi.",
   },
   PER: {
     title: "PER · Player Efficiency Rating",
-    text: "La valutazione al minuto inventata per l'NBA: pesa ogni azione per quanto vale per la squadra. 15 è la media degli Sgreeners in quella stagione; sopra 20 sei tra i protagonisti.",
+    text: "Indice di John Hollinger. Somma tutte le azioni del giocatore, ciascuna pesata per quanto vale in media per la squadra in quella stagione (valore di un possesso, quota di rimbalzi offensivi e difensivi, canestri nati da assist), e la divide per i minuti giocati. Il risultato è riscalato in modo che la media della squadra, pesata sui minuti, sia 15.",
   },
   GmSc: {
     title: "Game Score",
-    text: "Il voto alla partita, come in NBA: premia punti, tiri segnati, rimbalzi, assist, recuperi e stoppate e toglie tiri sbagliati, perse e falli. Più è alto, migliore la partita.",
+    text: "Indice di John Hollinger per una singola partita. GmSc = punti + 0,4 × tiri segnati − 0,7 × tiri tentati − 0,4 × liberi sbagliati + 0,7 × rimbalzi offensivi + 0,3 × rimbalzi difensivi + recuperi + 0,7 × assist + 0,7 × stoppate − 0,4 × falli − palle perse. Più è alto, più hai inciso sulla partita.",
   },
 };
 
