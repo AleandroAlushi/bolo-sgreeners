@@ -4,36 +4,34 @@ import { connection } from "next/server";
 import { getStaff } from "@/lib/admin/auth";
 import { isSupabaseConfigured } from "@/lib/env";
 import { createPublicClient } from "@/lib/supabase/public";
-import { STATS_LOCK_MINUTES, UNLOCK_COOKIE } from "./stats-lock-shared";
+import { STATS_LOCK_MAX_HOURS, UNLOCK_COOKIE } from "./stats-lock-shared";
 
 /**
- * Statistiche bloccate dopo la partita (dall'11/12/2026): per un'ora da "Termina partita" nella
- * diretta, le statistiche dei giocatori sul sito restano nascoste. Dopo la partita la squadra si
- * ritrova, il coach legge i numeri e gli altri indovinano. Si sbloccano con la password che
- * l'admin imposta in Admin → Area squadra (la conoscono l'admin e il coach).
+ * Statistiche bloccate dopo la partita (dall'11/12/2026): da "Termina partita" nella diretta, le
+ * statistiche dei giocatori sul sito restano nascoste. Dopo la partita la squadra si ritrova, il
+ * coach legge i numeri e gli altri indovinano. Chi ha la password (Admin → Area squadra; la
+ * conoscono l'admin e il coach) le vede sul suo telefono e con un pulsante le sblocca per tutti.
+ * Se nessuno lo fa, il blocco finisce comunque dopo 24 ore.
  */
 export interface StatsLock {
   matchId: string;
-  /** fine del blocco (ms) */
-  until: number;
 }
 
-/** Partita finita da meno di un'ora, se c'è. Letto a ogni richiesta, mai dalla cache. */
+/** Partita finita e non ancora sbloccata per tutti, se c'è. Letto a ogni richiesta, mai dalla cache. */
 export async function getStatsLock(): Promise<StatsLock | null> {
   await connection();
   if (!isSupabaseConfigured()) return null;
-  const since = new Date(Date.now() - STATS_LOCK_MINUTES * 60_000).toISOString();
+  const since = new Date(Date.now() - STATS_LOCK_MAX_HOURS * 3_600_000).toISOString();
   const { data } = await createPublicClient()
     .from("live_games")
-    .select("match_id, finished_at")
+    .select("match_id")
     .neq("status", "live")
+    .is("stats_released_at", null)
     .gt("finished_at", since)
     .order("finished_at", { ascending: false })
     .limit(1)
     .maybeSingle();
-  if (!data?.finished_at) return null;
-  const until = new Date(data.finished_at).getTime() + STATS_LOCK_MINUTES * 60_000;
-  return until > Date.now() ? { matchId: data.match_id, until } : null;
+  return data ? { matchId: data.match_id } : null;
 }
 
 /** Sbloccate su questo telefono (password giusta nel cookie) o chi prende le statistiche (admin e Statistiche). */

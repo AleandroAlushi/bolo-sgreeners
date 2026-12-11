@@ -637,7 +637,7 @@ export async function setStatsPassword(_: ActionState | null, fd: FormData) {
     const pw = String(fd.get("password") ?? "").trim();
     if (pw.length < 4) return fail("La password deve avere almeno 4 caratteri.");
     const { error } = await supabase.rpc("set_stats_password", { pw });
-    return error ? fail(error.message) : ok("Password salvata: dalla prossima partita sblocca le statistiche.");
+    return error ? fail(error.message) : ok("Password salvata: sblocca le statistiche dopo la partita.");
   });
 }
 

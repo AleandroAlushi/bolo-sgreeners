@@ -77,8 +77,9 @@ export default async function AdminTeamAreaPage() {
         title="Statistiche bloccate dopo la partita"
         description={
           <>
-            Per un&apos;ora da &quot;Termina partita&quot; nella diretta, le statistiche dei giocatori sul sito sono nascoste a tutti (tranne admin e
-            Statistiche, entrati con il loro account). Si sbloccano sul telefono con questa password, da dare al coach. Maiuscole e spazi non contano.
+            Da &quot;Termina partita&quot; nella diretta, le statistiche dei giocatori sul sito sono nascoste a tutti (tranne admin e Statistiche, entrati
+            con il loro account). Con questa password, da dare al coach, si vedono sul proprio telefono e con il pulsante &quot;Mostra le statistiche a
+            tutti&quot; si sbloccano per tutti. Se nessuno lo fa, si sbloccano da sole dopo 24 ore. Maiuscole e spazi non contano.
           </>
         }
       >
@@ -86,7 +87,7 @@ export default async function AdminTeamAreaPage() {
           {hasStatsPassword ? (
             <Badge tone="primary">Password impostata</Badge>
           ) : (
-            <Badge tone="loss">Nessuna password: le statistiche si sbloccano solo allo scadere dell&apos;ora</Badge>
+            <Badge tone="loss">Nessuna password: le sbloccano per tutti solo admin e Statistiche (o le 24 ore)</Badge>
           )}
         </p>
         <ActionForm action={setStatsPassword} submitLabel={hasStatsPassword ? "Cambia password" : "Imposta password"}>
