@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { LoadingBlock } from "@/components/loading";
 import { TeamRecords } from "@/components/records";
 import { StatsExplorer } from "@/components/stats-explorer";
+import { StatsGate } from "@/components/stats-lock";
 import { ButtonLink, EmptyState, SectionTitle } from "@/components/ui";
 import { getSeasons } from "@/lib/data/seasons";
 import { resolveSeason } from "@/lib/data/params";
@@ -70,7 +71,9 @@ function SeasonRecords({ seasonSlug, data }: { seasonSlug: string; data: Awaited
 export default function StatsPage(props: PageProps<"/stagioni/[stagione]/statistiche">) {
   return (
     <Suspense fallback={<LoadingBlock rows={6} />}>
-      <Stats params={props.params} />
+      <StatsGate>
+        <Stats params={props.params} />
+      </StatsGate>
     </Suspense>
   );
 }

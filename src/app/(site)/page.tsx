@@ -5,6 +5,7 @@ import { LiveBanner } from "@/components/live/live-match";
 import { NotifyToggle } from "@/components/notify-toggle";
 import { MatchCard, MatchRow, ResultBadge } from "@/components/match";
 import { Leaderboard } from "@/components/stats";
+import { StatsGate } from "@/components/stats-lock";
 import { EmptyState, MoreLink, SectionTitle, StatCard } from "@/components/ui";
 import { dbReady, getToday } from "@/lib/data/core";
 import { getSeasonMatches, lastAndNext } from "@/lib/data/matches";
@@ -151,11 +152,13 @@ export default async function HomePage() {
           <SectionTitle eyebrow={featured.slug} action={<MoreLink href={`${base}/statistiche`}>Tutte le statistiche</MoreLink>}>
             Leader della stagione
           </SectionTitle>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            {leaders.map((def) => (
-              <Leaderboard key={def.key} def={def} rows={matchRows} players={stats.players} limit={3} />
-            ))}
-          </div>
+          <StatsGate>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              {leaders.map((def) => (
+                <Leaderboard key={def.key} def={def} rows={matchRows} players={stats.players} limit={3} />
+              ))}
+            </div>
+          </StatsGate>
         </section>
       )}
 

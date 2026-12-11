@@ -2,7 +2,7 @@ import Link from "next/link";
 import { AdminSection, Checkbox, Field, Grid, Input, Select } from "@/components/admin/fields";
 import { ActionForm, ConfirmButton } from "@/components/admin/form";
 import { Badge } from "@/components/ui";
-import { addTrainingBreak, deleteTrainingBreak, saveTrainingSchedule, setAccessRole } from "@/lib/admin/actions";
+import { addTrainingBreak, deleteTrainingBreak, saveTrainingSchedule, setAccessRole, setStatsPassword } from "@/lib/admin/actions";
 import { requireAdmin } from "@/lib/admin/auth";
 import { formatDate } from "@/lib/domain/format";
 
@@ -10,11 +10,12 @@ const WEEKDAYS = ["Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "
 
 export default async function AdminTeamAreaPage() {
   const { supabase } = await requireAdmin();
-  const [{ data: seasons }, access, { data: schedules }, { data: breaks }] = await Promise.all([
+  const [{ data: seasons }, access, { data: schedules }, { data: breaks }, { data: hasStatsPassword }] = await Promise.all([
     supabase.from("seasons").select("id, slug, is_current").order("slug", { ascending: false }),
     supabase.rpc("admin_list_access"),
     supabase.from("training_schedule").select("*"),
     supabase.from("training_breaks").select("*").order("start_date"),
+    supabase.rpc("stats_password_is_set"),
   ]);
   const season = (seasons ?? []).find((s) => s.is_current) ?? seasons?.[0];
   const schedule = (schedules ?? []).find((s) => s.season_id === season?.id);
@@ -69,6 +70,29 @@ export default async function AdminTeamAreaPage() {
               </Select>
             </Field>
           </Grid>
+        </ActionForm>
+      </AdminSection>
+
+      <AdminSection
+        title="Statistiche bloccate dopo la partita"
+        description={
+          <>
+            Per un&apos;ora da &quot;Termina partita&quot; nella diretta, le statistiche dei giocatori sul sito sono nascoste a tutti (tranne admin e
+            Statistiche, entrati con il loro account). Si sbloccano sul telefono con questa password, da dare al coach. Maiuscole e spazi non contano.
+          </>
+        }
+      >
+        <p className="text-sm">
+          {hasStatsPassword ? (
+            <Badge tone="primary">Password impostata</Badge>
+          ) : (
+            <Badge tone="loss">Nessuna password: le statistiche si sbloccano solo allo scadere dell&apos;ora</Badge>
+          )}
+        </p>
+        <ActionForm action={setStatsPassword} submitLabel={hasStatsPassword ? "Cambia password" : "Imposta password"}>
+          <Field label="Nuova password">
+            <Input name="password" type="password" autoComplete="new-password" minLength={4} required />
+          </Field>
         </ActionForm>
       </AdminSection>
 
