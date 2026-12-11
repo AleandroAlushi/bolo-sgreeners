@@ -9,6 +9,7 @@ import { ContextSplits, MvpList, PointsTrend, RecentForm } from "@/components/pl
 import { PersonalRecords } from "@/components/records";
 import { TeamOnlyBirthday } from "@/components/team-only";
 import { GameLog } from "@/components/stats";
+import { StatsGate } from "@/components/stats-lock";
 import { PlayerTotals } from "@/components/stats-explorer";
 import { Badge, EmptyState, SectionTitle, StatCard, cx } from "@/components/ui";
 import { getPlayerProfile, getPlayers } from "@/lib/data/players";
@@ -217,63 +218,68 @@ async function Profile({ params }: { params: Promise<{ slug: string }> }) {
       </header>
       </PhotoViewer>
 
-      {career ? (
-        <section>
-          <SectionTitle eyebrow="Carriera con i Bolo Sgreeners">I numeri</SectionTitle>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            <StatCard label="Presenze" value={career.games ?? 0} hint={`${career.seasons_with_stats} stagioni`} />
-            <StatCard label="Punti" value={career.points ?? 0} accent="primary" hint={`${formatNumber(avg(career.points, career.points_games), 1)} a partita`} />
-            <StatCard label="Rimbalzi" value={career.reb ?? "–"} hint={`${formatNumber(avg(career.reb, career.reb_games), 1)} a partita`} />
-            <StatCard label="Assist" value={career.ast ?? "–"} hint={`${formatNumber(avg(career.ast, career.ast_games), 1)} a partita`} />
-            <StatCard label="Recuperi" value={career.stl ?? "–"} hint={`${formatNumber(avg(career.stl, career.stl_games), 1)} a partita`} />
-            <StatCard label="Triple" value={career.fg3m ?? "–"} accent="secondary" hint={career.fg3a ? `su ${career.fg3a} tentativi` : undefined} />
-          </div>
-        </section>
-      ) : (
-        <EmptyState title="Nessuna statistica">Per questo giocatore non ci sono ancora statistiche registrate.</EmptyState>
-      )}
+      {/* statistiche bloccate per un'ora dopo la partita (components/stats-lock.tsx) */}
+      <StatsGate>
+        <div className="space-y-10">
+        {career ? (
+          <section>
+            <SectionTitle eyebrow="Carriera con i Bolo Sgreeners">I numeri</SectionTitle>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+              <StatCard label="Presenze" value={career.games ?? 0} hint={`${career.seasons_with_stats} stagioni`} />
+              <StatCard label="Punti" value={career.points ?? 0} accent="primary" hint={`${formatNumber(avg(career.points, career.points_games), 1)} a partita`} />
+              <StatCard label="Rimbalzi" value={career.reb ?? "–"} hint={`${formatNumber(avg(career.reb, career.reb_games), 1)} a partita`} />
+              <StatCard label="Assist" value={career.ast ?? "–"} hint={`${formatNumber(avg(career.ast, career.ast_games), 1)} a partita`} />
+              <StatCard label="Recuperi" value={career.stl ?? "–"} hint={`${formatNumber(avg(career.stl, career.stl_games), 1)} a partita`} />
+              <StatCard label="Triple" value={career.fg3m ?? "–"} accent="secondary" hint={career.fg3a ? `su ${career.fg3a} tentativi` : undefined} />
+            </div>
+          </section>
+        ) : (
+          <EmptyState title="Nessuna statistica">Per questo giocatore non ci sono ancora statistiche registrate.</EmptyState>
+        )}
 
-      {mvps.length > 0 && (
-        <section>
-          <SectionTitle eyebrow={`${mvps.length} ${mvps.length === 1 ? "volta" : "volte"}`}>MVP della partita</SectionTitle>
-          <MvpList matches={mvps} lines={gameLog} />
-        </section>
-      )}
+        {mvps.length > 0 && (
+          <section>
+            <SectionTitle eyebrow={`${mvps.length} ${mvps.length === 1 ? "volta" : "volte"}`}>MVP della partita</SectionTitle>
+            <MvpList matches={mvps} lines={gameLog} />
+          </section>
+        )}
 
-      {played.length > 0 && (
-        <section className="space-y-4">
-          <SectionTitle eyebrow="Forma">Andamento</SectionTitle>
-          <RecentForm lines={gameLog} />
-          {trendSeason && <PointsTrend lines={gameLog} season={trendSeason} />}
-        </section>
-      )}
+        {played.length > 0 && (
+          <section className="space-y-4">
+            <SectionTitle eyebrow="Forma">Andamento</SectionTitle>
+            <RecentForm lines={gameLog} />
+            {trendSeason && <PointsTrend lines={gameLog} season={trendSeason} />}
+          </section>
+        )}
 
-      {played.length > 0 && (
-        <section>
-          <SectionTitle eyebrow="Casa e trasferta, vittorie e sconfitte, fasi">Rendimento</SectionTitle>
-          <ContextSplits lines={gameLog} />
-        </section>
-      )}
+        {played.length > 0 && (
+          <section>
+            <SectionTitle eyebrow="Casa e trasferta, vittorie e sconfitte, fasi">Rendimento</SectionTitle>
+            <ContextSplits lines={gameLog} />
+          </section>
+        )}
 
-      <PlayerTotals
-        seasonRows={seasonRows}
-        careerRow={career ? { ...(career as TotalsRow), label: "Carriera" } : null}
-        competitionRows={competitionRows}
-      />
+        <PlayerTotals
+          seasonRows={seasonRows}
+          careerRow={career ? { ...(career as TotalsRow), label: "Carriera" } : null}
+          competitionRows={competitionRows}
+        />
 
-      {played.length > 0 && (
-        <section>
-          <SectionTitle eyebrow="Career high in una partita">Record personali</SectionTitle>
-          <PersonalRecords scopes={records} />
-        </section>
-      )}
+        {played.length > 0 && (
+          <section>
+            <SectionTitle eyebrow="Career high in una partita">Record personali</SectionTitle>
+            <PersonalRecords scopes={records} />
+          </section>
+        )}
 
-      {played.length > 0 && (
-        <section>
-          <SectionTitle eyebrow={`${played.length} partite`}>Partita per partita</SectionTitle>
-          <GameLog lines={gameLog} />
-        </section>
-      )}
+        {played.length > 0 && (
+          <section>
+            <SectionTitle eyebrow={`${played.length} partite`}>Partita per partita</SectionTitle>
+            <GameLog lines={gameLog} />
+          </section>
+        )}
+        </div>
+      </StatsGate>
     </div>
   );
 }

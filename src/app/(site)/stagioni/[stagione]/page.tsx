@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { LoadingBlock } from "@/components/loading";
 import { MatchRow } from "@/components/match";
 import { Leaderboard } from "@/components/stats";
+import { StatsGate } from "@/components/stats-lock";
 import { EmptyState, MoreLink, SectionTitle, StatCard } from "@/components/ui";
 import { getSeasonMatches } from "@/lib/data/matches";
 import { resolveSeason } from "@/lib/data/params";
@@ -85,11 +86,13 @@ async function Overview({ params }: { params: Promise<{ stagione: string }> }) {
             I migliori
           </SectionTitle>
           {/* cinque schede: su schermi larghi in una riga sola, con i soli cognomi */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            {leaderDefs.map((d) => (
-              <Leaderboard key={d.key} def={d} rows={rows} players={stats.players} limit={3} compact />
-            ))}
-          </div>
+          <StatsGate>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              {leaderDefs.map((d) => (
+                <Leaderboard key={d.key} def={d} rows={rows} players={stats.players} limit={3} compact />
+              ))}
+            </div>
+          </StatsGate>
         </section>
       )}
     </div>

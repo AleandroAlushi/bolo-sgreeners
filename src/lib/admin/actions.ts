@@ -631,6 +631,16 @@ export async function setAccessRole(_: ActionState | null, fd: FormData) {
   });
 }
 
+/** Password per sbloccare le statistiche nell'ora dopo la partita (la conoscono l'admin e il coach). */
+export async function setStatsPassword(_: ActionState | null, fd: FormData) {
+  return run(async ({ supabase }) => {
+    const pw = String(fd.get("password") ?? "").trim();
+    if (pw.length < 4) return fail("La password deve avere almeno 4 caratteri.");
+    const { error } = await supabase.rpc("set_stats_password", { pw });
+    return error ? fail(error.message) : ok("Password salvata: dalla prossima partita sblocca le statistiche.");
+  });
+}
+
 export async function saveTrainingSchedule(_: ActionState | null, fd: FormData) {
   return run(async ({ supabase }) => {
     const p = z

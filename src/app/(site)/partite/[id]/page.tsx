@@ -11,6 +11,7 @@ import { LoadingBlock } from "@/components/loading";
 import { PeriodScores, ResultBadge, TeamBadge, matchSubtitle, statusLabel } from "@/components/match";
 import { PlayerAvatar } from "@/components/player";
 import { BoxScore, TeamComparison } from "@/components/stats";
+import { StatsGate } from "@/components/stats-lock";
 import { Badge, Card, Notice, SectionTitle, cx } from "@/components/ui";
 import { getMatchDetail, getMatchFlow, getSeasonMatches, type PlayerGameLine } from "@/lib/data/matches";
 import { ScoreFlowChart } from "@/components/score-flow";
@@ -178,16 +179,19 @@ async function MatchContent({ params }: { params: Promise<{ id: string }> }) {
 
       {m.notes && <Notice>{m.notes}</Notice>}
 
+      {/* statistiche bloccate per un'ora dopo la partita (components/stats-lock.tsx) */}
       {mvp && (
-        <Link href={`/giocatori/${mvp.player_slug}`} className="glow-panel flex items-center gap-4 rounded-2xl border border-border p-4 hover:border-gold/60 sm:p-5">
-          <span className="accent-serif text-gold-gradient text-5xl leading-none">MVP</span>
-          <span className="min-w-0 flex-1">
-            <span className="display block truncate text-3xl leading-none">{mvp.player_name}</span>
-            <span className="text-sm text-text/75">
-              #{mvp.jersey_number} · {[mvp.points !== null && `${mvp.points} punti`, mvp.reb !== null && `${mvp.reb} rimbalzi`, mvp.ast !== null && `${mvp.ast} assist`].filter(Boolean).join(" · ")}
+        <StatsGate matchId={m.id!} quiet>
+          <Link href={`/giocatori/${mvp.player_slug}`} className="glow-panel flex items-center gap-4 rounded-2xl border border-border p-4 hover:border-gold/60 sm:p-5">
+            <span className="accent-serif text-gold-gradient text-5xl leading-none">MVP</span>
+            <span className="min-w-0 flex-1">
+              <span className="display block truncate text-3xl leading-none">{mvp.player_name}</span>
+              <span className="text-sm text-text/75">
+                #{mvp.jersey_number} · {[mvp.points !== null && `${mvp.points} punti`, mvp.reb !== null && `${mvp.reb} rimbalzi`, mvp.ast !== null && `${mvp.ast} assist`].filter(Boolean).join(" · ")}
+              </span>
             </span>
-          </span>
-        </Link>
+          </Link>
+        </StatsGate>
       )}
 
       {periods.length > 0 && (
@@ -210,7 +214,7 @@ async function MatchContent({ params }: { params: Promise<{ id: string }> }) {
       )}
 
       {ownLines.length > 0 && (
-        <>
+        <StatsGate matchId={m.id!}>
           <section>
             <SectionTitle>Leader della partita</SectionTitle>
             <Leaders lines={ownLines} />
@@ -221,16 +225,18 @@ async function MatchContent({ params }: { params: Promise<{ id: string }> }) {
               <BoxScore lines={ownLines} teamTotals={ownStats} />
             </Card>
           </section>
-        </>
+        </StatsGate>
       )}
 
       {ownStats && oppStats && (
-        <section>
-          <SectionTitle>Statistiche di squadra</SectionTitle>
-          <Card className="p-4 sm:p-6">
-            <TeamComparison own={ownStats} opponent={oppStats} ownName="Sgreeners" opponentName={m.opponent_name ?? "Avversari"} />
-          </Card>
-        </section>
+        <StatsGate matchId={m.id!} quiet>
+          <section>
+            <SectionTitle>Statistiche di squadra</SectionTitle>
+            <Card className="p-4 sm:p-6">
+              <TeamComparison own={ownStats} opponent={oppStats} ownName="Sgreeners" opponentName={m.opponent_name ?? "Avversari"} />
+            </Card>
+          </section>
+        </StatsGate>
       )}
 
       {played && ownLines.length === 0 && m.involves_own_team && (

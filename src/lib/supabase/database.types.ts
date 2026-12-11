@@ -1212,6 +1212,15 @@ isOneToOne: true
                            },
 "is_team_member":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"set_stats_password":
+{ Args: { "pw": string }; Returns: undefined
+                           },
+"check_stats_password":
+{ Args: { "pw": string }; Returns: boolean
+                           },
+"stats_password_is_set":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            }
           }
           Enums: {

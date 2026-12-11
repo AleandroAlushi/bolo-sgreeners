@@ -29,6 +29,8 @@ export interface ScorerGame {
   clock_remaining: number;
   clock_running: boolean;
   clock_updated_at: string;
+  /** "Termina partita": da qui le statistiche del sito restano bloccate per un'ora */
+  finished_at?: string | null;
   roster: LiveRosterEntry[];
 }
 
@@ -120,6 +122,9 @@ function Scorer({ game: initialGame, initialEvents, ownName, opponentName, photo
   // cambio di quarto premuto per sbaglio: si torna al periodo prima con il suo tempo
   const [periodUndo, setPeriodUndo] = useState<{ period: number; clock_remaining: number } | null>(null);
   const [saving, setSaving] = useState<string | null>(null);
+  // azione del registro da correggere (toccandola) e orologio da impostare a mano
+  const [editing, setEditing] = useState<LiveEvent | null>(null);
+  const [clockEdit, setClockEdit] = useState(false);
   const [, tick] = useState(0);
 
   const updateGame = (patch: Partial<ScorerGame>) => {
@@ -183,6 +188,7 @@ function Scorer({ game: initialGame, initialEvents, ownName, opponentName, photo
           clock_remaining: game.clock_remaining,
           clock_running: game.clock_running,
           clock_updated_at: game.clock_updated_at,
+          finished_at: game.finished_at ?? null,
         })
         .eq("id", game.id);
       if (error) {
@@ -309,6 +315,22 @@ function Scorer({ game: initialGame, initialEvents, ownName, opponentName, photo
     else setDeletedIds((d) => [...d, id]);
   };
 
+  /** Corregge un'azione già registrata: stesso id, stesso momento; si rimanda al database. */
+  const edit = (id: string, patch: Pick<LiveEvent, "kind" | "made" | "team" | "player_id">) => {
+    setEvents((list) =>
+      list.map((e) => {
+        if (e.id !== id) return e;
+        const next = { ...e, ...patch };
+        // il mattone resta solo su un tiro sbagliato
+        if (!(SHOTS.includes(next.kind) && next.made === false)) next.brick = false;
+        return next;
+      }),
+    );
+    setPendingIds((p) => (p.includes(id) ? p : [...p, id]));
+    if (navigator.vibrate) navigator.vibrate(15);
+  };
+  const periodLen = game.period > game.periods ? 300 : game.period_seconds;
+
   const s = useMemo(
     () => summarize(events, game.roster, { period: game.period, periods: game.periods, periodSeconds: game.period_seconds, remaining }),
     [events, game.roster, game.period, game.periods, game.period_seconds, remaining],
@@ -411,12 +433,20 @@ function Scorer({ game: initialGame, initialEvents, ownName, opponentName, photo
                   <button
                     key={d}
                     type="button"
-                    onClick={() => updateGame({ clock_remaining: Math.max(0, Math.min(game.period_seconds, remaining + d)) })}
+                    onClick={() => updateGame({ clock_remaining: Math.max(0, Math.min(periodLen, remaining + d)) })}
                     className="rounded-md bg-black/30 px-1.5 py-0.5 text-[0.65rem] font-semibold text-text/80"
                   >
                     {d > 0 ? `+${d}` : d}s
                   </button>
                 ))}
+                <button
+                  type="button"
+                  onClick={() => setClockEdit(true)}
+                  aria-label="Imposta l'orologio"
+                  className="rounded-md bg-black/30 px-1.5 py-0.5 text-[0.65rem] font-semibold text-text/80"
+                >
+                  ✎
+                </button>
               </div>
             )}
           </div>
@@ -517,14 +547,22 @@ function Scorer({ game: initialGame, initialEvents, ownName, opponentName, photo
             const p = nameOf(e.player_id);
             return (
               <li key={e.id} className={cx("flex items-center gap-2 rounded-lg px-2 py-1 odd:bg-surface-2/50", (e.kind === "foul" || e.brick) && "text-loss")}>
-                <span className="w-16 shrink-0 text-xs tabular-nums text-muted">
-                  Q{e.period} {e.clock !== null ? formatClock(e.clock) : ""}
-                </span>
-                <span className="min-w-0 flex-1 truncate">
-                  {e.brick ? "🧱 " : ""}
-                  {e.team === "opp" ? opponentName : p ? `#${p.jersey} ${p.name}` : "?"} · {ACTION_LABEL[e.kind]}
-                  {e.made === true ? " ✓" : e.made === false ? " ✗" : ""}
-                </span>
+                <button
+                  type="button"
+                  disabled={finished}
+                  onClick={() => setEditing(e)}
+                  aria-label="Correggi questa azione"
+                  className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                >
+                  <span className="w-16 shrink-0 text-xs tabular-nums text-muted">
+                    Q{e.period} {e.clock !== null ? formatClock(e.clock) : ""}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate">
+                    {e.brick ? "🧱 " : ""}
+                    {e.team === "opp" ? opponentName : p ? `#${p.jersey} ${p.name}` : "?"} · {ACTION_LABEL[e.kind]}
+                    {e.made === true ? " ✓" : e.made === false ? " ✗" : ""}
+                  </span>
+                </button>
                 {!finished && (
                   <button type="button" onClick={() => remove(e.id)} aria-label="Elimina" className="px-1 text-muted hover:text-loss">
                     ×
@@ -603,7 +641,7 @@ function Scorer({ game: initialGame, initialEvents, ownName, opponentName, photo
               <button type="button" onClick={save} disabled={saving === "Salvataggio…"} className="rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-ink">
                 Salva box score
               </button>
-              <button type="button" onClick={() => updateGame({ status: "live" })} className="rounded-full border border-border px-4 py-2.5 text-sm font-semibold">
+              <button type="button" onClick={() => updateGame({ status: "live", finished_at: null })} className="rounded-full border border-border px-4 py-2.5 text-sm font-semibold">
                 Riapri
               </button>
             </div>
@@ -738,6 +776,36 @@ function Scorer({ game: initialGame, initialEvents, ownName, opponentName, photo
         </Sheet>
       )}
 
+      {editing && (
+        <EditAction
+          event={editing}
+          roster={game.roster}
+          opponentName={opponentName}
+          onClose={() => setEditing(null)}
+          onSave={(patch) => {
+            edit(editing.id, patch);
+            setEditing(null);
+          }}
+          onDelete={() => {
+            remove(editing.id);
+            setEditing(null);
+          }}
+        />
+      )}
+
+      {clockEdit && (
+        <ClockEditor
+          remaining={remaining}
+          max={periodLen}
+          period={periodLabel(game.period, game.periods)}
+          onClose={() => setClockEdit(false)}
+          onSave={(seconds) => {
+            updateGame({ clock_running: false, clock_remaining: seconds });
+            setClockEdit(false);
+          }}
+        />
+      )}
+
       {confirmEnd && (
         <Sheet title="Terminare la partita?" onClose={() => setConfirmEnd(false)}>
           <p className="mb-4 text-sm text-muted">
@@ -747,7 +815,7 @@ function Scorer({ game: initialGame, initialEvents, ownName, opponentName, photo
           <button
             type="button"
             onClick={() => {
-              updateGame({ status: "finished", clock_running: false, clock_remaining: remaining });
+              updateGame({ status: "finished", clock_running: false, clock_remaining: remaining, finished_at: new Date().toISOString() });
               setConfirmEnd(false);
             }}
             className="w-full rounded-full bg-loss px-4 py-3 text-sm font-semibold text-white"
@@ -1104,6 +1172,158 @@ function Substitution({
         className="mt-4 w-full rounded-full bg-primary px-4 py-3 text-sm font-semibold text-primary-ink disabled:opacity-40"
       >
         {onCourt.length ? `Conferma cambio (${outs.length} ↔ ${ins.length})` : `Conferma quintetto (${ins.length}/5)`}
+      </button>
+    </Sheet>
+  );
+}
+
+/** Azioni tra cui scegliere quando si corregge una riga del registro (cambi esclusi). */
+const EDIT_CHOICES: { kind: LiveKind; made: boolean | null; label: string }[] = [
+  { kind: "2pt", made: true, label: "2 PT ✓" },
+  { kind: "2pt", made: false, label: "2 PT ✗" },
+  { kind: "3pt", made: true, label: "3 PT ✓" },
+  { kind: "3pt", made: false, label: "3 PT ✗" },
+  { kind: "1pt", made: true, label: "TL ✓" },
+  { kind: "1pt", made: false, label: "TL ✗" },
+  { kind: "dreb", made: null, label: "Rimb. dif." },
+  { kind: "oreb", made: null, label: "Rimb. off." },
+  { kind: "ast", made: null, label: "Assist" },
+  { kind: "blk", made: null, label: "Stoppata" },
+  { kind: "stl", made: null, label: "Recupero" },
+  { kind: "tov", made: null, label: "Persa" },
+  { kind: "foul", made: null, label: "Fallo" },
+];
+
+/** Correzione di un'azione già registrata (tocco sbagliato): si cambiano l'azione e chi l'ha fatta. */
+function EditAction({
+  event,
+  roster,
+  opponentName,
+  onClose,
+  onSave,
+  onDelete,
+}: {
+  event: LiveEvent;
+  roster: LiveRosterEntry[];
+  opponentName: string;
+  onClose: () => void;
+  onSave: (patch: Pick<LiveEvent, "kind" | "made" | "team" | "player_id">) => void;
+  onDelete: () => void;
+}) {
+  const sub = event.kind === "in" || event.kind === "out";
+  const [choice, setChoice] = useState<{ kind: LiveKind; made: boolean | null }>({ kind: event.kind, made: event.made });
+  const [who, setWho] = useState<string>(event.team === "opp" ? "opp" : (event.player_id ?? ""));
+  // l'assist (e i cambi) sono solo nostri
+  const oppAllowed = !sub && choice.kind !== "ast";
+  const valid = who === "opp" ? oppAllowed : who !== "";
+  const changed = choice.kind !== event.kind || choice.made !== event.made || who !== (event.team === "opp" ? "opp" : (event.player_id ?? ""));
+  const chip = (selected: boolean) =>
+    cx("rounded-xl border-2 px-2 py-2.5 text-sm font-semibold", selected ? "border-primary bg-primary/15 text-primary" : "border-border bg-surface-2/60");
+  return (
+    <Sheet title="Correggi l'azione" onClose={onClose}>
+      <div className="max-h-[70vh] space-y-4 overflow-y-auto pb-1">
+        <p className="text-xs text-muted">
+          Q{event.period}
+          {event.clock !== null ? ` · ${formatClock(event.clock)}` : ""} · il momento dell&apos;azione resta lo stesso
+        </p>
+        {sub ? (
+          <p className="text-sm">{ACTION_LABEL[event.kind]}: si può cambiare solo il giocatore.</p>
+        ) : (
+          <div>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Azione</p>
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+              {EDIT_CHOICES.map((c) => (
+                <button
+                  key={`${c.kind}${c.made}`}
+                  type="button"
+                  onClick={() => {
+                    setChoice({ kind: c.kind, made: c.made });
+                    if (c.kind === "ast" && who === "opp") setWho("");
+                  }}
+                  className={chip(choice.kind === c.kind && choice.made === c.made)}
+                >
+                  {c.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        <div>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Chi</p>
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+            {roster.map((r) => (
+              <button key={r.player_id} type="button" onClick={() => setWho(r.player_id)} className={chip(who === r.player_id)}>
+                <span className="display mr-1 text-secondary">#{r.jersey}</span>
+                {r.name}
+              </button>
+            ))}
+            {oppAllowed && (
+              <button type="button" onClick={() => setWho("opp")} className={cx(chip(who === "opp"), who !== "opp" && "border-loss/50 bg-loss/10")}>
+                {opponentName}
+              </button>
+            )}
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-2 pt-1">
+          <button type="button" onClick={onDelete} className="rounded-full border border-loss/60 px-4 py-3 text-sm font-semibold text-loss">
+            Elimina
+          </button>
+          <button
+            type="button"
+            disabled={!valid || !changed}
+            onClick={() => onSave({ kind: choice.kind, made: choice.made, team: who === "opp" ? "opp" : "own", player_id: who === "opp" ? null : who })}
+            className="rounded-full bg-primary px-4 py-3 text-sm font-semibold text-primary-ink disabled:opacity-40"
+          >
+            Salva la correzione
+          </button>
+        </div>
+      </div>
+    </Sheet>
+  );
+}
+
+/** Orologio impostato a mano: minuti e secondi rimasti nel periodo. */
+function ClockEditor({ remaining, max, period, onClose, onSave }: { remaining: number; max: number; period: string; onClose: () => void; onSave: (seconds: number) => void }) {
+  const [min, setMin] = useState(String(Math.floor(remaining / 60)));
+  const [sec, setSec] = useState(String(remaining % 60).padStart(2, "0"));
+  const m = Number(min || "0");
+  const sc = Number(sec || "0");
+  const total = m * 60 + sc;
+  const ok = sc < 60 && total <= max;
+  const field = "display w-24 rounded-2xl border border-border bg-surface-2 px-2 py-2 text-center text-5xl tabular-nums leading-none";
+  return (
+    <Sheet title="Imposta l'orologio" onClose={onClose}>
+      <p className="mb-4 text-sm text-muted">
+        Tempo rimasto nel {period} (al massimo {formatClock(max)}).
+      </p>
+      <div className="flex items-center justify-center gap-2">
+        <input
+          aria-label="Minuti"
+          inputMode="numeric"
+          autoFocus
+          value={min}
+          onFocus={(e) => e.currentTarget.select()}
+          onChange={(e) => setMin(e.target.value.replace(/\D/g, "").slice(0, 2))}
+          className={field}
+        />
+        <span className="display text-5xl">:</span>
+        <input
+          aria-label="Secondi"
+          inputMode="numeric"
+          value={sec}
+          onFocus={(e) => e.currentTarget.select()}
+          onChange={(e) => setSec(e.target.value.replace(/\D/g, "").slice(0, 2))}
+          className={field}
+        />
+      </div>
+      {!ok && <p className="mt-2 text-center text-sm text-loss">{sc >= 60 ? "I secondi vanno da 00 a 59." : `Al massimo ${formatClock(max)}.`}</p>}
+      <button
+        type="button"
+        disabled={!ok}
+        onClick={() => onSave(total)}
+        className="mt-4 w-full rounded-full bg-primary px-4 py-3 text-sm font-semibold text-primary-ink disabled:opacity-40"
+      >
+        Imposta {ok ? formatClock(total) : ""}
       </button>
     </Sheet>
   );

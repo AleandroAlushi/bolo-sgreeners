@@ -4,6 +4,7 @@ import { LoadingBlock } from "@/components/loading";
 import { ALL_TIME, SeasonSelector } from "@/components/navigation";
 import { TeamRecords } from "@/components/records";
 import { StatsExplorer } from "@/components/stats-explorer";
+import { StatsGate } from "@/components/stats-lock";
 import { EmptyState, SectionTitle } from "@/components/ui";
 import { getSeasons } from "@/lib/data/seasons";
 import { getAllTimeStats, getRecordsData, getStatDefinitions } from "@/lib/data/stats";
@@ -74,7 +75,9 @@ export default function AllTimeStatsPage() {
         <Header />
       </Suspense>
       <Suspense fallback={<LoadingBlock rows={6} />}>
-        <Stats />
+        <StatsGate>
+          <Stats />
+        </StatsGate>
       </Suspense>
     </>
   );
