@@ -29,7 +29,7 @@ export interface ScorerGame {
   clock_remaining: number;
   clock_running: boolean;
   clock_updated_at: string;
-  /** "Termina partita": da qui le statistiche del sito restano bloccate per un'ora */
+  /** "Termina partita": da qui le statistiche del sito restano bloccate finché non si sbloccano per tutti */
   finished_at?: string | null;
   roster: LiveRosterEntry[];
 }

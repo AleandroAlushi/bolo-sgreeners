@@ -12,13 +12,13 @@ export interface WhatsNewItem {
 }
 
 export const WHATS_NEW: { id: string; date: string; items: WhatsNewItem[] } = {
-  id: "2026-12-11",
+  id: "2026-12-11-2",
   date: "11 dicembre 2026",
   items: [
     {
       emoji: "🔒",
       title: "Statistiche a sorpresa",
-      text: "Per un'ora dopo la partita le statistiche dei giocatori restano nascoste: prima si indovina chi ha fatto di più, poi si guarda.",
+      text: "Dopo la partita le statistiche dei giocatori restano nascoste finché il coach non le sblocca: prima si indovina chi ha fatto di più, poi si guarda.",
     },
     {
       emoji: "✏️",

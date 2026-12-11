@@ -17,7 +17,7 @@ import {
 } from "@/lib/live/engine";
 import { lockedUntil, UNLOCK_HINT_COOKIE } from "@/lib/live/stats-lock-shared";
 import { browserClient } from "@/lib/supabase/browser";
-import { StatsUnlockCard } from "../stats-unlock";
+import { ReleaseStatsButton, StatsUnlockCard } from "../stats-unlock";
 import { cx } from "../ui";
 import { LiveChat } from "./live-chat";
 
@@ -34,6 +34,7 @@ interface LiveGameRow {
   roster: unknown;
   chat_open?: boolean;
   finished_at?: string | null;
+  stats_released_at?: string | null;
 }
 
 const POLL_LIVE_MS = 5000;
@@ -106,11 +107,12 @@ export function useLiveGame(matchId: string | null, matchDate: string | null) {
 
 export function LiveMatch({ matchId, matchDate, ownName, opponentName, ownIsHome }: { matchId: string; matchDate: string | null; ownName: string; opponentName: string; ownIsHome: boolean }) {
   const { game, roster, remaining, summary: s } = useLiveGame(matchId, matchDate);
-  // finita da meno di un'ora: tabellino nascosto finché non si mette la password (components/stats-lock.tsx)
+  // finita e non ancora sbloccata per tutti: tabellino nascosto a chi non ha la password (components/stats-lock.tsx)
   const [unlocked, setUnlocked] = useState(() => typeof document !== "undefined" && document.cookie.includes(`${UNLOCK_HINT_COOKIE}=1`));
+  const [released, setReleased] = useState(false);
   if (!game || !s || game.status === "saved") return null;
   const live = game.status === "live";
-  const lockEnd = live || unlocked ? null : lockedUntil(game.finished_at);
+  const locked = !live && !released && lockedUntil(game.finished_at, game.stats_released_at) !== null;
   const sides = [
     { name: ownName, score: s.score.own, own: true },
     { name: opponentName, score: s.score.opp, own: false },
@@ -161,10 +163,11 @@ export function LiveMatch({ matchId, matchDate, ownName, opponentName, ownIsHome
         nowT={elapsed(game.period, live ? remaining : 0, game.periods, game.period_seconds)}
       />
 
-      {lockEnd ? (
-        <StatsUnlockCard until={lockEnd} onUnlocked={() => setUnlocked(true)} />
+      {locked && !unlocked ? (
+        <StatsUnlockCard onUnlocked={() => setUnlocked(true)} />
       ) : (
         <>
+          {locked && <ReleaseStatsButton onReleased={() => setReleased(true)} />}
           <div className="card overflow-hidden">
             <p className="px-4 pt-3 text-sm font-semibold">Tabellino {live ? "in diretta" : ""}</p>
             <LiveBoxScore s={s} roster={roster} />

@@ -218,7 +218,7 @@ async function Profile({ params }: { params: Promise<{ slug: string }> }) {
       </header>
       </PhotoViewer>
 
-      {/* statistiche bloccate per un'ora dopo la partita (components/stats-lock.tsx) */}
+      {/* statistiche bloccate dopo la partita finché non si sbloccano per tutti (components/stats-lock.tsx) */}
       <StatsGate>
         <div className="space-y-10">
         {career ? (

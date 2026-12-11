@@ -179,7 +179,7 @@ async function MatchContent({ params }: { params: Promise<{ id: string }> }) {
 
       {m.notes && <Notice>{m.notes}</Notice>}
 
-      {/* statistiche bloccate per un'ora dopo la partita (components/stats-lock.tsx) */}
+      {/* statistiche bloccate dopo la partita finché non si sbloccano per tutti (components/stats-lock.tsx) */}
       {mvp && (
         <StatsGate matchId={m.id!} quiet>
           <Link href={`/giocatori/${mvp.player_slug}`} className="glow-panel flex items-center gap-4 rounded-2xl border border-border p-4 hover:border-gold/60 sm:p-5">
