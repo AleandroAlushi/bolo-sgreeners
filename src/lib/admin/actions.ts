@@ -607,6 +607,76 @@ export async function savePrivateProfile(_: ActionState | null, fd: FormData) {
   });
 }
 
+/** "4/10" o "04/10" → "10-04"; null se vuoto; undefined se non è una data valida. */
+function parsePasteDay(raw: string): string | null | undefined {
+  const v = raw.trim();
+  if (!v) return null;
+  const m = /^(\d{1,2})\s*[/.-]\s*(\d{1,2})$/.exec(v);
+  if (!m) return undefined;
+  const day = Number(m[1]);
+  const month = Number(m[2]);
+  const maxDay = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1];
+  if (!maxDay || day < 1 || day > maxDay) return undefined;
+  return `${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+/**
+ * Turni delle paste di tutta la squadra in un colpo solo (Admin → Area squadra).
+ * Ogni riga ha la chiave "p:<player_id>" o "s:<staff_id>"; si toccano solo giorno, esenzione
+ * e "portate", e solo per le righe cambiate.
+ */
+export async function savePasteTurns(_: ActionState | null, fd: FormData) {
+  return run(async ({ supabase }) => {
+    const season = String(fd.get("season") ?? "");
+    if (!/^\d{4}-\d{2}$/.test(season)) return fail("Stagione non valida.");
+    const keys = fd.getAll("person").map(String).filter((k) => /^[ps]:[0-9a-f-]{36}$/i.test(k));
+    if (keys.length === 0) return fail("Nessuno da salvare.");
+
+    const { data: profiles, error: readError } = await supabase
+      .from("private_profiles")
+      .select("id, player_id, staff_id, paste_day, paste_exempt, paste_done_season");
+    if (readError) return fail(dbMessage(readError));
+
+    const wrong: string[] = [];
+    let changed = 0;
+    for (const key of keys) {
+      const [kind, id] = [key.slice(0, 1), key.slice(2)];
+      const name = String(fd.get(`name:${key}`) ?? "");
+      const pasteDay = parsePasteDay(String(fd.get(`day:${key}`) ?? ""));
+      if (pasteDay === undefined) {
+        wrong.push(name || key);
+        continue;
+      }
+      const exempt = fd.get(`exempt:${key}`) === "on";
+      const done = fd.get(`done:${key}`) === "on";
+      const existing = (profiles ?? []).find((p) => (kind === "p" ? p.player_id === id : p.staff_id === id));
+      // "portate" vale solo per questa stagione: se era segnata un'altra stagione e non si spunta, resta com'era
+      const doneSeason = done ? season : existing?.paste_done_season === season ? null : (existing?.paste_done_season ?? null);
+      const row = { paste_day: pasteDay, paste_exempt: exempt, paste_done_season: doneSeason };
+      if (
+        existing &&
+        existing.paste_day === row.paste_day &&
+        existing.paste_exempt === row.paste_exempt &&
+        existing.paste_done_season === row.paste_done_season
+      )
+        continue;
+      if (!existing && !row.paste_day && !row.paste_exempt && !done) continue;
+      const { error } = existing
+        ? await supabase.from("private_profiles").update(row).eq("id", existing.id)
+        : await supabase.from("private_profiles").insert({ ...(kind === "p" ? { player_id: id } : { staff_id: id }), ...row });
+      if (error) return fail(`${name}: ${dbMessage(error)}`);
+      changed++;
+    }
+    if (wrong.length) {
+      // run() aggiorna le pagine solo se va tutto bene: qui qualcosa è già stato salvato
+      if (changed) updateTag(DATA_TAG);
+      const saved = changed ? ` Le altre modifiche (${changed}) sono salvate.` : "";
+      return fail(`Data non valida per ${wrong.join(", ")}: scrivi gg/mm, es. 04/10.${saved}`);
+    }
+    return ok(changed === 0 ? "Nessuna modifica." : changed === 1 ? "1 turno aggiornato." : `${changed} turni aggiornati.`);
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Area squadra: accessi, allenamenti e pause
 // ---------------------------------------------------------------------------
