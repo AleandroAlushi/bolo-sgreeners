@@ -6,6 +6,7 @@ import { LoadingBlock } from "@/components/loading";
 import { MatchRow, TeamBadge } from "@/components/match";
 import { Card, EmptyState, SectionTitle, StatCard, cx } from "@/components/ui";
 import { resolveSeason } from "@/lib/data/params";
+import { getRoundMatches } from "@/lib/data/rounds";
 import { getSeasonStandings } from "@/lib/data/standings";
 import { getSeasonTeamSlugs, getTeamSeason, type TeamGame } from "@/lib/data/teams";
 import { getSeasons } from "@/lib/data/seasons";
@@ -43,7 +44,8 @@ function streak(games: TeamGame[]) {
 async function Team({ params }: { params: Promise<{ stagione: string; squadra: string }> }) {
   const { squadra } = await params;
   const season = await resolveSeason(params);
-  const [data, standings] = await Promise.all([getTeamSeason(season.id, squadra), getSeasonStandings(season.id)]);
+  const [data, standings, roundMatches] = await Promise.all([getTeamSeason(season.id, squadra), getSeasonStandings(season.id), getRoundMatches(season.id, season.slug)]);
+  const matchHref = new Map(roundMatches.map((r) => [r.id, r.href]));
   if (!data) notFound();
   const { team, games, vsOwn, slugs } = data;
   const done = games.filter(played);
@@ -179,18 +181,29 @@ async function Team({ params }: { params: Promise<{ stagione: string; squadra: s
                 ) : (
                   <span className="min-w-0 flex-1 truncate text-sm font-semibold">{g.opponentName}</span>
                 )}
-                {played(g) ? (
-                  <span className="flex shrink-0 items-center gap-2 tabular-nums">
-                    <span className="text-sm font-semibold">
-                      {g.scoreFor}-{g.scoreAgainst}
-                    </span>
-                    <span className={cx("grid size-6 place-items-center rounded-full text-[0.65rem] font-bold", won(g) ? "bg-win text-black" : "bg-loss text-white")}>
-                      {won(g) ? "V" : "S"}
-                    </span>
-                  </span>
-                ) : (
-                  <span className="shrink-0 text-xs text-muted">da giocare</span>
-                )}
+                {(() => {
+                  const result = played(g) ? (
+                    <>
+                      <span className="text-sm font-semibold">
+                        {g.scoreFor}-{g.scoreAgainst}
+                      </span>
+                      <span className={cx("grid size-6 place-items-center rounded-full text-[0.65rem] font-bold", won(g) ? "bg-win text-black" : "bg-loss text-white")}>
+                        {won(g) ? "V" : "S"}
+                      </span>
+                    </>
+                  ) : (
+                    <span className="text-xs text-muted">da giocare</span>
+                  );
+                  const matchLink = matchHref.get(g.id);
+                  return matchLink ? (
+                    <Link href={matchLink} aria-label={`Partita contro ${g.opponentName}`} className="press -my-1 flex shrink-0 items-center gap-2 rounded-full py-1 pl-2 tabular-nums hover:bg-surface-2">
+                      {result}
+                      <span className="text-primary">›</span>
+                    </Link>
+                  ) : (
+                    <span className="flex shrink-0 items-center gap-2 tabular-nums">{result}</span>
+                  );
+                })()}
               </li>
             );
           })}
