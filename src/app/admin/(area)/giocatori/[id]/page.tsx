@@ -30,7 +30,7 @@ function RosterFields({ entry }: { entry?: Tables<"season_rosters"> }) {
         </Field>
       </Grid>
       <div className="flex gap-4">
-        <Checkbox name="is_active" label="Attivo" defaultChecked={entry?.is_active ?? true} />
+        <Checkbox name="is_active" label="Attivo (se no: niente figurina nella pagina Squadra e non spuntato tra i convocati della diretta)" defaultChecked={entry?.is_active ?? true} />
         <Checkbox name="is_captain" label="Capitano" defaultChecked={entry?.is_captain ?? false} />
         <Checkbox name="is_vice_captain" label="Vice capitano" defaultChecked={entry?.is_vice_captain ?? false} />
       </div>

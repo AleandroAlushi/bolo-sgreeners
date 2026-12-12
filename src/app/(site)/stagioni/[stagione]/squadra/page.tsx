@@ -17,7 +17,8 @@ export async function generateMetadata({ params }: PageProps<"/stagioni/[stagion
 async function Roster({ params }: { params: Promise<{ stagione: string }> }) {
   const [season, seasons] = await Promise.all([resolveSeason(params), getSeasons()]);
   // il roster contiene già solo chi ha giocato, più le eccezioni indicate dalla squadra (import storico)
-  const roster = await getSeasonRoster(season.id);
+  // chi non è attivo (es. uno dello staff che gioca una partita perché mancano giocatori) non ha la figurina
+  const roster = (await getSeasonRoster(season.id)).filter((p) => p.is_active !== false);
   const firstSeason = seasons.map((s) => s.slug).sort()[0];
   return (
     <>

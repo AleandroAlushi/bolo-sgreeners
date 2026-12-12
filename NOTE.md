@@ -252,6 +252,7 @@ La musica si aggiunge su Instagram, dalla sua libreria, così non ci sono proble
 - **Chi è giocatore e staff** (oggi Aleandro) è una persona sola: `staff_members.player_id` lo collega al giocatore.
   - Nella pagina *Giocatori* sta tra i giocatori, con "Staff · ruolo"; sotto c'è la sezione *Staff* con gli altri.
   - Il suo profilo conta e mostra anche le stagioni da staff, con le loro foto e video.
+  - **2026-27:** è nel roster con il **69** ma **non attivo** (dal 13/12/2026, gioca quando mancano giocatori): c'è nella diretta (non spuntato in automatico tra i convocati), nel box score e nelle statistiche, ma non ha la figurina nella pagina Squadra. Regola generale: chi non è attivo nel roster non compare nella pagina Squadra.
 - **Video ritagliati di nuovo:** Dede con `--alto=0.85`, Caro con `--alto=0.65`.
 - **Federico Rossi:** la mano "mistero" è una gag voluta.
 - **Statistiche:** ordine delle colonne MIN · PTS · TIRI · TIRI% · 3P · 3P% · TL · TL% · RO · RD · AST · REC · STP · PP · F · +/- · EFF (nei totali anche EFF/G). Le tabelle si ordinano toccando l'intestazione. Nei totali MIN sono i minuti totali e MPG la media a partita, come PTS e PPG.
