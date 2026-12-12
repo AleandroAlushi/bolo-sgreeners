@@ -8,7 +8,7 @@ import { TeamCalendar } from "@/components/team-calendar";
 import { Notice, SectionTitle, cx } from "@/components/ui";
 import { signOutTeam } from "@/lib/admin/actions";
 import { formatDate, formatMonthYear } from "@/lib/domain/format";
-import { planPaste, type PasteSlot } from "@/lib/domain/paste";
+import { planPaste, withExtras, type PasteSlot } from "@/lib/domain/paste";
 import { pasteMessage } from "@/lib/domain/paste-message";
 import { buildTeamCalendar } from "@/lib/domain/team-calendar";
 import { requireTeamSession } from "@/lib/team/auth";
@@ -37,8 +37,11 @@ function SlotRow({ slot, person, next, today }: { slot: PasteSlot; person?: Team
         <span className="text-xs capitalize text-muted">{weekday(slot.day)}</span>
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-semibold">{person?.short ?? slot.name}</span>
-        <span className="block truncate text-xs text-muted">{slot.name}</span>
+        <span className="block truncate font-semibold">
+          {person?.short ?? slot.name}
+          {slot.extra && <span className="ml-1.5 rounded-full bg-secondary/15 px-1.5 py-0.5 align-middle text-[0.65rem] font-bold uppercase text-secondary">extra</span>}
+        </span>
+        <span className="block truncate text-xs text-muted">{slot.extra ? (slot.extra.reason ?? "Paste extra") : slot.name}</span>
       </span>
       {slot.done ? (
         <span className="shrink-0 rounded-full bg-primary/15 px-2.5 py-1 text-xs font-bold text-primary">✓ Portate</span>
@@ -74,15 +77,17 @@ async function TeamArea() {
   const today = new Date().toISOString().slice(0, 10);
   const plan = planPaste(area.people, area.setup);
   const person = new Map(area.people.map((p) => [p.id, p]));
-  const next = plan.slots.find((x) => !x.done && x.day >= today);
+  // turni normali più le paste extra (espulsioni, tecnici…), in ordine di giorno
+  const slots = withExtras(plan.slots, area.extras, (id) => person.get(id)?.short);
+  const next = slots.find((x) => !x.done && x.day >= today);
   const nextTimes = next ? area.times[String(isoWeekday(next.day))] : undefined;
-  const doneCount = plan.slots.filter((x) => x.done).length;
+  const doneCount = slots.filter((x) => x.done).length;
   const byMonth = new Map<string, PasteSlot[]>();
-  for (const x of plan.slots) byMonth.set(x.day.slice(0, 7), [...(byMonth.get(x.day.slice(0, 7)) ?? []), x]);
+  for (const x of slots) byMonth.set(x.day.slice(0, 7), [...(byMonth.get(x.day.slice(0, 7)) ?? []), x]);
 
   const message = pasteMessage({
     season: area.season.slug,
-    slots: plan.slots,
+    slots,
     short: (id) => person.get(id)?.short ?? "",
     link: `${process.env.NEXT_PUBLIC_SITE_URL ?? "https://bolo-sgreeners.vercel.app"}/area-squadra`,
   });
@@ -92,7 +97,7 @@ async function TeamArea() {
     times: area.times,
     matches: area.matches,
     people: area.people,
-    slots: plan.slots,
+    slots,
   });
 
   // compleanni da gennaio a dicembre, divisi per mese
@@ -140,6 +145,7 @@ async function TeamArea() {
         <section className="glow-panel rounded-3xl border border-border p-5 sm:p-7">
           <p className="eyebrow text-text/80">🥐 Prossime paste</p>
           <p className="display mt-2 text-6xl leading-none sm:text-7xl">{person.get(next.personId)?.short ?? next.name}</p>
+          {next.extra && <p className="mt-1 text-sm font-semibold text-secondary">Paste extra{next.extra.reason && ` · ${next.extra.reason}`}</p>}
           <p className="accent-serif mt-2 text-xl text-text/90">
             {formatDate(next.day, "long")}
             {nextTimes && ` · allenamento ${nextTimes[0]}–${nextTimes[1]}`}
@@ -153,7 +159,7 @@ async function TeamArea() {
       </section>
 
       <section>
-        <SectionTitle eyebrow={`${doneCount} portate su ${plan.slots.length}`}>Turni delle paste</SectionTitle>
+        <SectionTitle eyebrow={`${doneCount} portate su ${slots.length}`}>Turni delle paste</SectionTitle>
         <p className="mb-4 text-sm text-muted">
           Una volta l&apos;anno a testa, negli allenamenti senza partita. Se un giorno diventa di partita, il turno slitta al primo
           allenamento libero.
@@ -161,7 +167,7 @@ async function TeamArea() {
         <div className="mb-6">
           <PasteShare message={message} />
         </div>
-        {plan.slots.length === 0 ? (
+        {slots.length === 0 ? (
           <p className="text-sm text-muted">Nessun turno impostato.</p>
         ) : (
           <div className="grid gap-6 sm:grid-cols-2">

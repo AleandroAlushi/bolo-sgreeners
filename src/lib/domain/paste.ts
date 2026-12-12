@@ -41,6 +41,17 @@ export interface PasteSlot {
   target: string;
   /** già portate */
   done: boolean;
+  /** paste extra (fuori dal turno annuale): id del turno, motivo e chi le porta */
+  extra?: { id: string; reason: string | null; personIds: string[] };
+}
+
+/** Paste extra decise dall'admin: giorno fisso, una o più persone ("p:<id>" / "s:<id>"). */
+export interface PasteExtra {
+  id: string;
+  day: string;
+  reason: string | null;
+  personIds: string[];
+  done: boolean;
 }
 
 export interface PastePlan {
@@ -108,4 +119,27 @@ export function planPaste(people: PastePerson[], setup: TrainingSetup): PastePla
     trainingDays: days,
     freeDays: days.filter((d) => !taken.has(d)),
   };
+}
+
+/** "Giamma", "Giamma e Simo", "Giamma, Simo e Teo" */
+export const joinNames = (names: string[]) =>
+  names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} e ${names[names.length - 1]}`;
+
+/**
+ * I turni normali più le paste extra, in ordine di giorno. Le extra hanno un giorno fisso e non
+ * spostano i turni normali (quel giorno le paste sono due).
+ */
+export function withExtras(slots: PasteSlot[], extras: PasteExtra[], short: (personId: string) => string | undefined): PasteSlot[] {
+  const extraSlots: PasteSlot[] = extras.map((x) => {
+    const names = x.personIds.map((id) => short(id)).filter((n): n is string => Boolean(n));
+    return {
+      personId: `x:${x.id}`,
+      name: joinNames(names) || "?",
+      day: x.day,
+      target: x.day,
+      done: x.done,
+      extra: { id: x.id, reason: x.reason, personIds: x.personIds },
+    };
+  });
+  return [...slots, ...extraSlots].sort((a, b) => a.day.localeCompare(b.day) || (a.extra ? 1 : 0) - (b.extra ? 1 : 0));
 }

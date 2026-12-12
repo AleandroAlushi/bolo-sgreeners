@@ -1,4 +1,4 @@
-import { planPaste } from "@/lib/domain/paste";
+import { planPaste, withExtras } from "@/lib/domain/paste";
 import { render } from "@/lib/graphics/templates";
 import { BigTitle, C, Canvas } from "@/lib/graphics/theme";
 import { getTeamSession } from "@/lib/team/auth";
@@ -16,12 +16,12 @@ export async function GET() {
   if (!session?.isMember) return new Response("Riservato all'area squadra", { status: 401 });
   const area = await getTeamArea(session.supabase);
   if (!area) return new Response("Nessuna stagione", { status: 404 });
-  const plan = planPaste(area.people, area.setup);
   const short = new Map(area.people.map((p) => [p.id, p.short]));
+  const slots = withExtras(planPaste(area.people, area.setup).slots, area.extras, (id) => short.get(id));
   const today = new Date().toISOString().slice(0, 10);
-  const next = plan.slots.find((s) => !s.done && s.day >= today);
+  const next = slots.find((s) => !s.done && s.day >= today);
   // con tanti turni le righe si stringono per stare nella storia
-  const rowH = Math.min(72, Math.floor(1360 / Math.max(plan.slots.length, 1)));
+  const rowH = Math.min(72, Math.floor(1360 / Math.max(slots.length, 1)));
   const font = Math.round(rowH * 0.62);
 
   return render(
@@ -30,9 +30,9 @@ export async function GET() {
         <BigTitle size={170}>TURNI PASTE</BigTitle>
       </div>
       <div style={{ display: "flex", flexDirection: "column", marginTop: 40 }}>
-        {plan.slots.map((s, i) => {
+        {slots.map((s, i) => {
           const isNext = s === next;
-          const newMonth = i === 0 || plan.slots[i - 1].day.slice(0, 7) !== s.day.slice(0, 7);
+          const newMonth = i === 0 || slots[i - 1].day.slice(0, 7) !== s.day.slice(0, 7);
           const d = new Date(`${s.day}T12:00:00Z`);
           return (
             <div
@@ -55,7 +55,10 @@ export async function GET() {
               <span style={{ display: "flex", width: 150, fontFamily: "Bebas", fontSize: font * 1.15, color: C.text }}>
                 {`${d.getUTCDate()}`.padStart(2, "0")} {DAYS[d.getUTCDay()]}
               </span>
-              <span style={{ display: "flex", flex: 1, minWidth: 0, fontWeight: 600, fontSize: font, color: isNext ? C.orange : C.text }}>{short.get(s.personId) ?? s.name}</span>
+              <span style={{ display: "flex", alignItems: "baseline", flex: 1, minWidth: 0, fontWeight: 600, fontSize: font, color: isNext ? C.orange : C.text }}>
+                {short.get(s.personId) ?? s.name}
+                {s.extra && <span style={{ display: "flex", marginLeft: 14, fontWeight: 400, fontSize: font * 0.6, color: C.orange }}>{`EXTRA${s.extra.reason ? ` · ${s.extra.reason.toUpperCase()}` : ""}`}</span>}
+              </span>
               {(s.done || isNext) && (
                 <span
                   style={{

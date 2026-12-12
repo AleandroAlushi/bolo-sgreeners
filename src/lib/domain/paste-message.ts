@@ -32,7 +32,9 @@ export function pasteMessage({
       lines.push(`*${MONTHS[Number(m.slice(5)) - 1]}*`);
       month = m;
     }
-    lines.push(`${s.done ? "✅" : "▫️"} ${pasteDay(s.day)} · ${short(s.personId)}${s.done ? " (portate)" : ""}`);
+    const who = short(s.personId) || s.name;
+    const extra = s.extra ? ` _(extra${s.extra.reason ? `: ${s.extra.reason}` : ""})_` : "";
+    lines.push(`${s.done ? "✅" : "▫️"} ${pasteDay(s.day)} · ${who}${extra}${s.done ? " (portate)" : ""}`);
   }
   lines.push("", "Se quel giorno c'è una partita, si slitta al primo allenamento libero.");
   if (link) lines.push(`Calendario completo: ${link}`);

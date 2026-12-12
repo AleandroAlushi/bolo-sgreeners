@@ -2,10 +2,10 @@ import Link from "next/link";
 import { AdminSection, Checkbox, Field, Grid, Input, Select } from "@/components/admin/fields";
 import { ActionForm, ConfirmButton } from "@/components/admin/form";
 import { Badge } from "@/components/ui";
-import { addTrainingBreak, deleteTrainingBreak, savePasteTurns, saveTrainingSchedule, setAccessRole, setStatsPassword } from "@/lib/admin/actions";
+import { addPasteExtra, addTrainingBreak, deletePasteExtra, deleteTrainingBreak, savePasteTurns, updatePasteExtra, saveTrainingSchedule, setAccessRole, setStatsPassword } from "@/lib/admin/actions";
 import { requireAdmin } from "@/lib/admin/auth";
 import { formatDate } from "@/lib/domain/format";
-import { planPaste } from "@/lib/domain/paste";
+import { joinNames, planPaste } from "@/lib/domain/paste";
 import { getTeamArea } from "@/lib/team/data";
 
 const WEEKDAYS = ["Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato", "Domenica"];
@@ -101,6 +101,7 @@ export default async function AdminTeamAreaPage() {
       </AdminSection>
 
       {team && <PasteTurns team={team} />}
+      {team && <PasteExtras team={team} />}
 
       {season && (
         <AdminSection title={`Allenamenti ${season.slug}`} description="Servono per il calendario delle paste: giorni della settimana e periodo della stagione.">
@@ -230,6 +231,70 @@ function PasteTurns({ team }: { team: NonNullable<Awaited<ReturnType<typeof getT
             );
           })}
         </ul>
+      </ActionForm>
+    </AdminSection>
+  );
+}
+
+/** Paste extra (espulsione, tecnico…): anche più di una per persona, anche portate insieme. */
+function PasteExtras({ team }: { team: NonNullable<Awaited<ReturnType<typeof getTeamArea>>> }) {
+  const today = new Date().toISOString().slice(0, 10);
+  const plan = planPaste(team.people, team.setup);
+  // proposta: il primo allenamento da oggi senza paste
+  const suggested = plan.freeDays.find((d) => d >= today) ?? plan.trainingDays.find((d) => d >= today) ?? today;
+  const short = new Map(team.people.map((p) => [p.id, p.short || p.name]));
+  const people = [...team.people].sort((a, b) => (a.short || a.name).localeCompare(b.short || b.name));
+  return (
+    <AdminSection
+      title="Paste extra"
+      description="Oltre al turno dell'anno: per un'espulsione, un tecnico o una festa. Si possono scegliere più persone (paste insieme) e la stessa persona può averne più di una. Il giorno è fisso: i turni normali non si spostano."
+    >
+      {team.extras.length > 0 && (
+        <ul className="divide-y divide-border/60">
+          {team.extras.map((x) => (
+            <li key={x.id} className="space-y-2 py-3">
+              <p className="text-sm">
+                <strong>{joinNames(x.personIds.map((id) => short.get(id) ?? "?"))}</strong>
+                <span className="text-muted"> · {formatDate(x.day)}</span>
+                {x.done && <span className="text-win"> · portate ✓</span>}
+              </p>
+              <ActionForm action={updatePasteExtra} submitLabel="Salva">
+                <input type="hidden" name="id" value={x.id} />
+                <Grid cols={2}>
+                  <Field label="Giorno">
+                    <Input type="date" name="day" defaultValue={x.day} required />
+                  </Field>
+                  <Field label="Motivo">
+                    <Input name="reason" defaultValue={x.reason ?? ""} maxLength={80} placeholder="es. espulsione" />
+                  </Field>
+                </Grid>
+                <Checkbox name="done" label="Portate" defaultChecked={x.done} />
+              </ActionForm>
+              <form action={deletePasteExtra.bind(null, x.id)}>
+                <ConfirmButton message="Togliere queste paste extra?">Elimina</ConfirmButton>
+              </form>
+            </li>
+          ))}
+        </ul>
+      )}
+      <ActionForm action={addPasteExtra} submitLabel="Aggiungi paste extra">
+        <input type="hidden" name="season_id" value={team.season.id} />
+        <Grid cols={2}>
+          <Field label="Giorno" hint="Proposto: il primo allenamento libero da oggi.">
+            <Input type="date" name="day" defaultValue={suggested} required />
+          </Field>
+          <Field label="Motivo">
+            <Input name="reason" maxLength={80} placeholder="es. espulsione, tecnico" />
+          </Field>
+        </Grid>
+        <fieldset>
+          <legend className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted">Chi le porta</legend>
+          <div className="flex flex-wrap gap-x-5 gap-y-2">
+            {people.map((p) => (
+              <Checkbox key={p.id} name="people" value={p.id} label={p.short || p.name} />
+            ))}
+          </div>
+        </fieldset>
       </ActionForm>
     </AdminSection>
   );

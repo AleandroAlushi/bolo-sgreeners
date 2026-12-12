@@ -891,6 +891,26 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"paste_extras": {
+                  Row: {
+                    "created_at": string,"day": string,"done": boolean,"id": string,"player_ids": (string)[],"reason": string | null,"season_id": string,"staff_ids": (string)[]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"day": string,"done"?: boolean,"id"?: string,"player_ids"?: (string)[],"reason"?: string | null,"season_id": string,"staff_ids"?: (string)[]
+                  }
+                  Update: {
+                    "created_at"?: string,"day"?: string,"done"?: boolean,"id"?: string,"player_ids"?: (string)[],"reason"?: string | null,"season_id"?: string,"staff_ids"?: (string)[]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "paste_extras_season_id_fkey"
+      columns: ["season_id"]
+isOneToOne: false
+      referencedRelation: "seasons"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"training_breaks": {
                   Row: {
                     "end_date": string,"id": string,"label": string,"season_id": string,"start_date": string
