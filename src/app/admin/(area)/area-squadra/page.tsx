@@ -2,20 +2,23 @@ import Link from "next/link";
 import { AdminSection, Checkbox, Field, Grid, Input, Select } from "@/components/admin/fields";
 import { ActionForm, ConfirmButton } from "@/components/admin/form";
 import { Badge } from "@/components/ui";
-import { addTrainingBreak, deleteTrainingBreak, saveTrainingSchedule, setAccessRole, setStatsPassword } from "@/lib/admin/actions";
+import { addTrainingBreak, deleteTrainingBreak, savePasteTurns, saveTrainingSchedule, setAccessRole, setStatsPassword } from "@/lib/admin/actions";
 import { requireAdmin } from "@/lib/admin/auth";
 import { formatDate } from "@/lib/domain/format";
+import { planPaste } from "@/lib/domain/paste";
+import { getTeamArea } from "@/lib/team/data";
 
 const WEEKDAYS = ["Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato", "Domenica"];
 
 export default async function AdminTeamAreaPage() {
   const { supabase } = await requireAdmin();
-  const [{ data: seasons }, access, { data: schedules }, { data: breaks }, { data: hasStatsPassword }] = await Promise.all([
+  const [{ data: seasons }, access, { data: schedules }, { data: breaks }, { data: hasStatsPassword }, team] = await Promise.all([
     supabase.from("seasons").select("id, slug, is_current").order("slug", { ascending: false }),
     supabase.rpc("admin_list_access"),
     supabase.from("training_schedule").select("*"),
     supabase.from("training_breaks").select("*").order("start_date"),
     supabase.rpc("stats_password_is_set"),
+    getTeamArea(supabase),
   ]);
   const season = (seasons ?? []).find((s) => s.is_current) ?? seasons?.[0];
   const schedule = (schedules ?? []).find((s) => s.season_id === season?.id);
@@ -97,6 +100,8 @@ export default async function AdminTeamAreaPage() {
         </ActionForm>
       </AdminSection>
 
+      {team && <PasteTurns team={team} />}
+
       {season && (
         <AdminSection title={`Allenamenti ${season.slug}`} description="Servono per il calendario delle paste: giorni della settimana e periodo della stagione.">
           <ActionForm action={saveTrainingSchedule}>
@@ -154,5 +159,78 @@ export default async function AdminTeamAreaPage() {
         </AdminSection>
       )}
     </>
+  );
+}
+
+/** "10-04" → "04/10" */
+const toDayMonth = (md: string | null) => (md ? `${md.slice(3)}/${md.slice(0, 2)}` : "");
+
+/** Tutti i turni delle paste della stagione, modificabili insieme. */
+function PasteTurns({ team }: { team: NonNullable<Awaited<ReturnType<typeof getTeamArea>>> }) {
+  const plan = planPaste(team.people, team.setup);
+  const slotOf = new Map(plan.slots.map((s) => [s.personId, s]));
+  const unplaced = new Set(plan.unplaced.map((p) => p.id));
+  // in ordine di turno; poi chi non ha un giorno, poi gli esenti
+  const rank = (id: string, exempt: boolean | undefined) => {
+    const slot = slotOf.get(id);
+    if (slot) return `0${slot.day}`;
+    if (exempt) return "3";
+    return unplaced.has(id) ? "1" : "2";
+  };
+  const people = [...team.people].sort((a, b) => rank(a.id, a.exempt).localeCompare(rank(b.id, b.exempt)) || a.name.localeCompare(b.name));
+  const season = team.season.slug;
+  return (
+    <AdminSection
+      title={`Turni delle paste ${season}`}
+      description="Scrivi il giorno (gg/mm) e salva: se quel giorno non c'è allenamento o c'è una partita, il turno slitta da solo al primo allenamento libero."
+    >
+      <ActionForm action={savePasteTurns} submitLabel="Salva i turni">
+        <input type="hidden" name="season" value={season} />
+        <ul className="divide-y divide-border/60">
+          {people.map((p) => {
+            const slot = slotOf.get(p.id);
+            const shifted = slot && slot.day !== slot.target;
+            return (
+              <li key={p.id} className="grid gap-2 py-2.5 sm:grid-cols-[1fr_auto] sm:items-center sm:gap-4">
+                <input type="hidden" name="person" value={p.id} />
+                <input type="hidden" name={`name:${p.id}`} value={p.short || p.name} />
+                <div className="min-w-0 text-sm">
+                  <strong>{p.name}</strong>
+                  {p.role && <span className="text-muted"> · {p.role}</span>}
+                  <span className="block text-xs text-muted">
+                    {p.exempt ? (
+                      "Esente"
+                    ) : slot ? (
+                      <>
+                        {formatDate(slot.day)}
+                        {shifted && <> (slittato dal {formatDate(slot.target, "day-month")})</>}
+                      </>
+                    ) : unplaced.has(p.id) ? (
+                      <span className="text-loss">Nessun allenamento libero da quel giorno</span>
+                    ) : (
+                      <span className="text-loss">Giorno da impostare</span>
+                    )}
+                    {p.done && <span className="text-win"> · portate ✓</span>}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                  <div className="w-24">
+                    <Input
+                      name={`day:${p.id}`}
+                      defaultValue={toDayMonth(p.pasteDay)}
+                      placeholder="gg/mm"
+                      inputMode="numeric"
+                      aria-label={`Giorno delle paste di ${p.name}`}
+                    />
+                  </div>
+                  <Checkbox name={`done:${p.id}`} label="Portate" defaultChecked={p.done} />
+                  <Checkbox name={`exempt:${p.id}`} label="Esente" defaultChecked={p.exempt} />
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </ActionForm>
+    </AdminSection>
   );
 }
