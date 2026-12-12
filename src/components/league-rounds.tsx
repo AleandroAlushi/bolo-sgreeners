@@ -1,10 +1,14 @@
 "use client";
 
-import { useState } from "react";
-import type { LeagueResult } from "@/lib/data/matches";
+import Link from "next/link";
+import { useState, useSyncExternalStore } from "react";
+import type { RoundMatch } from "@/lib/data/rounds";
 import { formatDate, formatTime } from "@/lib/domain/format";
+import { roundKey, roundLabel } from "@/lib/domain/rounds";
 import { TeamBadge } from "./match";
 import { cx } from "./ui";
+
+type LeagueResult = RoundMatch;
 
 interface Round {
   key: string;
@@ -16,9 +20,9 @@ interface Round {
 function roundsOf(results: LeagueResult[]): Round[] {
   const out: Round[] = [];
   for (const r of results) {
-    const label = r.round_label ?? (r.round_number ? `${r.round_number}ª giornata` : "Altre partite");
+    const label = roundLabel(r);
     let round = out.find((x) => x.label === label);
-    if (!round) out.push((round = { key: label, label, matches: [] }));
+    if (!round) out.push((round = { key: roundKey(r), label, matches: [] }));
     round.matches.push(r);
   }
   for (const round of out)
@@ -39,10 +43,23 @@ function currentRound(rounds: Round[]): number {
   return Math.max(last, 0);
 }
 
+const subscribeHash = (onChange: () => void) => {
+  window.addEventListener("hashchange", onChange);
+  return () => window.removeEventListener("hashchange", onChange);
+};
+const readHash = () => decodeURIComponent(window.location.hash.slice(1));
+
 /** Sigla breve per i selettori: "1ª giornata" → "1ª", "Quarti · gara 1" → "Quarti 1". */
 const chipLabel = (label: string) => label.replace(/\s*giornata$/i, "").replace(" · gara ", " ");
 
-function ResultRow({ m }: { m: LeagueResult }) {
+/** Giocata più di 10 giorni dopo la prima partita della sua giornata: è un recupero. */
+function isRecovery(m: LeagueResult, round: Round): boolean {
+  const first = round.matches.map((x) => x.match_date).filter((d): d is string => Boolean(d)).sort()[0];
+  if (!first || !m.match_date) return false;
+  return Date.parse(m.match_date) - Date.parse(first) > 10 * 86_400_000;
+}
+
+function ResultRow({ m, recovery }: { m: LeagueResult; recovery: boolean }) {
   const done = played(m);
   const own = m.home_is_own || m.away_is_own;
   const teams = [
@@ -50,8 +67,8 @@ function ResultRow({ m }: { m: LeagueResult }) {
     { name: m.away_name, isOwn: m.away_is_own, logo: m.away_team_logo, score: m.away_score, won: done && m.away_score! > m.home_score! },
   ];
   // tabellone: una riga per squadra, punteggio a destra (i nomi lunghi hanno tutta la larghezza)
-  return (
-    <li className={cx("rounded-xl px-3 py-2.5", own ? "bg-primary/[0.07] ring-1 ring-primary/30" : "bg-surface-2/40")}>
+  const body = (
+    <>
       <div className="space-y-1.5">
         {teams.map((t, i) => (
           <div key={i} className="flex items-center gap-2.5">
@@ -74,10 +91,24 @@ function ResultRow({ m }: { m: LeagueResult }) {
           !done && m.start_time ? formatTime(m.start_time) : null,
           !done ? m.venue_name : null,
           done && m.result_approved === false ? "da omologare" : null,
+          recovery ? "recupero" : null,
         ]
           .filter(Boolean)
           .join(" · ")}
+        {m.href && <span className="float-right text-primary">›</span>}
       </p>
+    </>
+  );
+  const box = cx("block rounded-xl px-3 py-2.5", own ? "bg-primary/[0.07] ring-1 ring-primary/30" : "bg-surface-2/40");
+  return (
+    <li>
+      {m.href ? (
+        <Link href={m.href} className={cx(box, "press transition-colors hover:bg-surface-2")}>
+          {body}
+        </Link>
+      ) : (
+        <div className={box}>{body}</div>
+      )}
     </li>
   );
 }
@@ -90,10 +121,27 @@ export function LeagueRounds({ results, competitions }: { results: LeagueResult[
   const comps = competitions.filter((c) => results.some((r) => r.competition_id === c.id));
   // all'apertura la fase più recente con almeno un risultato (o la prima)
   const initialComp = [...comps].reverse().find((c) => results.some((r) => r.competition_id === c.id && played(r))) ?? comps[0];
-  const [compId, setCompId] = useState(initialComp?.id);
+  // "#5" nell'indirizzo (es. tornando da una partita): apre quella giornata
+  const hash = useSyncExternalStore(subscribeHash, readHash, () => "");
+  const fromHash = (() => {
+    if (!hash) return null;
+    for (const c of comps) {
+      const index = roundsOf(results.filter((r) => r.competition_id === c.id)).findIndex((r) => r.key === hash);
+      if (index >= 0) return { comp: c.id, index };
+    }
+    return null;
+  })();
+  const [chosenComp, setCompId] = useState<string | undefined>();
+  const compId = chosenComp ?? fromHash?.comp ?? initialComp?.id;
   const rounds = roundsOf(results.filter((r) => r.competition_id === compId));
-  const [picked, setPicked] = useState<{ comp: string | undefined; index: number } | null>(null);
-  const index = picked && picked.comp === compId ? picked.index : currentRound(rounds);
+  const [picked, setPickedState] = useState<{ comp: string | undefined; index: number } | null>(null);
+  const setPicked = (p: { comp: string | undefined; index: number }) => {
+    setPickedState(p);
+    // la giornata scelta resta nell'indirizzo: tornando indietro da una partita si riapre questa
+    const key = roundsOf(results.filter((r) => r.competition_id === p.comp))[p.index]?.key;
+    if (key) window.history.replaceState(window.history.state, "", `#${encodeURIComponent(key)}`);
+  };
+  const index = picked && picked.comp === compId ? picked.index : fromHash && fromHash.comp === compId ? fromHash.index : currentRound(rounds);
   const round = rounds[Math.min(index, rounds.length - 1)];
   if (!round) return null;
 
@@ -160,7 +208,7 @@ export function LeagueRounds({ results, competitions }: { results: LeagueResult[
         </div>
         <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
           {round.matches.map((m) => (
-            <ResultRow key={m.id} m={m} />
+            <ResultRow key={m.id} m={m} recovery={isRecovery(m, round)} />
           ))}
         </ul>
       </div>
