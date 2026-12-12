@@ -1,5 +1,5 @@
 import "server-only";
-import type { PastePerson, TrainingSetup } from "@/lib/domain/paste";
+import type { PasteExtra, PastePerson, TrainingSetup } from "@/lib/domain/paste";
 import type { createSessionClient } from "@/lib/supabase/server";
 
 type Client = Awaited<ReturnType<typeof createSessionClient>>;
@@ -37,7 +37,7 @@ export async function getTeamArea(supabase: Client) {
   // a inizio stagione il roster si riempie con i box score: fino ad allora vale quello precedente
   const rosterQuery = (seasonId: string) =>
     supabase.from("v_season_roster").select("player_id, player_slug, first_name, last_name, nickname").eq("season_id", seasonId);
-  const [roster0, staff, staffNames, profiles, schedule, breaks, matches] = await Promise.all([
+  const [roster0, staff, staffNames, profiles, schedule, breaks, matches, extrasRes] = await Promise.all([
     rosterQuery(season.id),
     supabase.from("v_season_staff").select("staff_id, player_id, player_slug, first_name, last_name, role").eq("season_id", season.id),
     supabase.from("staff_members").select("id, nickname"),
@@ -52,7 +52,16 @@ export async function getTeamArea(supabase: Client) {
       .eq("involves_own_team", true)
       .neq("status", "cancelled")
       .order("match_date"),
+    supabase.from("paste_extras").select("*").eq("season_id", season.id).order("day"),
   ]);
+  // tabella nuova: finché la migration non è applicata (es. anteprima), niente paste extra
+  const extras: PasteExtra[] = (extrasRes.error ? [] : (extrasRes.data ?? [])).map((x) => ({
+    id: x.id,
+    day: x.day,
+    reason: x.reason,
+    done: x.done,
+    personIds: [...x.player_ids.map((id) => `p:${id}`), ...x.staff_ids.map((id) => `s:${id}`)],
+  }));
   let roster = roster0;
   let rosterFrom: string | null = null;
   if ((roster.data ?? []).length === 0) {
@@ -130,6 +139,7 @@ export async function getTeamArea(supabase: Client) {
     times,
     people: [...people.values()].sort((a, b) => a.name.localeCompare(b.name)),
     setup,
+    extras,
     breaks: breaks.data ?? [],
     defaultSchedule: !schedule.data,
     /** stagione da cui è preso il roster, se quello della stagione in corso è ancora vuoto */

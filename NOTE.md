@@ -139,6 +139,7 @@ npx tsx --env-file-if-exists=.env.local scripts/caricature/carica.ts <slug> data
   - Il giorno delle paste resta `paste_day` ("mm-gg"); se diventa giorno di partita (es. playoff), il turno slitta da solo al primo allenamento libero.
   - **Portate:** casella "Paste portate nel <stagione>" nella scheda del giocatore o dello staff in Admin (`private_profiles.paste_done_season`).
   - **Tutti i turni insieme (dal 12/12/2026):** *Admin → Area squadra → Turni delle paste*: una riga per persona, in ordine di turno, con giorno (gg/mm), "Portate" ed "Esente"; si salva tutto con un pulsante e si scrivono solo le righe cambiate (`savePasteTurns`).
+  - **Paste extra (dal 12/12/2026):** oltre al turno dell'anno, per espulsioni, tecnici o feste (la prima: Simo espulso, poi Giamma e Simo insieme per tecnico ed espulsione). *Admin → Area squadra → Paste extra*: giorno fisso (proposto il primo allenamento libero), una o più persone, motivo, "Portate". Non spostano i turni normali. Tabella `paste_extras` (`player_ids`/`staff_ids`); nell'area squadra compaiono con la scritta "extra" nei turni, nel calendario, nel messaggio WhatsApp e nell'immagine (`withExtras` in `src/lib/domain/paste.ts`).
 - **WhatsApp:** nella sezione dei turni, "Messaggio" (testo con i mesi in grassetto) e "Immagine" (storia 1080×1920 da `/grafiche/paste`, solo per chi entra nell'area squadra).
 - **Compleanni** da gennaio a dicembre, divisi per mese.
 - Soprannomi dello staff in `staff_members.nickname` (Peppo, Cassa, Ceso).

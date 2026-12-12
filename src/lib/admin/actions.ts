@@ -677,6 +677,49 @@ export async function savePasteTurns(_: ActionState | null, fd: FormData) {
   });
 }
 
+/** Persone scelte nel modulo ("p:<id>" / "s:<id>") → colonne della tabella. */
+function pasteExtraPeople(fd: FormData) {
+  const keys = fd.getAll("people").map(String);
+  const ids = (prefix: string) =>
+    keys.filter((k) => k.startsWith(prefix)).map((k) => k.slice(2)).filter((id) => z.string().uuid().safeParse(id).success);
+  return { player_ids: ids("p:"), staff_ids: ids("s:") };
+}
+
+const pasteExtraSchema = z.object({
+  day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Scegli il giorno"),
+  reason: optionalText.refine((v) => v === null || v.length <= 80, "Motivo troppo lungo (massimo 80 caratteri)"),
+  done: checkbox,
+});
+
+/** Paste extra (espulsione, tecnico…): un giorno, una o più persone, il motivo. */
+export async function addPasteExtra(_: ActionState | null, fd: FormData) {
+  return run(async ({ supabase }) => {
+    const p = pasteExtraSchema.extend({ season_id: z.string().uuid() }).safeParse(formObject(fd));
+    if (!p.success) return fail(zodMessage(p.error));
+    const people = pasteExtraPeople(fd);
+    if (people.player_ids.length + people.staff_ids.length === 0) return fail("Scegli chi porta le paste.");
+    const { error } = await supabase.from("paste_extras").insert({ ...p.data, ...people });
+    return error ? fail(dbMessage(error)) : ok("Paste extra aggiunte.");
+  });
+}
+
+export async function updatePasteExtra(_: ActionState | null, fd: FormData) {
+  return run(async ({ supabase }) => {
+    const p = pasteExtraSchema.extend({ id: z.string().uuid() }).safeParse(formObject(fd));
+    if (!p.success) return fail(zodMessage(p.error));
+    const { id, ...row } = p.data;
+    const { error } = await supabase.from("paste_extras").update(row).eq("id", id);
+    return error ? fail(dbMessage(error)) : ok("Salvato.");
+  });
+}
+
+export async function deletePasteExtra(id: string): Promise<void> {
+  await run(async ({ supabase }) => {
+    const { error } = await supabase.from("paste_extras").delete().eq("id", id);
+    return error ? fail(dbMessage(error)) : ok("Paste extra tolte.");
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Area squadra: accessi, allenamenti e pause
 // ---------------------------------------------------------------------------

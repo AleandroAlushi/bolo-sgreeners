@@ -91,7 +91,7 @@ export function buildTeamCalendar({
       date: s.day,
       kind: "paste",
       title: `Paste: ${short.get(s.personId) ?? s.name}`,
-      detail: s.done ? "Portate ✓" : s.name,
+      detail: [s.extra ? `Extra${s.extra.reason ? `: ${s.extra.reason}` : ""}` : null, s.done ? "Portate ✓" : s.extra ? null : s.name].filter(Boolean).join(" · "),
       done: s.done,
     });
   }
