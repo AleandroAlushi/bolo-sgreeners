@@ -24,6 +24,7 @@ I dati del campionato arrivano da soli dal Livescore CSI (GitHub Actions); il re
 | [docs/FUNZIONALITA.md](docs/FUNZIONALITA.md) | cosa fa il sito, pagina per pagina, e l'area admin |
 | [docs/GESTIONE.md](docs/GESTIONE.md) | Supabase, Vercel, variabili d'ambiente, import, Livescore CSI |
 | [docs/ARCHITETTURA.md](docs/ARCHITETTURA.md) | database, scelte tecniche, elenco delle pagine |
+| [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) | colori, font, componenti e accessibilità: da leggere prima di toccare la grafica |
 | [docs/DATI_IDENTIFICATI.md](docs/DATI_IDENTIFICATI.md) | report sulle fonti storiche |
 
 ## Stack
