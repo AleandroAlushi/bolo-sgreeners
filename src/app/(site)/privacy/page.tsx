@@ -11,7 +11,7 @@ export const metadata: Metadata = {
  * Informativa privacy e cookie. Va aggiornata (con la data) quando il sito inizia a trattare dati
  * nuovi: un servizio esterno, un modulo, la registrazione. L'elenco dei dati segue il codice:
  * feedback (tabella feedback), chat della diretta (live_chat_messages, codice casuale sul telefono),
- * notifiche (push_subscriptions), login e profili (Supabase Auth, profiles; Google; email con Brevo),
+ * notifiche (push_subscriptions), login e profili (Supabase Auth, profiles; Google; email inviate da Gmail),
  * Vercel Web Analytics, Microsoft Clarity.
  */
 const UPDATED = "14 dicembre 2026";
@@ -83,7 +83,7 @@ export default function PrivacyPage() {
             <b>Profilo del sito (per i pronostici).</b> Se ti registri salviamo la tua email, il soprannome che scegli (visibile a tutti nelle
             classifiche), la data di iscrizione e quando hai confermato di avere almeno 14 anni e di aver letto questa pagina. Con email e
             password, la password è salvata cifrata e nessuno può leggerla. Con Google riceviamo da Google solo nome, email e foto del
-            profilo: la foto non la usiamo. Le email di conferma e per cambiare password le spediamo con Brevo. Base: il servizio che ci chiedi
+            profilo: la foto non la usiamo. Le email di conferma e per cambiare password partono dal nostro indirizzo Gmail. Base: il servizio che ci chiedi
             registrandoti.
           </li>
           <li>
@@ -121,10 +121,8 @@ export default function PrivacyPage() {
             <b>Supabase</b> (database, foto, accessi e profili): server in Irlanda, nell&apos;Unione Europea.
           </li>
           <li>
-            <b>Brevo</b> (invio delle email dell&apos;account): azienda francese, server nell&apos;Unione Europea.
-          </li>
-          <li>
-            <b>Google</b>, solo se scegli &quot;Continua con Google&quot;: per l&apos;accesso vale anche l&apos;informativa di Google.
+            <b>Google</b>: le email dell&apos;account partono da Gmail; e, solo se scegli &quot;Continua con Google&quot;, per l&apos;accesso vale
+            anche l&apos;informativa di Google. Google aderisce al Data Privacy Framework tra Unione Europea e Stati Uniti.
           </li>
           <li>
             <b>Vercel</b> (sito e statistiche delle visite) e <b>Microsoft</b> (Clarity): aziende statunitensi che aderiscono al Data Privacy
