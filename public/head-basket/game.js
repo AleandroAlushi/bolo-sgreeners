@@ -104,8 +104,10 @@ function fit(){const cs=getComputedStyle(stage),aw=stage.clientWidth-parseFloat(
   if(Math.abs(k-K)>.01||cv.width!==Math.round(W*k)){K=k;cv.width=Math.round(W*K);cv.height=Math.round(H*K);bg=null}
   /* sui telefoni Audio/Pausa/Schermo intero vanno in alto, sotto il tabellone: in basso coprivano i tasti */
   const hud=document.getElementById("hudbtn");
-  if(hud&&document.body.classList.contains("touch")){const r=cv.getBoundingClientRect();hud.style.top=Math.round(r.top+r.height*.17)+"px"}}
-addEventListener("resize",fit);fit();
+  if(hud&&document.body.classList.contains("touch"))hud.style.top=Math.round(cv.offsetTop+cv.offsetHeight*.17)+"px"}
+/* misure vere dello schermo per il gioco girato con il CSS (100vh sui telefoni conta anche la barra del browser) */
+function screenVars(){const r=document.documentElement.style;r.setProperty("--vw",innerWidth+"px");r.setProperty("--vh",innerHeight+"px")}
+addEventListener("resize",()=>{screenVars();fit()});screenVars();fit();
 /* da che lato sta la Dynamic Island (iPhone in orizzontale): 90 = telefono girato a sinistra, isola a sinistra */
 function islandSide(){
   const o=typeof window.orientation==="number"?window.orientation:screen.orientation?({90:90,270:-90}[screen.orientation.angle]??0):0;
@@ -843,9 +845,8 @@ const $=id=>document.getElementById(id);
 function show(id){
   document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id));
   document.body.classList.toggle("playing",id===null);
-  /* nell'app del sito installata su Android la rotazione è bloccata in verticale (manifest): in partita si chiede l'orizzontale.
-     Su iPhone non si può, resta il messaggio "Gira il telefono"; dove non è permesso, l'errore si ignora */
-  if(id===null&&screen.orientation&&screen.orientation.lock)screen.orientation.lock("landscape").catch(()=>{});
+  /* in partita si chiede l'orizzontale (nell'app del sito su Android il manifest blocca il verticale) */
+  if(id===null)toLandscape(false);
   document.body.classList.toggle("online",online());
 }
 function goMenu(){
@@ -953,6 +954,22 @@ $("pauseBtn").onclick=togglePause;
 $("mute").onclick=()=>{muted=!muted;$("mute").textContent=muted?"Audio no":"Audio sì"};
 /* schermo intero, dove il browser lo permette (su iPhone no) */
 const fsEl=document.documentElement;
+/* orizzontale: Android permette di bloccare la rotazione solo a schermo intero (e lo schermo intero
+   solo dopo un tocco). Su iPhone non si può: resta "Gira il telefono" con "Gira il gioco" */
+const canFull=!!(fsEl.requestFullscreen||fsEl.webkitRequestFullscreen),isFull=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+const portrait=()=>matchMedia("(orientation:portrait) and (pointer:coarse)").matches;
+function lockLandscape(){return screen.orientation&&screen.orientation.lock?screen.orientation.lock("landscape"):Promise.reject()}
+function toLandscape(fromTap){
+  if(!portrait())return;
+  lockLandscape().catch(()=>{
+    if(!canFull||isFull()||!(fromTap||(navigator.userActivation&&navigator.userActivation.isActive)))return;
+    const r=(fsEl.requestFullscreen||fsEl.webkitRequestFullscreen).call(fsEl);
+    if(r&&r.then)r.then(lockLandscape).catch(()=>{});
+  });
+}
+$("rotFull").hidden=!canFull;
+$("rotFull").onclick=()=>toLandscape(true);
+$("rotCss").onclick=()=>{document.documentElement.classList.add("ruota");screenVars();fit()};
 if(!(fsEl.requestFullscreen||fsEl.webkitRequestFullscreen))$("fullBtn").hidden=true;
 $("fullBtn").onclick=()=>{
   if(document.fullscreenElement||document.webkitFullscreenElement)(document.exitFullscreen||document.webkitExitFullscreen).call(document);
