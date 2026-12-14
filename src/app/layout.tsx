@@ -88,7 +88,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </p>
           </div>
         </div>
-        {/* telefono in orizzontale: il sito è fatto per il verticale, tranne la diretta (vedi RotateHint) */}
+        {/* telefono in orizzontale: il sito è fatto per il verticale, tranne la diretta (data-allow-landscape) */}
         <RotateHint />
         {children}
         {/* visite e velocità, senza cookie e senza riconoscere le persone: non serve il consenso */}

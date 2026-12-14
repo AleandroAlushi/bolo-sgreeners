@@ -608,7 +608,7 @@ html {
 
 /* Telefono in orizzontale: copre tutto e chiede di girarlo (Android installata: manifest "portrait";
    su iPhone la rotazione non si può bloccare). Solo schermi touch bassi, non tablet né computer.
-   Non nella diretta delle statistiche (RotateHint) né nel gioco Head Basket (pagina a sé). */
+   Non nella diretta delle statistiche (data-allow-landscape) né nel gioco Head Basket (pagina a sé). */
 .rotate-hint {
   display: none;
 }
@@ -629,8 +629,11 @@ html {
   .rotate-hint svg {
     color: var(--sg-primary);
   }
-  /* solo dove c'è il messaggio: nella diretta la pagina scorre anche in orizzontale */
-  body:has(.rotate-hint) {
+  /* la diretta delle statistiche si usa anche in orizzontale: niente messaggio, la pagina scorre */
+  body:has([data-allow-landscape]) .rotate-hint {
+    display: none;
+  }
+  body:not(:has([data-allow-landscape])) {
     overflow: hidden;
   }
 }

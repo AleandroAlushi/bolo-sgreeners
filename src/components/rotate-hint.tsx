@@ -1,15 +1,10 @@
-"use client";
-
-import { usePathname } from "next/navigation";
-
 /**
  * Telefono in orizzontale: il sito (e l'app installata) è fatto per il verticale, e su iPhone la
  * rotazione non si può bloccare. Copre tutto e chiede di girarlo (regole in .rotate-hint).
- * Eccezione: la schermata delle statistiche live, che si usa anche in orizzontale.
+ * Eccezione: le pagine con data-allow-landscape (la diretta delle statistiche, vedi il suo layout).
+ * Solo CSS, senza leggere l'indirizzo: nel layout principale non si può (blocca il prerender).
  */
 export function RotateHint() {
-  const pathname = usePathname();
-  if (pathname.startsWith("/area-squadra/live")) return null;
   return (
     <div className="rotate-hint" role="alert">
       <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
