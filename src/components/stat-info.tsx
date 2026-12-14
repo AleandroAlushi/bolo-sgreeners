@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { cx } from "./ui";
 
 /**
@@ -9,13 +9,19 @@ import { cx } from "./ui";
  */
 export function StatInfo({ info, label }: { info: { title: string; text: string }; label: string }) {
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
   return (
     <span className="relative inline-flex">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
         className={cx(
-          "inline-flex h-4 w-4 items-center justify-center rounded-full border text-[0.6rem] font-bold leading-none",
+          "relative inline-flex h-4 w-4 items-center justify-center rounded-full border text-[0.6rem] after:absolute after:-inset-1.5 after:content-[''] font-bold leading-none",
           open ? "border-primary bg-primary text-primary-ink" : "border-muted/60 text-muted hover:border-primary hover:text-primary",
         )}
         aria-label={`Cos'è ${label}?`}
@@ -33,7 +39,7 @@ export function StatInfo({ info, label }: { info: { title: string; text: string 
               <span className="block font-semibold text-primary">{info.title}</span>
               <span className="mt-0.5 block text-text/90">{info.text}</span>
             </span>
-            <button type="button" onClick={() => setOpen(false)} className="-mr-1 text-lg leading-none text-muted hover:text-text" aria-label="Chiudi">
+            <button type="button" onClick={() => setOpen(false)} className="-mr-2 -mt-1 flex h-7 w-7 shrink-0 items-center justify-center text-lg leading-none text-muted hover:text-text" aria-label="Chiudi">
               ×
             </button>
           </span>

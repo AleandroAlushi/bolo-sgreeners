@@ -12,7 +12,7 @@ const KINDS = [
 ] as const;
 
 const field =
-  "w-full rounded-xl border border-border bg-surface-2 px-3 py-2.5 text-base text-text placeholder:text-muted/60 focus:border-primary focus:outline-none";
+  "w-full rounded-xl border border-border bg-surface-2 px-3 py-2.5 text-base text-text placeholder:text-muted focus:border-primary focus:outline-none";
 
 /** Form dei feedback: il messaggio arriva solo agli admin. */
 export function FeedbackForm() {

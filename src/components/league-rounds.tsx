@@ -198,7 +198,7 @@ export function LeagueRounds({ results, competitions }: { results: LeagueResult[
                 title={r.label}
                 className={cx(
                   "rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums",
-                  i === index ? "bg-secondary text-black" : r.matches.every(played) ? "bg-surface-2 text-text/80" : "text-muted",
+                  i === index ? "bg-secondary text-on-accent" : r.matches.every(played) ? "bg-surface-2 text-text/80" : "text-muted",
                 )}
               >
                 {chipLabel(r.label)}

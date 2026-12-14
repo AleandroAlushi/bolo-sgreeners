@@ -106,29 +106,32 @@ export function TopNavLinksView({ seasonSlug, pathname: given }: { seasonSlug: s
     { href: "/stagioni", label: "Archivio", icon: <IconArchive size={16} /> },
   ];
   return (
-    <ul className="hidden items-center gap-1 md:flex">
-      {items.map((it) => {
-        const active =
-          pathname === it.href ||
-          (it.href.endsWith("/squadra") && (pathname.startsWith(it.href) || pathname.startsWith("/giocatori"))) ||
-          (it.href.endsWith("/statistiche") && pathname === "/statistiche") ||
-          (it.href.endsWith("/calendario") && pathname.startsWith("/partite"));
-        return (
-          <li key={it.href}>
-            <Link
-              href={it.href}
-              className={cx(
-                "inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-sm font-semibold transition-colors",
-                active ? "bg-primary text-primary-ink" : "text-muted hover:bg-surface-2 hover:text-text",
-              )}
-            >
-              {it.icon}
-              {it.label}
-            </Link>
-          </li>
-        );
-      })}
-    </ul>
+    <nav aria-label="Sezioni della stagione" className="hidden md:block">
+      <ul className="flex items-center gap-1">
+        {items.map((it) => {
+          const active =
+            pathname === it.href ||
+            (it.href.endsWith("/squadra") && (pathname.startsWith(it.href) || pathname.startsWith("/giocatori"))) ||
+            (it.href.endsWith("/statistiche") && pathname === "/statistiche") ||
+            (it.href.endsWith("/calendario") && pathname.startsWith("/partite"));
+          return (
+            <li key={it.href}>
+              <Link
+                href={it.href}
+                aria-current={active ? "page" : undefined}
+                className={cx(
+                  "inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-sm font-semibold transition-colors",
+                  active ? "bg-primary text-primary-ink" : "text-muted hover:bg-surface-2 hover:text-text",
+                )}
+              >
+                {it.icon}
+                {it.label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
   );
 }
 
@@ -143,6 +146,8 @@ export function FeedbackLinkView({ pathname }: { pathname: string }) {
     <Link
       href={`/feedback${from}`}
       title="Feedback: idee e segnalazioni"
+      aria-label="Feedback: idee e segnalazioni"
+      aria-current={pathname === "/feedback" ? "page" : undefined}
       className={cx(
         "inline-flex items-center gap-1 rounded-full px-2 py-1.5 text-sm sm:px-3 font-semibold transition-colors hover:bg-surface-2 hover:text-text",
         pathname === "/feedback" ? "text-primary" : "text-muted",

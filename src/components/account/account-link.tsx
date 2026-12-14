@@ -48,7 +48,7 @@ export function AccountLink() {
 export function TeamAreaLinkView({ pathname }: { pathname: string }) {
   const active = pathname.startsWith("/area-squadra");
   return (
-    <Link href="/area-squadra" title="Area squadra (riservata)" aria-current={active ? "page" : undefined} className={iconLink(active)}>
+    <Link href="/area-squadra" title="Area squadra (riservata)" aria-label="Area squadra (riservata)" aria-current={active ? "page" : undefined} className={iconLink(active)}>
       <IconLock size={16} />
       <span className="hidden xl:inline">Area squadra</span>
     </Link>

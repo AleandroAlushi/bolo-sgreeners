@@ -58,13 +58,12 @@ export function LoginPanel({ next, error }: { next: string; error?: string }) {
         <span className="h-px flex-1 bg-border" /> oppure con l&apos;email <span className="h-px flex-1 bg-border" />
       </div>
       {tab !== "password" && (
-        <div role="tablist" className="mb-4 grid grid-cols-2 gap-1 rounded-full bg-surface-2 p-1">
+        <div role="group" aria-label="Entra o registrati" className="mb-4 grid grid-cols-2 gap-1 rounded-full bg-surface-2 p-1">
           {tabs.map((t) => (
             <button
               key={t.id}
               type="button"
-              role="tab"
-              aria-selected={tab === t.id}
+              aria-pressed={tab === t.id}
               onClick={() => setTab(t.id)}
               className={cx("rounded-full py-1.5 text-sm font-semibold transition-colors", tab === t.id ? "bg-bg text-text shadow" : "text-muted hover:text-text")}
             >
