@@ -22,6 +22,7 @@
   --sg-muted: #8e998f;
   --sg-primary: #19d35e; /* verde neon delle grafiche */
   --sg-primary-ink: #03120a; /* testo sopra il primario */
+  --sg-on-accent: #000000; /* testo sopra secondario, oro e vittoria pieni */
   --sg-secondary: #d9d21c; /* giallo-lime ("Final Score") */
   --sg-accent: #f2a20c; /* ambra / arancio */
   --sg-gold: #d6a840; /* finali e premi */
@@ -49,22 +50,24 @@
   --sg-surface-3: #e0e7f0;
   --sg-border: #d2dbe6;
   --sg-text: #0c1a2b;
-  --sg-muted: #5b6b7d;
-  --sg-primary: #1f9bc0; /* celeste Sgreeners (#7ec8d9) appena più carico, per leggerlo sul bianco */
-  --sg-primary-ink: #062029; /* testo scuro sopra il celeste */
-  --sg-secondary: #e2690b; /* arancione */
-  --sg-accent: #f59a12;
-  --sg-gold: #a8771a;
-  --sg-sky: #1a86a8;
-  --sg-win: #13994a;
-  --sg-loss: #d12a2a;
-  --sg-warning: #b45309;
+  --sg-muted: #56677a;
+  /* colori scuriti il 14/12/2026 per l'accessibilità: come testo sul bianco arrivano almeno a 4,5:1 */
+  --sg-primary: #0a6c8a; /* celeste Sgreeners (#7ec8d9) scurito, per leggerlo sul bianco */
+  --sg-primary-ink: #ffffff; /* testo bianco sopra il celeste */
+  --sg-on-accent: #ffffff;
+  --sg-secondary: #a8490a; /* arancione */
+  --sg-accent: #b45309;
+  --sg-gold: #7a5810;
+  --sg-sky: #146e8a;
+  --sg-win: #0f7a3b;
+  --sg-loss: #b91c1c;
+  --sg-warning: #92400e;
   color-scheme: light;
   /* stessi colori della chat, più scuri per leggerli sul bianco */
   --chat-1: #13994a;
   --chat-2: #e2690b;
   --chat-3: #1a86a8;
-  --chat-4: #8a8400;
+  --chat-4: #6b6600;
 }
 :root[data-theme="light"] .glow-panel {
   --sg-bg: #0a1322;
@@ -76,6 +79,7 @@
   --sg-muted: #9eacbf;
   --sg-primary: #7ec8d9; /* celeste del logo */
   --sg-primary-ink: #062029;
+  --sg-on-accent: #000000;
   --sg-secondary: #ffa83d;
   --sg-accent: #ff8a1f;
   --sg-sky: #7ec8d9;
@@ -107,6 +111,7 @@
   --color-muted: var(--sg-muted);
   --color-primary: var(--sg-primary);
   --color-primary-ink: var(--sg-primary-ink);
+  --color-on-accent: var(--sg-on-accent);
   --color-secondary: var(--sg-secondary);
   --color-accent: var(--sg-accent);
   --color-win: var(--sg-win);

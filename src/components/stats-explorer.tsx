@@ -40,7 +40,7 @@ export function ModeToggle({ mode, onChange }: { mode: TotalsMode; onChange: (m:
           type="button"
           aria-pressed={mode === m.id}
           onClick={() => onChange(m.id)}
-          className={cx("rounded-full px-3 py-1 text-sm font-semibold", mode === m.id ? "bg-secondary text-black" : "text-muted")}
+          className={cx("rounded-full px-3 py-1 text-sm font-semibold", mode === m.id ? "bg-secondary text-on-accent" : "text-muted")}
         >
           {m.label}
         </button>
@@ -97,7 +97,7 @@ export function StatsExplorer({ defs, seasonRows, competitionRows, competitions,
                   key={c.id}
                   onClick={() => setPhase(c.id)}
                   aria-pressed={phase === c.id}
-                  className={cx("rounded-full px-3 py-1 text-sm font-semibold", phase === c.id ? "bg-secondary text-black" : "text-muted")}
+                  className={cx("rounded-full px-3 py-1 text-sm font-semibold", phase === c.id ? "bg-secondary text-on-accent" : "text-muted")}
                 >
                   {c.name}
                 </button>

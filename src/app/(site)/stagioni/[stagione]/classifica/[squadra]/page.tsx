@@ -187,7 +187,7 @@ async function Team({ params }: { params: Promise<{ stagione: string; squadra: s
                       <span className="text-sm font-semibold">
                         {g.scoreFor}-{g.scoreAgainst}
                       </span>
-                      <span className={cx("grid size-6 place-items-center rounded-full text-[0.65rem] font-bold", won(g) ? "bg-win text-black" : "bg-loss text-white")}>
+                      <span className={cx("grid size-6 place-items-center rounded-full text-[0.65rem] font-bold", won(g) ? "bg-win text-on-accent" : "bg-loss text-white")}>
                         {won(g) ? "V" : "S"}
                       </span>
                     </>

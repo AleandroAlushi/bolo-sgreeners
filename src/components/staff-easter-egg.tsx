@@ -243,7 +243,7 @@ function FreeThrows({
               <span
                 key={i}
                 className={`grid size-7 place-items-center rounded-full text-xs font-bold ${
-                  shots[i] === undefined ? "border border-border text-muted" : shots[i] ? "bg-win text-black" : "bg-loss text-white"
+                  shots[i] === undefined ? "border border-border text-muted" : shots[i] ? "bg-win text-on-accent" : "bg-loss text-white"
                 }`}
               >
                 {shots[i] === undefined ? i + 1 : shots[i] ? "✓" : "✗"}

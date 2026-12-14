@@ -237,11 +237,11 @@ export function RosterCard({
                   className={cx(
                     "rounded-full px-2 py-0.5 text-[0.7rem] font-bold uppercase tracking-wider shadow",
                     b === "captain" || b === "vice"
-                      ? "bg-gold text-black"
+                      ? "bg-gold text-on-accent"
                       : b === "new"
                         ? "bg-primary text-primary-ink"
                         : b === "unlocked"
-                          ? "bg-gradient-to-r from-primary to-secondary text-black"
+                          ? "bg-gradient-to-r from-primary to-secondary text-on-accent"
                           : "bg-black/60 text-sky ring-1 ring-sky/40",
                   )}
                 >
