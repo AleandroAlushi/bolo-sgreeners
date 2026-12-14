@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { WHATS_NEW } from "@/lib/whats-new";
+import { useDialogFocus } from "./use-dialog-focus";
 
 const KEY = "sg-novita-vista";
 
@@ -15,6 +16,7 @@ const KEY = "sg-novita-vista";
 export function WhatsNew({ seasonSlug }: { seasonSlug: string | null }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const dialog = useDialogFocus<HTMLDivElement>(open);
 
   useEffect(() => {
     if (pathname.startsWith("/area-squadra/live")) return;
@@ -47,6 +49,7 @@ export function WhatsNew({ seasonSlug }: { seasonSlug: string | null }) {
   return createPortal(
     <div className="fixed inset-0 z-[300] flex items-end justify-center bg-black/70 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur-sm sm:items-center" onClick={close}>
       <div
+        ref={dialog}
         role="dialog"
         aria-modal="true"
         aria-labelledby="novita-titolo"

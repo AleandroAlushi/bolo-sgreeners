@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { StaffCard } from "./player";
+import { useDialogFocus } from "./use-dialog-focus";
 import { PhotoViewer } from "./photo-viewer";
 
 /**
@@ -136,6 +137,7 @@ function FreeThrows({
   onShowEvil: () => void;
 }) {
   const [phase, setPhase] = useState<Phase>("aim");
+  const dialog = useDialogFocus<HTMLDivElement>();
   const [shots, setShots] = useState<boolean[]>([]);
   const [zone, setZone] = useState(() => 0.3 + Math.random() * 0.4);
   const [cursor, setCursor] = useState(0);
@@ -229,7 +231,7 @@ function FreeThrows({
   const scoring = phase === "aim" || phase === "flight";
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Tiri liberi" className="fixed inset-0 z-[300] flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm" onClick={onClose}>
+    <div ref={dialog} role="dialog" aria-modal="true" aria-label="Tiri liberi" className="fixed inset-0 z-[300] flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm" onClick={onClose}>
       <div className="w-full max-w-sm rounded-3xl border border-border bg-surface p-5 shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -241,7 +243,7 @@ function FreeThrows({
               <span
                 key={i}
                 className={`grid size-7 place-items-center rounded-full text-xs font-bold ${
-                  shots[i] === undefined ? "border border-border text-muted" : shots[i] ? "bg-win text-black" : "bg-loss text-white"
+                  shots[i] === undefined ? "border border-border text-muted" : shots[i] ? "bg-win text-on-accent" : "bg-loss text-white"
                 }`}
               >
                 {shots[i] === undefined ? i + 1 : shots[i] ? "✓" : "✗"}

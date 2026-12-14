@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
+import { useDialogFocus } from "./use-dialog-focus";
 
 /**
  * Giocatore lontano per un po' (J, a Itaca a studiare): nella pagina Squadra è un "personaggio da
@@ -161,6 +162,7 @@ function Odyssey({
   onClose: () => void;
 }) {
   const [stage, setStage] = useState<Stage>("map");
+  const dialog = useDialogFocus<HTMLDivElement>();
   const [reached, setReached] = useState(0); // tappe superate
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -187,6 +189,7 @@ function Odyssey({
 
   return (
     <div
+      ref={dialog}
       role="dialog"
       aria-modal="true"
       aria-label="L'Odissea"

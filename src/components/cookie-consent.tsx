@@ -75,7 +75,18 @@ export function CookieConsent() {
     }
   };
 
-  if (!open || !CLARITY_ID || isPrivatePath(pathname)) return null;
+  // Esc chiude il banner come la X, cioè senza consenso
+  const visible = open && !!CLARITY_ID && !isPrivatePath(pathname);
+  useEffect(() => {
+    if (!visible) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") choose(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [visible]);
+
+  if (!visible) return null;
   return (
     <div
       role="dialog"
@@ -83,12 +94,12 @@ export function CookieConsent() {
       aria-describedby="cookie-testo"
       className="fixed inset-x-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-[250] mx-auto max-w-lg md:bottom-4"
     >
-      <div className="card relative p-4 pr-10 shadow-2xl shadow-black/50">
+      <div className="card relative p-4 pr-12 shadow-2xl shadow-black/50">
         <button
           type="button"
           onClick={() => choose(false)}
           aria-label="Chiudi e rifiuta"
-          className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full text-lg text-muted hover:bg-surface-2 hover:text-text"
+          className="absolute right-1.5 top-1.5 flex h-10 w-10 items-center justify-center rounded-full text-lg text-muted hover:bg-surface-2 hover:text-text"
         >
           ×
         </button>

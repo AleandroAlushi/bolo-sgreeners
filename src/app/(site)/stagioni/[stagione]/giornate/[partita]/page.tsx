@@ -77,6 +77,9 @@ async function LeagueMatch({ params }: { params: Promise<{ stagione: string; par
           ← {label}
         </Link>
         <header className="glow-panel mt-3 rounded-3xl border border-border p-5 sm:p-7">
+          <h1 className="sr-only">
+            {sides[0].name} – {sides[1].name}
+          </h1>
           <p className="eyebrow text-text/80">
             {m.competition_name} · {label}
           </p>

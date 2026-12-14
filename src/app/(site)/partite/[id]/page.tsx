@@ -96,6 +96,10 @@ async function MatchContent({ params }: { params: Promise<{ id: string }> }) {
 
       <section className="glow-panel rounded-2xl border border-border">
         <div className="p-5 sm:p-8">
+          <h1 className="sr-only">
+            {sides[0].name} – {sides[1].name}
+            {played ? `, ${m.home_score}-${m.away_score}` : ""}
+          </h1>
           <div className="mb-5 flex flex-wrap items-center justify-center gap-2 text-center">
             <Badge tone="secondary">{matchSubtitle(m)}</Badge>
             <Badge tone={played ? "neutral" : "primary"}>{statusLabel(m.status)}</Badge>

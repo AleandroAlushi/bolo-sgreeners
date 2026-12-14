@@ -17,6 +17,7 @@ import { getFeaturedSeason, getSeasons } from "@/lib/data/seasons";
 import { formatNumber } from "@/lib/domain/format";
 import { recordScopes, type RecordLine } from "@/lib/domain/records";
 import type { TotalsRow } from "@/lib/domain/stats";
+import { LoopVideo } from "@/components/loop-video";
 import { publicMediaUrl, videoPosterUrl } from "@/lib/media";
 
 // in build solo i giocatori della stagione in evidenza: gli altri si generano alla prima visita
@@ -126,8 +127,8 @@ async function Profile({ params }: { params: Promise<{ slug: string }> }) {
               {(player.height_cm || player.hand) && (
                 <span className="eyebrow mr-1 text-text/80">{[player.height_cm && `${player.height_cm} cm`, player.hand].filter(Boolean).join(" · ")}</span>
               )}
-              {latestRoster?.is_captain && <span className="rounded-full bg-gold px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-wider text-black">Capitano</span>}
-              {latestRoster?.is_vice_captain && <span className="rounded-full bg-gold px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-wider text-black">Vice capitano</span>}
+              {latestRoster?.is_captain && <span className="rounded-full bg-gold px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-wider text-on-accent">Capitano</span>}
+              {latestRoster?.is_vice_captain && <span className="rounded-full bg-gold px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-wider text-on-accent">Vice capitano</span>}
               {mvps.length > 0 && (
                 <span className="rounded-full bg-black/50 px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-wider text-gold ring-1 ring-gold/50">
                   {mvps.length}× MVP
@@ -185,14 +186,9 @@ async function Profile({ params }: { params: Promise<{ slug: string }> }) {
                         )}
                       >
                         {media.video ? (
-                          <video
+                          <LoopVideo
                             src={media.url}
                             poster={videoPosterUrl(r.season_video_path) ?? undefined}
-                            autoPlay
-                            muted
-                            loop
-                            playsInline
-                            aria-hidden
                             className="absolute inset-0 h-full w-full object-cover object-[50%_30%]"
                           />
                         ) : (

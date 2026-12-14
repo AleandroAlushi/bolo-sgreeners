@@ -3,6 +3,7 @@
 import { useRef, useState, useSyncExternalStore } from "react";
 import { jerseyRank, roleRank } from "@/lib/domain/roster";
 import { publicMediaUrl } from "@/lib/media";
+import { setVideosStopped, useVideosStopped } from "./loop-video";
 import { LockedPlayer } from "./odyssey";
 import { RosterCard, type RosterBadge } from "./player";
 import { cx } from "./ui";
@@ -42,11 +43,14 @@ export function RosterGrid({ items }: { items: RosterGridItem[] }) {
     () => null,
   );
   // fa ripartire tutti i video insieme (e li avvia se il telefono, per esempio in risparmio energetico, non l'ha fatto)
-  const replay = () =>
+  const stopped = useVideosStopped();
+  const replay = () => {
+    setVideosStopped(false);
     grid.current?.querySelectorAll("video").forEach((v) => {
       v.currentTime = 0;
       void v.play().catch(() => {});
     });
+  };
   const sorted = [...items].sort((a, b) =>
     sort === "ruolo"
       ? roleRank(a.role) - roleRank(b.role) || jerseyRank(a.jersey) - jerseyRank(b.jersey)
@@ -68,13 +72,25 @@ export function RosterGrid({ items }: { items: RosterGridItem[] }) {
               ↻
             </button>
           )}
+          {hasVideos && (
+            <button
+              type="button"
+              onClick={() => setVideosStopped(!stopped)}
+              aria-pressed={stopped}
+              aria-label={stopped ? "Fai muovere i video" : "Ferma i video"}
+              title={stopped ? "Fai muovere i video" : "Ferma i video"}
+              className="grid size-8 place-items-center rounded-full border border-border bg-surface text-xs text-muted hover:border-primary/60 hover:text-text"
+            >
+              <span aria-hidden>{stopped ? "▶" : "❚❚"}</span>
+            </button>
+          )}
         </div>
-        <div role="tablist" aria-label="Ordina per" className="inline-flex rounded-full border border-border bg-surface p-1">
+        <div role="group" aria-label="Ordina per" className="inline-flex rounded-full border border-border bg-surface p-1">
           {(["numero", "ruolo"] as const).map((s) => (
             <button
               key={s}
-              role="tab"
-              aria-selected={sort === s}
+              type="button"
+              aria-pressed={sort === s}
               disabled={s === "ruolo" && !hasRoles}
               title={s === "ruolo" && !hasRoles ? "I ruoli non sono ancora stati inseriti" : undefined}
               onClick={() => setSort(s)}
