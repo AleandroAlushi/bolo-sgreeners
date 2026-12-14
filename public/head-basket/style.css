@@ -16,6 +16,7 @@ h2{font-size:clamp(26px,4vw,38px);text-align:center}
 button{cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:10px 22px;font-size:20px}
 button:hover,button:focus-visible{border-color:var(--green);outline:none}
 button.primary,button.sel{background:var(--green);color:#06210a;border-color:var(--green)}
+.back{color:var(--mute);font-size:15px;text-decoration:none;padding:8px 12px}.back:hover{color:var(--ink)}
 .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 #heads{display:flex;justify-content:center;margin-bottom:-8px}
 #heads img{width:clamp(52px,9vw,92px);height:clamp(52px,9vw,92px);object-fit:contain;margin:0 -7px}

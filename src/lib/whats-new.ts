@@ -9,27 +9,30 @@ export interface WhatsNewItem {
   text: string;
   /** pagina della stagione in corso da aprire ("classifica" → /stagioni/<stagione>/classifica) */
   section?: "classifica" | "statistiche" | "calendario" | "squadra" | "giornate";
+  /** in alternativa, un indirizzo fisso (es. il gioco) */
+  href?: string;
 }
 
 export const WHATS_NEW: { id: string; date: string; items: WhatsNewItem[] } = {
-  id: "2026-12-12",
-  date: "12 dicembre 2026",
+  id: "2026-12-14",
+  date: "14 dicembre 2026",
   items: [
     {
-      emoji: "📅",
-      title: "Giornate del girone",
-      text: "Nel calendario c'è \"Giornate del girone\": tutti i risultati del nostro girone, giornata per giornata.",
-      section: "giornate",
-    },
-    {
       emoji: "🏀",
-      title: "Le partite delle altre squadre",
-      text: "Tocca una partita per vedere parziali, classifica delle due squadre e scontri diretti.",
+      title: "Sgreeners Head Basket",
+      text: "Il gioco di Bertuz: uno contro uno con le teste degli Sgreeners. Lo trovi in fondo alla home, si gioca col telefono in orizzontale.",
+      href: "/head-basket/index.html",
     },
     {
-      emoji: "👆",
-      title: "Squadre e risultati da toccare",
-      text: "Dalla partita tocchi una squadra e apri la sua scheda; dalla scheda tocchi un risultato e apri la partita.",
+      emoji: "⏸️",
+      title: "Video della squadra in pausa",
+      text: "Nella pagina Squadra puoi fermare i video delle figurine; il telefono si ricorda la scelta.",
+      section: "squadra",
+    },
+    {
+      emoji: "👓",
+      title: "Più facile da leggere",
+      text: "Nel tema chiaro i colori sono più scuri e il sito si usa meglio anche con la tastiera e con il lettore dello schermo.",
     },
   ],
 };
