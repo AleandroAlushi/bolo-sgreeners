@@ -74,7 +74,11 @@ const whistle=()=>{tone(2100,.18,"square",.03);setTimeout(()=>tone(2100,.35,"squ
 const W=1280,H=640,FLOOR=568,BR=23,STEP=1/120,G=1350,RIM_Y=FLOOR-262,BOARD=34,ARC=430;
 const DUNK=130,DUNK_T=.42,BODY=50,SHOT_WIN=.6;
 const cv=document.getElementById("c"),g=cv.getContext("2d");
-function fit(){const s=Math.min(innerWidth/W,innerHeight/H);cv.style.width=W*s+"px";cv.style.height=H*s+"px"}
+/* la tela si disegna alla risoluzione vera dello schermo (Retina, monitor grandi): K = pixel per unità di gioco */
+let K=1,bg=null;
+function fit(){const s=Math.min(innerWidth/W,innerHeight/H);cv.style.width=W*s+"px";cv.style.height=H*s+"px";
+  const k=Math.min(2.5,Math.max(1,s*(window.devicePixelRatio||1)));
+  if(Math.abs(k-K)>.01||cv.width!==Math.round(W*k)){K=k;cv.width=Math.round(W*K);cv.height=Math.round(H*K);bg=null}}
 addEventListener("resize",fit);fit();
 
 let state="menu",mode="cpu",diff=+store.get("diff","1"),P=[],ball,extras=[],parts=[],time=60,golden=false,freeze=0,banner="",bannerT=0,shake=0,cup=null,picks=[],picking=0,cursor=0,lastPair=null,toward=0;
@@ -458,10 +462,10 @@ function score(who,pts,label){
 }
 
 /* ---------- disegno ---------- */
-let bg=null;
+
 /* il campo visto di lato, con il parquet in prospettiva: area, linea da 3, centrocampo */
 function makeBg(){
-  bg=document.createElement("canvas");bg.width=W;bg.height=H;const c=bg.getContext("2d");
+  bg=document.createElement("canvas");bg.width=Math.round(W*K);bg.height=Math.round(H*K);const c=bg.getContext("2d");c.scale(K,K);
   const TOP=FLOOR-48; /* fondo del parquet, dietro ai giocatori */
   /* palazzetto */
   const wall=c.createLinearGradient(0,0,0,TOP);wall.addColorStop(0,"#060906");wall.addColorStop(.55,"#0d1a10");wall.addColorStop(1,"#173020");
@@ -633,9 +637,10 @@ function hud(){
 }
 function draw(){
   if(!bg)makeBg();
+  g.setTransform(K,0,0,K,0,0);g.imageSmoothingQuality="high";
   g.save();
   if(shake>0)g.translate((Math.random()-.5)*shake*26,(Math.random()-.5)*shake*26);
-  g.drawImage(bg,0,0);
+  g.drawImage(bg,0,0,W,H);
   if(P.length&&ball){
     hud();drawGoal(0);drawGoal(1);
     P.forEach(drawPlayer);
