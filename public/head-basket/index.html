@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Sgreeners Head Basket</title>
+<meta name="claude:search" content="Sgreeners Head Basket, a two-player or versus-CPU basketball arcade game in the style of head soccer. Big caricature heads, special moves, a tournament and a secret character, played with the keyboard or touch buttons on a dark court.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage"><canvas id="c" width="1280" height="640"></canvas></div>
+<div id="hudbtn"><button id="mute">Audio sì</button><button id="pauseBtn">Pausa</button></div>
+
+<section class="screen on" id="menu">
+  <div id="heads"></div>
+  <h1>Sgreeners<br><span>Head Basket</span></h1>
+  <p class="sub">Uno contro uno, teste enormi e due canestri. Scegli il tuo Sgreener e usa la sua mossa speciale.</p>
+  <div class="row">
+    <button class="primary" data-mode="cpu">1 giocatore</button>
+    <button data-mode="duo">2 giocatori</button>
+    <button data-mode="cup">Torneo</button>
+    <button data-go="help">Comandi</button>
+  </div>
+  <div class="row" id="diff"></div>
+</section>
+
+<section class="screen" id="help">
+  <h2>Comandi</h2>
+  <table>
+    <tr><td></td><td class="disp">Giocatore 1</td><td class="disp">Giocatore 2</td></tr>
+    <tr><td>Muovi</td><td><kbd>A</kbd> <kbd>D</kbd></td><td><kbd>←</kbd> <kbd>→</kbd></td></tr>
+    <tr><td>Salta</td><td><kbd>W</kbd></td><td><kbd>↑</kbd></td></tr>
+    <tr><td>Tira / ruba</td><td><kbd>Spazio</kbd></td><td><kbd>Invio</kbd> o <kbd>M</kbd></td></tr>
+    <tr><td>Mossa speciale</td><td><kbd>S</kbd></td><td><kbd>↓</kbd></td></tr>
+  </table>
+  <p class="sub">Tocca il pallone per prenderlo. Con la palla, <b>tira</b>: se lo fai in cima al salto sei molto più preciso. Saltando vicino al canestro schiacci. Da dietro la linea vale 3. Senza palla lo stesso tasto prova a rubarla, e saltando davanti a un tiro lo stoppi. Hai 8 secondi per tirare. La barra piena attiva la mossa speciale; <kbd>Esc</kbd> mette in pausa.</p>
+  <button class="primary" data-go="menu">Indietro</button>
+</section>
+
+<section class="screen" id="select">
+  <h2 id="selTitle">Scegli il giocatore</h2>
+  <div id="grid"></div>
+  <div id="info"></div>
+  <div class="row"><button data-go="menu">Menu</button><button id="rnd">A caso</button><button class="primary" id="ok">Conferma</button></div>
+</section>
+
+<section class="screen" id="pause">
+  <h2>Pausa</h2>
+  <div class="row"><button class="primary" id="resume">Riprendi</button><button data-go="menu">Esci</button></div>
+</section>
+
+<section class="screen" id="end">
+  <h1 id="endTitle"></h1>
+  <p class="sub" id="endText"></p>
+  <div class="row"><button class="primary" id="again">Rivincita</button><button data-go="menu">Menu</button></div>
+</section>
+
+<div id="touch">
+  <div><button data-k="l">◀</button><button data-k="r">▶</button></div>
+  <div><button data-k="s">★</button><button data-k="k">Tiro</button><button data-k="j">▲</button></div>
+</div>
+
+<script src="game.js"></script>
+</body>
+</html>
