@@ -786,6 +786,9 @@ const $=id=>document.getElementById(id);
 function show(id){
   document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id));
   document.body.classList.toggle("playing",id===null);
+  /* nell'app del sito installata su Android la rotazione è bloccata in verticale (manifest): in partita si chiede l'orizzontale.
+     Su iPhone non si può, resta il messaggio "Gira il telefono"; dove non è permesso, l'errore si ignora */
+  if(id===null&&screen.orientation&&screen.orientation.lock)screen.orientation.lock("landscape").catch(()=>{});
   document.body.classList.toggle("online",online());
 }
 function goMenu(){
