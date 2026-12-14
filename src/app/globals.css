@@ -602,7 +602,8 @@ html {
 }
 
 /* Telefono in orizzontale: copre tutto e chiede di girarlo (Android installata: manifest "portrait";
-   su iPhone la rotazione non si può bloccare). Solo schermi touch bassi, non tablet né computer. */
+   su iPhone la rotazione non si può bloccare). Solo schermi touch bassi, non tablet né computer.
+   Non nella diretta delle statistiche (RotateHint) né nel gioco Head Basket (pagina a sé). */
 .rotate-hint {
   display: none;
 }
@@ -623,7 +624,8 @@ html {
   .rotate-hint svg {
     color: var(--sg-primary);
   }
-  body {
+  /* solo dove c'è il messaggio: nella diretta la pagina scorre anche in orizzontale */
+  body:has(.rotate-hint) {
     overflow: hidden;
   }
 }
