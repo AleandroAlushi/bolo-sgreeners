@@ -80,7 +80,9 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
       <Suspense fallback={null}>
         <WhatsNew seasonSlug={seasonSlug} />
       </Suspense>
-      <CookieConsent />
+      <Suspense fallback={null}>
+        <CookieConsent />
+      </Suspense>
     </>
   );
 }
