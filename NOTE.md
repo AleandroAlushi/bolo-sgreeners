@@ -131,6 +131,14 @@ npx tsx --env-file-if-exists=.env.local scripts/caricature/carica.ts <slug> data
 - Le immagini stanno nello storage, in `staff/easter-egg/<slug>-evil.jpg`; gli originali e le figurine in `data/private/caricature/evil/`. Quella del coach era uno screenshot del sito con le frecce del visualizzatore: `pulisci-coach.cjs` le toglie.
 - Codice: `src/components/staff-easter-egg.tsx`; le foto e la stagione sono in cima alla pagina Staff.
 
+## Gioco: Sgreeners Head Basket (dal 14/12/2026)
+
+- Gioco di Filippo Bertuzzi "Bertuz": uno contro uno con le teste delle caricature, mosse speciali (battute della squadra), torneo e personaggio segreto (J, si sblocca vincendo il torneo).
+- È una pagina statica in `public/head-basket/` (HTML, CSS e un solo `game.js`, senza build): si apre su `/head-basket/index.html`. Ancora nessun link dal sito.
+- **Sfida un amico:** chi crea la sfida manda un link (`…#sfida=<codice>`). Le due finestre si parlano con Supabase Realtime (canale `hb-<codice>`, solo broadcast, niente database). La partita gira sul dispositivo di chi ha creato la sfida, che manda lo stato 20 volte al secondo; l'altro manda solo i tasti. URL e chiave anon li dà `src/app/head-basket/config.json/route.ts`, perché il repo è pubblico e le chiavi non vanno nei file. Fuori dal sito (file aperto da disco) l'online non funziona.
+- **Teste:** rifatte dai disegni originali di Gemini con `data/private/caricature/teste-gioco/teste.py` (trova la testa ritagliata da Bertuz dentro il disegno, scontorna con la chiave di colore, taglia il collo e aggiunge il contorno). Biolco v2 ha il bagliore della stella: per lui tiene solo l'interno del contorno nero.
+- **Equilibrio** (rifatto perché difendere era troppo difficile): i corpi non si attraversano, il furto riesce più spesso mentre l'altro palleggia, schiacciata solo da vicino e stoppabile, tiro contestato molto meno preciso. Prova veloce: 10 partite computer contro computer al livello difficile danno circa 10 punti a testa.
+
 ## Area squadra: calendario e paste (dal 25/11/2026)
 
 - **Calendario mensile** (frecce per cambiare mese): allenamenti con orario (lunedì 22:00–23:30, giovedì 21:30–23:00, colonna `training_schedule.times`), partite con orario e durata ipotizzata di 1h30, "Auguri <soprannome>!", paste e pause. Codice: `src/components/team-calendar.tsx`, `src/lib/domain/team-calendar.ts`.
