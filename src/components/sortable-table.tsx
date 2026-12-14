@@ -158,7 +158,7 @@ export function SortableTable({
                           setInfoKey(infoKey === c.key ? null : c.key)
                         }
                         className={cx(
-                          "ml-1 inline-flex h-4 w-4 items-center justify-center rounded-full border align-middle text-[0.6rem] font-bold normal-case leading-none",
+                          "relative ml-1 inline-flex h-4 w-4 items-center justify-center rounded-full border align-middle after:absolute after:-inset-1.5 after:content-[''] text-[0.6rem] font-bold normal-case leading-none",
                           infoKey === c.key
                             ? "border-primary bg-primary text-primary-ink"
                             : "border-muted/60 text-muted hover:border-primary hover:text-primary",

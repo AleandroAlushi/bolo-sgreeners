@@ -2,6 +2,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { publicMediaUrl, videoPosterUrl } from "@/lib/media";
+import { LoopVideo } from "./loop-video";
 import { PhotoButton } from "./photo-viewer";
 import { cx } from "./ui";
 
@@ -20,6 +21,7 @@ export function PlayerAvatar({
   jersey,
   size = 56,
   crop,
+  decorative = false,
 }: {
   name: string;
   photoPath?: string | null;
@@ -27,6 +29,8 @@ export function PlayerAvatar({
   size?: number;
   /** ritaglio del viso (season_rosters.avatar_crop); senza, si mostra la parte alta della foto */
   crop?: unknown;
+  /** il nome è già scritto accanto: il lettore di schermo non lo ripete */
+  decorative?: boolean;
 }) {
   const url = publicMediaUrl(photoPath);
   const c = parseAvatarCrop(crop);
@@ -43,7 +47,7 @@ export function PlayerAvatar({
           {/* eslint-disable-next-line @next/next/no-img-element -- immagini su Supabase Storage, dimensioni ridotte */}
           <img
             src={url}
-            alt={name}
+            alt={decorative ? "" : name}
             className={c ? "absolute max-w-none" : "h-full w-full object-cover object-[50%_18%]"}
             // il quadrato del viso riempie il tondino: la foto si ingrandisce di 1/s e si sposta
             style={c ? { width: `${100 / c.s}%`, left: `${(-c.x / c.s) * 100}%`, top: `${(-c.y / c.s) * 100}%` } : undefined}
@@ -51,6 +55,7 @@ export function PlayerAvatar({
         </span>
       ) : (
         <span
+          aria-hidden={decorative || undefined}
           className="display flex h-full w-full items-center justify-center rounded-full bg-surface-3 text-muted"
           style={{ fontSize: size * 0.36 }}
         >
@@ -102,7 +107,7 @@ export function PlayerCard({
           {jersey}
         </span>
       )}
-      <PlayerAvatar name={`${firstName} ${lastName}`} photoPath={photoPath} crop={avatarCrop} jersey={jersey} />
+      <PlayerAvatar name={`${firstName} ${lastName}`} photoPath={photoPath} crop={avatarCrop} jersey={jersey} decorative />
       <div className="min-w-0">
         <p className="truncate text-sm text-muted">{firstName}</p>
         <p className="display truncate text-xl leading-tight group-hover:text-primary">{lastName}</p>
@@ -142,15 +147,10 @@ function Figurina({
     <>
       {videoPath ? (
         // senza audio, in loop e dentro la pagina: su iPhone parte da solo come una GIF
-        <video
+        <LoopVideo
           src={publicMediaUrl(videoPath)!}
           poster={videoPosterUrl(videoPath) ?? undefined}
-          autoPlay
-          muted
-          loop
-          playsInline
           preload="auto"
-          aria-hidden
           className="absolute inset-0 h-full w-full object-cover object-[50%_30%] transition-transform duration-500 group-hover:scale-[1.03]"
         />
       ) : photoUrl ? (
@@ -235,7 +235,7 @@ export function RosterCard({
                   key={b}
                   title={BADGE_LABEL[b]}
                   className={cx(
-                    "rounded-full px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-wider shadow",
+                    "rounded-full px-2 py-0.5 text-[0.7rem] font-bold uppercase tracking-wider shadow",
                     b === "captain" || b === "vice"
                       ? "bg-gold text-black"
                       : b === "new"
@@ -245,7 +245,8 @@ export function RosterCard({
                           : "bg-black/60 text-sky ring-1 ring-sky/40",
                   )}
                 >
-                  {BADGE_SHORT[b]}
+                  <span aria-hidden>{BADGE_SHORT[b]}</span>
+                  <span className="sr-only">{BADGE_LABEL[b]}</span>
                 </span>
               ))
             : undefined
@@ -255,7 +256,7 @@ export function RosterCard({
         <span className="display block truncate text-3xl leading-[0.9] group-hover:text-primary">{lastName}</span>
         <span className="mt-1 flex items-baseline justify-between gap-2">
           {nickname ? <span className="accent-serif truncate text-sm text-text/85">{nickname}</span> : <span />}
-          {role && <span className="eyebrow shrink-0 text-[0.58rem] text-secondary">{role}</span>}
+          {role && <span className="eyebrow shrink-0 text-[0.62rem] text-secondary">{role}</span>}
         </span>
       </Figurina>
     </Link>

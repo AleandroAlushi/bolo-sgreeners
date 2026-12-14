@@ -300,6 +300,10 @@ html {
   outline-offset: 2px;
   border-radius: 6px;
 }
+/* la finestra stessa riceve il focus all'apertura (useDialogFocus): niente contorno attorno a tutta la finestra */
+[data-dialog-focus]:focus-visible {
+  outline: none;
+}
 
 @keyframes sg-page-in {
   from {

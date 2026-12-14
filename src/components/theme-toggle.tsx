@@ -9,7 +9,6 @@ export function ThemeToggle() {
     <button
       type="button"
       title="Tema chiaro / scuro"
-      aria-label="Cambia tema chiaro o scuro"
       onClick={() => {
         const light = document.documentElement.dataset.theme !== "light";
         if (light) document.documentElement.dataset.theme = "light";
@@ -25,6 +24,9 @@ export function ThemeToggle() {
     >
       <IconMoon size={16} className="theme-when-dark" />
       <IconSun size={16} className="theme-when-light" />
+      {/* il nome del pulsante dice cosa succede toccandolo, secondo il tema di adesso */}
+      <span className="theme-when-dark sr-only">Passa al tema chiaro</span>
+      <span className="theme-when-light sr-only">Passa al tema scuro</span>
     </button>
   );
 }

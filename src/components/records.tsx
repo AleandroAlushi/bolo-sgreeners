@@ -10,13 +10,12 @@ import { cx } from "./ui";
 function ScopePills({ scopes, current, onPick }: { scopes: RecordScope[]; current: string; onPick: (id: string) => void }) {
   if (scopes.length < 2) return null;
   return (
-    <div className="-mx-4 mb-3 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0" role="tablist">
+    <div className="-mx-4 mb-3 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0" role="group" aria-label="Periodo">
       {scopes.map((s) => (
         <button
           key={s.id}
           type="button"
-          role="tab"
-          aria-selected={s.id === current}
+          aria-pressed={s.id === current}
           onClick={() => onPick(s.id)}
           className={cx(
             "shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition",

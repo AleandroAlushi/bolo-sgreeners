@@ -17,6 +17,7 @@ import { getFeaturedSeason, getSeasons } from "@/lib/data/seasons";
 import { formatNumber } from "@/lib/domain/format";
 import { recordScopes, type RecordLine } from "@/lib/domain/records";
 import type { TotalsRow } from "@/lib/domain/stats";
+import { LoopVideo } from "@/components/loop-video";
 import { publicMediaUrl, videoPosterUrl } from "@/lib/media";
 
 // in build solo i giocatori della stagione in evidenza: gli altri si generano alla prima visita
@@ -185,14 +186,9 @@ async function Profile({ params }: { params: Promise<{ slug: string }> }) {
                         )}
                       >
                         {media.video ? (
-                          <video
+                          <LoopVideo
                             src={media.url}
                             poster={videoPosterUrl(r.season_video_path) ?? undefined}
-                            autoPlay
-                            muted
-                            loop
-                            playsInline
-                            aria-hidden
                             className="absolute inset-0 h-full w-full object-cover object-[50%_30%]"
                           />
                         ) : (

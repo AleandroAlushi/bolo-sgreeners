@@ -33,12 +33,12 @@ const MODES: { id: TotalsMode; label: string }[] = [
 /** Scelta tra totali/medie a partita e valori per 30 minuti. */
 export function ModeToggle({ mode, onChange }: { mode: TotalsMode; onChange: (m: TotalsMode) => void }) {
   return (
-    <div role="tablist" aria-label="Tipo di statistiche" className="inline-flex rounded-full border border-border bg-surface p-1">
+    <div role="group" aria-label="Tipo di statistiche" className="inline-flex rounded-full border border-border bg-surface p-1">
       {MODES.map((m) => (
         <button
           key={m.id}
-          role="tab"
-          aria-selected={mode === m.id}
+          type="button"
+          aria-pressed={mode === m.id}
           onClick={() => onChange(m.id)}
           className={cx("rounded-full px-3 py-1 text-sm font-semibold", mode === m.id ? "bg-secondary text-black" : "text-muted")}
         >
@@ -76,13 +76,12 @@ export function StatsExplorer({ defs, seasonRows, competitionRows, competitions,
   return (
     <div className="space-y-6">
       <div className="space-y-3">
-        <div role="tablist" aria-label="Sezioni delle statistiche" className="grid grid-flow-col auto-cols-fr rounded-2xl border border-border bg-surface p-1">
+        <div role="group" aria-label="Sezioni delle statistiche" className="grid grid-flow-col auto-cols-fr rounded-2xl border border-border bg-surface p-1">
           {views.map((v) => (
             <button
               key={v.id}
               type="button"
-              role="tab"
-              aria-selected={view === v.id}
+              aria-pressed={view === v.id}
               onClick={() => setView(v.id)}
               className={cx("rounded-xl px-2 py-2.5 text-sm font-bold transition", view === v.id ? "bg-primary text-primary-ink shadow" : "text-muted hover:text-text")}
             >

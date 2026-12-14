@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
+import { useDialogFocus } from "./use-dialog-focus";
 
 export interface ViewerPhoto {
   url: string;
@@ -33,6 +34,7 @@ export function PhotoViewer({
 }) {
   const [open, setOpen] = useState<number | null>(null);
   const close = useCallback(() => setOpen(null), []);
+  const dialog = useDialogFocus<HTMLDivElement>(open !== null);
   const step = useCallback(
     (d: number) =>
       setOpen((i) =>
@@ -65,6 +67,7 @@ export function PhotoViewer({
       {photo &&
         createPortal(
           <div
+            ref={dialog}
             role="dialog"
             aria-modal="true"
             aria-label={photo.caption}

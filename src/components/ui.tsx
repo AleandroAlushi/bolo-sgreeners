@@ -54,7 +54,7 @@ export function EmptyState({ title, children, icon, actions }: { title: string; 
   return (
     <div className="card flex min-h-[45vh] flex-col items-center justify-center gap-3 px-6 py-12 text-center">
       <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-primary">{icon ?? <IconBall size={28} />}</div>
-      <p className="display text-3xl leading-none">{title}</p>
+      <h2 className="display text-3xl leading-none">{title}</h2>
       {children && <div className="max-w-md text-sm text-muted">{children}</div>}
       {actions && <div className="mt-2 flex flex-wrap justify-center gap-2">{actions}</div>}
     </div>

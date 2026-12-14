@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { SeasonSelector } from "@/components/navigation";
+import { SeasonTitle } from "@/components/season-title";
 import { Badge } from "@/components/ui";
 import { resolveSeason, seasonStaticParams } from "@/lib/data/params";
 import { getSeasons } from "@/lib/data/seasons";
@@ -17,7 +18,7 @@ async function SeasonHeader({ params }: { params: Promise<{ stagione: string }> 
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-secondary">
             Stagione <span className="text-muted group-hover:text-text">· panoramica ›</span>
           </p>
-          <h1 className="display text-4xl leading-none sm:text-5xl">{season.slug}</h1>
+          <SeasonTitle slug={season.slug} className="display text-4xl leading-none sm:text-5xl" />
         </Link>
         <div className="flex items-center gap-2">
           {season.is_current && <Badge tone="primary">In corso</Badge>}

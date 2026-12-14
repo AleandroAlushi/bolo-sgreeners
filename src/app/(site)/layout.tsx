@@ -15,6 +15,13 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
     <>
       {/* barra piena, senza sfocatura: su alcuni telefoni il blur sotto la barra di stato sfocava la parte alta */}
       <header className="pt-safe sticky top-0 z-30 border-b border-border bg-bg">
+        {/* per chi usa la tastiera: salta il menu e va dritto al contenuto (compare solo con Tab) */}
+        <a
+          href="#contenuto"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[400] focus:rounded-full focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-primary-ink"
+        >
+          Vai al contenuto
+        </a>
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4">
           <Link href="/" className="group flex min-w-0 items-center gap-2 min-[390px]:gap-2.5" aria-label="Bolo Sgreeners — home">
             <Image src="/brand/logo-160.png" alt="" width={160} height={118} priority className="logo-chip h-9 w-auto" />
@@ -39,7 +46,7 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-8 pt-6 md:pb-16">{children}</main>
+      <main id="contenuto" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 pb-8 pt-6 outline-none md:pb-16">{children}</main>
       <footer className="border-t border-border pb-[calc(6rem+env(safe-area-inset-bottom))] pt-5 md:py-8">
         <div className="mx-auto hidden max-w-6xl items-center justify-between gap-6 px-4 text-sm text-muted md:flex">
           <span className="flex items-center gap-2.5">
@@ -62,8 +69,8 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
             ))}
           </nav>
         </div>
-        <p className="mx-auto mt-4 hidden max-w-6xl px-4 text-xs text-muted/70 md:block">Dati da box score, Excel storici e Livescore CSI Bologna.</p>
-        <div className="mx-auto flex max-w-6xl flex-wrap gap-x-4 gap-y-1 px-4 text-xs text-muted/80 md:mt-2">
+        <p className="mx-auto mt-4 hidden max-w-6xl px-4 text-xs text-muted md:block">Dati da box score, Excel storici e Livescore CSI Bologna.</p>
+        <div className="mx-auto flex max-w-6xl flex-wrap gap-x-4 gap-y-1 px-4 text-xs text-muted md:mt-2">
           <Link href="/privacy" className="hover:text-text">
             Privacy e cookie
           </Link>
