@@ -17,7 +17,17 @@ const nextConfig: NextConfig = {
   async headers() {
     // logo e icone dell'app: il telefono li tiene una settimana invece di richiederli a ogni apertura
     const cache = [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=2592000" }];
+    // sicurezza (docs/SECURITY.md): il sito non si apre dentro siti altrui, il browser non "indovina" il
+    // tipo dei file, agli altri siti arriva solo il dominio di provenienza, niente fotocamera/microfono/posizione
+    const security = [
+      { key: "Content-Security-Policy", value: "frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" },
+      { key: "X-Frame-Options", value: "SAMEORIGIN" },
+      { key: "X-Content-Type-Options", value: "nosniff" },
+      { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
+    ];
     return [
+      { source: "/:path*", headers: security },
       { source: "/brand/:file*", headers: cache },
       { source: "/icons/:file*", headers: cache },
     ];

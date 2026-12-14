@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import { THEME_COLORS, themeBootScript } from "@/lib/theme";
 import { env } from "@/lib/env";
 import "./globals.css";
@@ -95,6 +97,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <p>Gira il telefono in verticale</p>
         </div>
         {children}
+        {/* visite e velocità, senza cookie e senza riconoscere le persone: non serve il consenso */}
+        <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );
