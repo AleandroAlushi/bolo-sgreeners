@@ -1,17 +1,25 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { IconUser } from "@/components/icons";
+import { IconLock, IconUser } from "@/components/icons";
 import { cx } from "@/components/ui";
-import { browserClient } from "@/lib/supabase/browser";
 import { isSupabaseConfigured } from "@/lib/env";
+import { browserClient } from "@/lib/supabase/browser";
 
 /**
- * Icona del profilo nell'intestazione: "Accedi" o "Il tuo profilo". La sessione si legge nel browser,
- * così le pagine pubbliche restano in cache uguali per tutti.
+ * Icone dell'intestazione (profilo e area squadra), con la stessa regola del feedback:
+ * si colorano solo quando sei nella loro sezione. Essere entrati si vede dal pallino verde sull'omino.
+ * La sessione si legge nel browser, così le pagine pubbliche restano in cache uguali per tutti.
  */
-export function AccountLink() {
+const iconLink = (active: boolean) =>
+  cx(
+    "relative inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-1.5 text-sm font-semibold transition-colors hover:bg-surface-2 hover:text-text sm:px-3",
+    active ? "text-primary" : "text-muted",
+  );
+
+export function AccountLinkView({ pathname }: { pathname: string }) {
   const [signedIn, setSignedIn] = useState(false);
   useEffect(() => {
     if (!isSupabaseConfigured()) return;
@@ -21,18 +29,32 @@ export function AccountLink() {
     return () => data.subscription.unsubscribe();
   }, []);
   const label = signedIn ? "Il tuo profilo" : "Accedi";
+  const active = pathname === "/accedi" || pathname.startsWith("/account");
   return (
-    <Link
-      href={signedIn ? "/account" : "/accedi"}
-      title={label}
-      aria-label={label}
-      className={cx(
-        "relative inline-flex items-center gap-1 rounded-full px-2 py-1.5 sm:px-3 text-sm font-semibold transition-colors hover:bg-surface-2 hover:text-text",
-        signedIn ? "text-primary" : "text-muted",
-      )}
-    >
-      <IconUser size={18} />
-      <span className="hidden lg:inline">{label}</span>
+    <Link href={signedIn ? "/account" : "/accedi"} title={label} aria-label={label} aria-current={active ? "page" : undefined} className={iconLink(active)}>
+      <span className="relative">
+        <IconUser size={16} />
+        {signedIn && <span aria-hidden className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-primary ring-2 ring-bg" />}
+      </span>
+      <span className="hidden xl:inline">{label}</span>
     </Link>
   );
+}
+
+export function AccountLink() {
+  return <AccountLinkView pathname={usePathname()} />;
+}
+
+export function TeamAreaLinkView({ pathname }: { pathname: string }) {
+  const active = pathname.startsWith("/area-squadra");
+  return (
+    <Link href="/area-squadra" title="Area squadra (riservata)" aria-current={active ? "page" : undefined} className={iconLink(active)}>
+      <IconLock size={16} />
+      <span className="hidden xl:inline">Area squadra</span>
+    </Link>
+  );
+}
+
+export function TeamAreaLink() {
+  return <TeamAreaLinkView pathname={usePathname()} />;
 }

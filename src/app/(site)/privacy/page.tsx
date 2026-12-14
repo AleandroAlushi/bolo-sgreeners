@@ -80,8 +80,8 @@ export default function PrivacyPage() {
             spegni quando vuoi dallo stesso pulsante o dalle impostazioni del telefono, e l&apos;iscrizione si cancella.
           </li>
           <li>
-            <b>Profilo del sito (per i pronostici).</b> Se ti registri salviamo la tua email, il soprannome che scegli (visibile a tutti nelle
-            classifiche), la data di iscrizione e quando hai confermato di avere almeno 14 anni e di aver letto questa pagina. Con email e
+            <b>Profilo del sito.</b> Se ti registri salviamo la tua email, il soprannome che scegli (visibile agli altri tifosi sul
+            sito), la data di iscrizione e quando hai confermato di avere almeno 14 anni e di aver letto questa pagina. Con email e
             password, la password è salvata cifrata e nessuno può leggerla. Con Google riceviamo da Google solo nome, email e foto del
             profilo: la foto non la usiamo. Il pulsante di Google nella pagina di accesso lo carica Google stesso. Le email di conferma e per cambiare password partono dal nostro indirizzo Gmail. Base: il servizio che ci chiedi
             registrandoti.
