@@ -26,18 +26,23 @@ I colori sono variabili CSS (`--sg-*`) che Tailwind espone come classi (`bg-*`, 
 | `surface-3` | badge neutri, segnaposto | `#1d241e` | `#e0e7f0` |
 | `border` | bordi e linee | `#232c25` | `#d2dbe6` |
 | `text` | testo principale | `#f3f5ef` | `#0c1a2b` |
-| `muted` | testo secondario, etichette | `#8e998f` | `#5b6b7d` |
-| `primary` | azione principale, link, "noi" | `#19d35e` verde neon | `#1f9bc0` celeste |
-| `primary-ink` | testo **sopra** `bg-primary` | `#03120a` | `#062029` |
-| `secondary` | sopratitoli, accenti | `#d9d21c` giallo-lime | `#e2690b` arancione |
-| `accent` | terzo accento | `#f2a20c` ambra | `#f59a12` |
-| `gold` | finali, premi, record | `#d6a840` | `#a8771a` |
-| `sky` | azzurro del logo | `#7ec8d9` | `#1a86a8` |
-| `win` / `loss` | vittoria / sconfitta | `#2fdc6c` / `#ff4d4f` | `#13994a` / `#d12a2a` |
-| `warning` | avvisi | `#f2c20c` | `#b45309` |
+| `muted` | testo secondario, etichette | `#8e998f` | `#56677a` |
+| `primary` | azione principale, link, "noi" | `#19d35e` verde neon | `#0a6c8a` celeste scuro |
+| `primary-ink` | testo **sopra** `bg-primary` | `#03120a` | `#ffffff` |
+| `on-accent` | testo sopra `bg-secondary`, `bg-gold`, `bg-win` | `#000000` | `#ffffff` |
+| `secondary` | sopratitoli, accenti | `#d9d21c` giallo-lime | `#a8490a` arancione scuro |
+| `accent` | terzo accento | `#f2a20c` ambra | `#b45309` |
+| `gold` | finali, premi, record | `#d6a840` | `#7a5810` |
+| `sky` | azzurro del logo | `#7ec8d9` | `#146e8a` |
+| `win` / `loss` | vittoria / sconfitta | `#2fdc6c` / `#ff4d4f` | `#0f7a3b` / `#b91c1c` |
+| `warning` | avvisi | `#f2c20c` | `#92400e` |
 
 Regole d'uso:
-- Il testo sopra un fondo `bg-primary` è sempre `text-primary-ink`, mai bianco.
+- Il testo sopra un fondo `bg-primary` è sempre `text-primary-ink`; sopra `bg-secondary`, `bg-gold` o
+  `bg-win` è `text-on-accent`. Mai `text-black` o `text-white` scritti a mano: nel tema scuro il testo
+  sopra i colori va nero, in quello chiaro bianco.
+- Nel tema chiaro i colori sono scuriti apposta (dicembre 2026) per leggersi sul bianco: non
+  schiarirli.
 - Per un fondo colorato leggero si usa l'opacità: `bg-primary/15 text-primary` (vedi `Badge`).
 - `muted` è per etichette e note, non per testo lungo da leggere. Non abbassarlo ancora con
   l'opacità (`text-muted/70`): sotto il contrasto minimo diventa illeggibile (vedi
