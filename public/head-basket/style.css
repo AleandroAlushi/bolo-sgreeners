@@ -1,12 +1,18 @@
 :root{--bg:#070907;--card:#121712;--line:#273027;--green:#5ed16a;--yellow:#d7d83a;--orange:#f5a00f;--ink:#f2f5f0;--mute:#98a398}
 @font-face{font-family:"Bebas Neue";src:url(fonts/BebasNeue-Regular.woff) format("woff");font-display:swap}
 @font-face{font-family:Barlow;src:url(fonts/Barlow-Regular.woff) format("woff");font-display:swap}
-*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
 html,body{height:100%;background:var(--bg);color:var(--ink);font-family:Barlow,system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 h1,h2,h3,.disp,button{font-family:"Bebas Neue",Oswald,"Avenir Next Condensed","Arial Narrow",Impact,sans-serif;letter-spacing:.03em;text-transform:uppercase}
-#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+/* le safe area tengono il campo fuori da notch e Dynamic Island (iPhone in orizzontale) */
+#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+/* se si sa da che lato sta la Dynamic Island, il margine intero va solo da quella parte: campo più grande */
+body.island-left #stage{padding-right:min(20px,env(safe-area-inset-right))}
+body.island-right #stage{padding-left:min(20px,env(safe-area-inset-left))}
+body.island-left #touch{padding-right:max(14px,min(20px,env(safe-area-inset-right)))}
+body.island-right #touch{padding-left:max(14px,min(20px,env(safe-area-inset-left)))}
 canvas{display:block;border-radius:10px}
-.screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;gap:14px;padding:18px;overflow:auto;background:radial-gradient(120% 80% at 50% 110%,#1d4d24 0,#070907 65%);touch-action:pan-y;z-index:5}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;gap:14px;padding:max(18px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));overflow:auto;background:radial-gradient(120% 80% at 50% 110%,#1d4d24 0,#070907 65%);touch-action:pan-y;z-index:5}
 .screen.on{display:flex}
 .screen>:first-child{margin-top:auto}.screen>:last-child{margin-bottom:auto}
 h1{font-size:clamp(40px,8vw,84px);line-height:.9;text-align:center}
@@ -16,6 +22,9 @@ h2{font-size:clamp(26px,4vw,38px);text-align:center}
 button{cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:10px 22px;font-size:20px}
 button:hover,button:focus-visible{border-color:var(--green);outline:none}
 button.primary,button.sel{background:var(--green);color:#06210a;border-color:var(--green)}
+.tip{display:none;max-width:560px;text-align:center;font-size:13px;line-height:1.45;color:var(--mute);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.tip b{color:var(--ink);font-weight:600}
+body.browser-ios .tip{display:block}
 .back{color:var(--mute);font-size:15px;text-decoration:none;padding:8px 12px}.back:hover{color:var(--ink)}
 .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 #heads{display:flex;justify-content:center;margin-bottom:-8px}
@@ -32,13 +41,16 @@ button.primary,button.sel{background:var(--green);color:#06210a;border-color:var
 #info p{color:var(--mute);font-size:14px;margin-top:3px}
 table{border-collapse:collapse;font-size:14px}td{padding:4px 12px;border-bottom:1px solid var(--line)}
 kbd{background:#222a22;border:1px solid #3a453a;border-radius:5px;padding:1px 7px;font-family:inherit;font-size:13px}
-#touch{position:fixed;inset:auto 0 0 0;display:none;justify-content:space-between;padding:10px 14px calc(10px + env(safe-area-inset-bottom));pointer-events:none;z-index:3}
-#touch div{display:flex;gap:10px;pointer-events:auto}
-#touch button{width:64px;height:64px;padding:0;font-size:22px;opacity:.75;touch-action:none}
+#touch{position:fixed;inset:auto 0 0 0;display:none;justify-content:space-between;padding:10px max(14px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));pointer-events:none;z-index:3}
+#touch div{display:flex;gap:10px;pointer-events:auto;touch-action:none}
+#touch button{width:68px;height:68px;padding:0;font-size:22px;opacity:.6;touch-action:none;pointer-events:none;background:rgba(18,23,18,.7)}
+#touch button.on{opacity:1;border-color:var(--green);background:#1f4a25}
 body.touch.playing #touch{display:flex}
-#hudbtn{position:fixed;bottom:8px;left:50%;transform:translateX(-50%);display:none;gap:6px;z-index:4}
+#hudbtn{position:fixed;bottom:max(8px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:none;gap:6px;z-index:4}
 body.playing #hudbtn{display:flex}
 #hudbtn button{font-size:15px;padding:5px 11px;opacity:.8}
+body.touch #hudbtn{bottom:auto;gap:5px}
+body.touch #hudbtn button{font-size:13px;padding:4px 10px;opacity:.7}
 .rules{max-width:640px;color:var(--mute);font-size:14px;line-height:1.5;padding-left:18px;display:flex;flex-direction:column;gap:6px}
 .rules b{color:var(--ink)}
 #lobbyLink{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;max-width:560px}
@@ -49,4 +61,18 @@ body.playing #hudbtn{display:flex}
 #rotate div{font-size:54px}
 @media (orientation:portrait) and (pointer:coarse){body.playing #rotate{display:flex}}
 button[hidden]{display:none}
+/* telefono in orizzontale (poco alto): menu e scelta del giocatore compatti, i 22 personaggi su due righe */
+@media (max-height:500px){
+  .screen{gap:8px}
+  h1{font-size:clamp(34px,7vh,58px)}
+  #heads img{width:52px;height:52px}
+  #grid{grid-template-columns:repeat(11,minmax(0,1fr));gap:5px;max-width:860px}
+  .pl{font-size:12px;padding:3px 2px;border-radius:9px}
+  .pl img{height:40px}
+  .pl .n{font-size:11px;top:1px;right:4px}
+  #info{min-height:54px}
+  #info h3{font-size:18px}
+  #info p{font-size:12px}
+  button{font-size:17px;padding:8px 18px}
+}
 body.online #pauseBtn{display:none}
