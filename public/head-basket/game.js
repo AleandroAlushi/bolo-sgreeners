@@ -76,10 +76,18 @@ const DUNK=130,DUNK_T=.42,BODY=50,SHOT_WIN=.6;
 const cv=document.getElementById("c"),g=cv.getContext("2d");
 /* la tela si disegna alla risoluzione vera dello schermo (Retina, monitor grandi): K = pixel per unità di gioco */
 let K=1,bg=null;
-function fit(){const s=Math.min(innerWidth/W,innerHeight/H);cv.style.width=W*s+"px";cv.style.height=H*s+"px";
+/* spazio libero: senza le zone di notch e Dynamic Island (padding di #stage con le safe area) */
+const stage=document.getElementById("stage");
+function fit(){const cs=getComputedStyle(stage),aw=stage.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),ah=stage.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
+  const s=Math.min((aw||innerWidth)/W,(ah||innerHeight)/H);cv.style.width=W*s+"px";cv.style.height=H*s+"px";
   const k=Math.min(2.5,Math.max(1,s*(window.devicePixelRatio||1)));
-  if(Math.abs(k-K)>.01||cv.width!==Math.round(W*k)){K=k;cv.width=Math.round(W*K);cv.height=Math.round(H*K);bg=null}}
+  if(Math.abs(k-K)>.01||cv.width!==Math.round(W*k)){K=k;cv.width=Math.round(W*K);cv.height=Math.round(H*K);bg=null}
+  /* sui telefoni Audio/Pausa/Schermo intero vanno in alto, sotto il tabellone: in basso coprivano i tasti */
+  const hud=document.getElementById("hudbtn");
+  if(hud&&document.body.classList.contains("touch")){const r=cv.getBoundingClientRect();hud.style.top=Math.round(r.top+r.height*.17)+"px"}}
 addEventListener("resize",fit);fit();
+/* su iPhone le safe area cambiano un attimo dopo la rotazione */
+addEventListener("orientationchange",()=>setTimeout(fit,350));
 
 let state="menu",mode="cpu",diff=+store.get("diff","1"),P=[],ball,extras=[],parts=[],time=60,golden=false,freeze=0,banner="",bannerT=0,shake=0,cup=null,picks=[],picking=0,cursor=0,lastPair=null,toward=0;
 
@@ -125,12 +133,24 @@ addEventListener("keydown",e=>{
   if(!e.repeat)pressed[e.code]=true;keys[e.code]=true});
 addEventListener("keyup",e=>keys[e.code]=false);
 addEventListener("blur",()=>{for(const k in keys)keys[k]=false;if(state==="play"&&!online())togglePause()});
-if(matchMedia("(pointer:coarse)").matches)document.body.classList.add("touch");
-document.querySelectorAll("#touch button").forEach(b=>{
-  const k=b.dataset.k;
-  b.addEventListener("pointerdown",e=>{e.preventDefault();b.setPointerCapture(e.pointerId);touch[k]=true;touch["p"+k]=true});
-  for(const ev of["pointerup","pointercancel"])b.addEventListener(ev,()=>touch[k]=false);
-});
+if(matchMedia("(pointer:coarse)").matches){document.body.classList.add("touch");fit()}
+/* tasti touch: ogni dito vale per il tasto più vicino (anche nello spazio tra due tasti), il dito può
+   scivolare da un tasto all'altro (es. da ◀ a ▶) e più dita insieme premono più tasti */
+const tbtns=[...document.querySelectorAll("#touch button")],fingers=new Map();
+function keyAt(x,y){let best=null,bd=1e9;
+  for(const b of tbtns){const r=b.getBoundingClientRect();if(!r.width)continue;
+    const d=Math.hypot(Math.max(r.left-x,0,x-r.right),Math.max(r.top-y,0,y-r.bottom));if(d<bd){bd=d;best=b}}
+  return bd<=24?best.dataset.k:null}
+function syncTouch(){const held=new Set(fingers.values());
+  for(const k of["l","r","j","k","s"]){const on=held.has(k);if(on&&!touch[k])touch["p"+k]=true;touch[k]=on}
+  tbtns.forEach(b=>b.classList.toggle("on",held.has(b.dataset.k)))}
+const pad=document.getElementById("touch");
+pad.addEventListener("pointerdown",e=>{const k=keyAt(e.clientX,e.clientY);if(!k)return;e.preventDefault();
+  try{e.target.setPointerCapture(e.pointerId)}catch{}fingers.set(e.pointerId,k);syncTouch()});
+pad.addEventListener("pointermove",e=>{if(!fingers.has(e.pointerId))return;fingers.set(e.pointerId,keyAt(e.clientX,e.clientY));syncTouch()});
+for(const ev of["pointerup","pointercancel","lostpointercapture"])pad.addEventListener(ev,e=>{if(fingers.delete(e.pointerId))syncTouch()});
+/* su iPhone: niente zoom col doppio tocco, lente o menu del tocco lungo sui tasti */
+pad.addEventListener("touchstart",e=>e.preventDefault(),{passive:false});
 /* i tasti di chi gioca su questo dispositivo: in 2 giocatori ognuno ha i suoi, altrimenti valgono tutti */
 function localInput(sets,withTouch){
   const down=a=>sets.some(m=>m[a].some(c=>keys[c]))||(withTouch&&touch[a]);
