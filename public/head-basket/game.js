@@ -16,7 +16,13 @@ const IMG={
   "simone-trisolini": "teste/simone-trisolini.webp",
   "simone-venturi": "teste/simone-venturi.webp",
   "tommaso-biscarini": "teste/tommaso-biscarini.webp",
-  "tommaso-pedretti": "teste/tommaso-pedretti.webp"
+  "tommaso-pedretti": "teste/tommaso-pedretti.webp",
+  "francesco-cassanelli": "teste/francesco-cassanelli.webp",
+  "cesare-betti": "teste/cesare-betti.webp",
+  "pietro-venturi": "teste/pietro-venturi.webp",
+  "aleandro-alushi": "teste/aleandro-alushi.webp",
+  "francesco-cassanelli-evil": "teste/francesco-cassanelli-evil.webp",
+  "cesare-betti-evil": "teste/cesare-betti-evil.webp"
 };
 /* id, nome, soprannome, numero, ruolo, colore, mossa, descrizione, tipo */
 const ROSTER=[
@@ -35,16 +41,30 @@ const ROSTER=[
 ["tommaso-biscarini","Tommaso Biscarini","King","23","Centro","#ffd700","Editto del King","L'avversario si inchina e il canestro del re si restringe.","edict"],
 ["filippo-corriere","Filippo Corriere","Speedy","30","Playmaker","#ffef5a","Taser e Iqos","Spara una scarica che paralizza e fa cadere la palla.","taser"],
 ["federico-hrvatin","Federico Hrvatin","Chicco","32","Ala piccola","#d65cff","Bava di larva","La metà campo avversaria diventa viscida: si scivola e si salta poco.","slime"],
-["francesco-giordani","Francesco Giordani","J","9","Personaggio segreto","#4de8ff","Pozione","La testa dell'avversario si rimpicciolisce.","shrink"]
-].map(a=>({id:a[0],name:a[1],nick:a[2],num:a[3],role:a[4],col:a[5],move:a[6],desc:a[7],type:a[8]}));
+["francesco-giordani","Francesco Giordani","J","9","Personaggio segreto","#4de8ff","Pozione","La testa dell'avversario si rimpicciolisce.","shrink"],
+/* staff (teste fatte con data/private/caricature/teste-gioco/staff.py) */
+["francesco-cassanelli","Francesco Cassanelli","Cassa","8","Allenatore","#19d35e","Time-out!","Fischia il time-out: l'avversario resta congelato e perde palla.","timeout"],
+["cesare-betti","Cesare Betti","Ceso","21","Vice allenatore","#ff9f1a","Il gigante col boombox","Altissimo: per qualche secondo ha la testa enorme e stoppa tutto.","giant"],
+["pietro-venturi","Pietro Venturi","Peppo","","Dirigente","#9dff3a","Maui all'attacco","Il barboncino Maui attraversa il campo, travolge l'avversario e porta via la palla.","maui"],
+["aleandro-alushi","Aleandro Alushi","Aleandro","69","Statistiche","#36c5ff","Catapulta","Il prossimo tiro parte dalla catapulta: non si stoppa e va dentro.","catapult"],
+/* versioni evil: si sbloccano facendo arrabbiare il coach ai tiri liberi della pagina Staff del sito */
+["francesco-cassanelli-evil","Cassa evil","Cassa evil","8","Evil","#ff3b3b","Furia del trapianto","Carica a testa bassa e rallenta l'avversario.","fury"],
+["cesare-betti-evil","Cesare evil","Ceso evil","21","Evil","#9aa39a","Nube tossica","Una nube di fumo copre la metà campo avversaria: l'altro si muove a fatica.","toxic"]
+].map(a=>({id:a[0],name:a[1],nick:a[2],num:a[3],role:a[4],col:a[5],move:a[6],desc:a[7],type:a[8],evil:a[4]==="Evil"}));
 const SECRET="francesco-giordani";
 const byId=id=>ROSTER.find(p=>p.id===id)||ROSTER[0];
 /* velocità, salto, potenza, testa */
-const ROLE={"Playmaker":[1.12,1,.95,.95],"Guardia":[1.06,1.02,1.05,.98],"Ala piccola":[1.02,1.09,1,1],"Ala grande":[.98,1,1.1,1.04],"Centro":[.93,.97,1.14,1.09],"Personaggio segreto":[1.08,1.08,1.08,1]};
+const ROLE={"Playmaker":[1.12,1,.95,.95],"Guardia":[1.06,1.02,1.05,.98],"Ala piccola":[1.02,1.09,1,1],"Ala grande":[.98,1,1.1,1.04],"Centro":[.93,.97,1.14,1.09],"Personaggio segreto":[1.08,1.08,1.08,1],
+  "Allenatore":[1,1,1.06,1.02],"Vice allenatore":[.95,1.13,1.04,1.06],"Dirigente":[1,1,1.03,1.02],"Statistiche":[1.05,1.04,.98,.98],"Evil":[1.06,1.04,1.08,1.03]};
 const pics={};for(const p of ROSTER){const i=new Image();i.src=IMG[p.id]||"";pics[p.id]=i}
+/* Maui, il barboncino di Peppo, ritagliato dalla sua caricatura */
+pics.maui=new Image();pics.maui.src="teste/maui.webp";
 
 const store={get(k,d){try{return localStorage.getItem("shs_"+k)??d}catch{return d}},set(k,v){try{localStorage.setItem("shs_"+k,v)}catch{}}};
 let unlocked=store.get("bsecret","0")==="1";
+/* evil: stesso sblocco del sito (localStorage "sg-staff-evil", tiri liberi della pagina Staff) */
+const evilUnlocked=()=>{try{return localStorage.getItem("sg-staff-evil")==="1"}catch{return false}};
+const isLocked=p=>(p.id===SECRET&&!unlocked)||(p.evil&&!evilUnlocked());
 
 /* ---------- partita online (Supabase Realtime, via WebSocket) ----------
    Chi crea la sfida ("host") fa girare la partita e manda lo stato 20 volte al secondo;
@@ -86,8 +106,16 @@ function fit(){const cs=getComputedStyle(stage),aw=stage.clientWidth-parseFloat(
   const hud=document.getElementById("hudbtn");
   if(hud&&document.body.classList.contains("touch")){const r=cv.getBoundingClientRect();hud.style.top=Math.round(r.top+r.height*.17)+"px"}}
 addEventListener("resize",fit);fit();
+/* da che lato sta la Dynamic Island (iPhone in orizzontale): 90 = telefono girato a sinistra, isola a sinistra */
+function islandSide(){
+  const o=typeof window.orientation==="number"?window.orientation:screen.orientation?({90:90,270:-90}[screen.orientation.angle]??0):0;
+  document.body.classList.toggle("island-left",o===90);document.body.classList.toggle("island-right",o===-90);
+}
+islandSide();fit();
 /* su iPhone le safe area cambiano un attimo dopo la rotazione */
-addEventListener("orientationchange",()=>setTimeout(fit,350));
+addEventListener("orientationchange",()=>{islandSide();setTimeout(fit,350)});
+/* nel browser dell'iPhone (non dall'app): suggerimento per giocare a tutto schermo */
+if(/iPhone|iPod/.test(navigator.userAgent)&&!navigator.standalone&&!matchMedia("(display-mode: standalone)").matches&&!matchMedia("(display-mode: fullscreen)").matches)document.body.classList.add("browser-ios");
 
 let state="menu",mode="cpu",diff=+store.get("diff","1"),P=[],ball,extras=[],parts=[],time=60,golden=false,freeze=0,banner="",bannerT=0,shake=0,cup=null,picks=[],picking=0,cursor=0,lastPair=null,toward=0;
 
@@ -188,7 +216,7 @@ function cpuInput(p,o,dt){
         if(Math.abs(ball.x-p.x)<110&&ball.y<p.y-170&&Math.random()<lvl.jump)a.j=true;
       }
     }
-    a.s=p.meter>=1&&Math.random()<lvl.special*.5&&(["rock","triple"].includes(p.def.type)?has(p):p.def.type==="miracle"?!!ball.shot||ball.held===o.side:true);
+    a.s=p.meter>=1&&Math.random()<lvl.special*.5&&(["rock","triple","catapult"].includes(p.def.type)?has(p):p.def.type==="miracle"?!!ball.shot||ball.held===o.side:true);
   }
   const a=p.ai,out={...a};a.k=a.s=false;
   /* rilascio in cima al salto, schiacciata quando è vicino al ferro */
@@ -231,7 +259,12 @@ function special(p){
     extras.push({kind:"bolt",owner:p.side,x:sx,y:h.y,vx:dx/d*1150,vy:dy/d*1150,life:1.2});smoke(p.x,p.y)}
   else if(t==="slime")debuff("slime",5);
   else if(t==="shrink")debuff("shrink",6);
-  else p.armed=7; /* masso e tripla: al prossimo tiro */
+  else if(t==="timeout"){whistle();debuff("root",2);if(has(o)){o.noPick=1;o.dunk=null;give(p)}}
+  else if(t==="giant"){buff("big",6);tone(90,.6,"square",.06,60)}
+  else if(t==="maui"){extras.push({kind:"cat",maui:true,owner:p.side,dir:p.dir,x:p.dir>0?-60:W+60,hitP:false,hitB:false});tone(900,.2,"square",.05,500)}
+  else if(t==="fury"){buff("rush",4.5);debuff("slow",3.5)}
+  else if(t==="toxic"){debuff("smoke",4.5);debuff("slow",3.5);smoke(p.x,p.y)}
+  else p.armed=7; /* masso, tripla e catapulta: al prossimo tiro */
 }
 function ram(p,o){
   if(p.ramT>0||Math.abs(p.x-o.x)>105||Math.abs(p.y-o.y)>100)return;
@@ -257,7 +290,7 @@ function updateExtras(dt){
 /* ---------- tiro, schiacciata, palla rubata ---------- */
 function shootBall(p){
   const o=P[1-p.side],side=1-p.side,type=p.def.type;
-  const rock=p.armed>0&&type==="rock",pirate=p.armed>0&&type==="triple";
+  const rock=p.armed>0&&(type==="rock"||type==="catapult"),pirate=p.armed>0&&type==="triple";
   const x=p.x+p.dir*24,y=p.y-168,dist=Math.abs(hoopX(side)-p.x),three=Math.abs(hoopX0(side)-p.x)>ARC;
   const apex=p.y<FLOOR-45&&Math.abs(p.vy)<260;
   /* difesa: un avversario vicino e davanti disturba molto, se salta ancora di più */
@@ -628,7 +661,11 @@ function drawEffects(){
       g.fillStyle="#fff6bd";g.fillRect(x-6,top-80,12,110);g.fillRect(x-30,top-55,60,12)}
   });
   for(const e of extras){
-    if(e.kind==="cat")emoji("🐈",e.x,FLOOR-4-Math.abs(Math.sin(e.x/45))*14,62,e.dir>0);
+    if(e.kind==="cat"&&e.maui&&pics.maui.complete&&pics.maui.naturalWidth){
+      /* guarda a sinistra nel disegno: verso destra si specchia */
+      const im=pics.maui,h=118,w=im.naturalWidth*h/im.naturalHeight,y=FLOOR-h/2-2-Math.abs(Math.sin(e.x/40))*18;
+      g.save();g.translate(e.x,y);if(e.dir>0)g.scale(-1,1);g.drawImage(im,-w/2,-h/2,w,h);g.restore()}
+    else if(e.kind==="cat")emoji("🐈",e.x,FLOOR-4-Math.abs(Math.sin(e.x/45))*14,62,e.dir>0);
     else if(e.kind==="wave"){g.save();g.translate(e.x,FLOOR+6);g.scale(e.dir,1);
       g.fillStyle="rgba(54,197,255,.82)";g.beginPath();g.moveTo(-190,0);g.quadraticCurveTo(-40,-30,0,-160);g.quadraticCurveTo(75,-175,62,-95);g.quadraticCurveTo(38,-128,22,-100);g.quadraticCurveTo(10,-45,55,0);g.fill();
       g.strokeStyle="#fff";g.lineWidth=5;g.stroke();g.restore()}
@@ -816,7 +853,7 @@ function goMenu(){
   state="menu";P=[];ball=null;cup=null;show("menu");menuHeads();clearInvite();
 }
 function menuHeads(){
-  const list=ROSTER.filter(p=>p.id!==SECRET).sort(()=>Math.random()-.5).slice(0,7);
+  const list=ROSTER.filter(p=>!isLocked(p)&&!p.evil).sort(()=>Math.random()-.5).slice(0,7);
   $("heads").innerHTML=list.map(p=>`<img src="${IMG[p.id]||""}" alt="${p.name}">`).join("");
 }
 function togglePause(){
@@ -824,7 +861,7 @@ function togglePause(){
   if(state==="play"||state==="goal"){togglePause.was=state;state="pause";show("pause")}
   else if(state==="pause"){state=togglePause.was;show(null)}
 }
-const available=()=>ROSTER.filter(p=>p.id!==SECRET||unlocked);
+const available=()=>ROSTER.filter(p=>!isLocked(p));
 const pickRandom=(excl=[])=>{const l=available().filter(p=>!excl.includes(p));return l[Math.floor(Math.random()*l.length)]};
 function openSelect(){
   state="select";show("select");
@@ -835,23 +872,23 @@ function openSelect(){
 function renderGrid(){
   $("grid").innerHTML="";
   ROSTER.forEach((p,i)=>{
-    const lock=p.id===SECRET&&!unlocked,b=document.createElement("button");
+    const lock=isLocked(p),b=document.createElement("button");
     b.className="pl"+(i===cursor?" sel":"")+(lock?" locked":"");
     b.innerHTML=`<img src="${IMG[p.id]||""}" alt=""><span class="n">${lock?"?":p.num}</span><span>${lock?"???":p.nick}</span>`;
     b.onclick=()=>{cursor=i;tone(500,.05,"sine",.05);renderGrid()};
     b.ondblclick=confirmPick;
     $("grid").appendChild(b);
   });
-  const p=ROSTER[cursor],lock=p.id===SECRET&&!unlocked;
+  const p=ROSTER[cursor],lock=isLocked(p);
   $("ok").disabled=lock;$("ok").style.opacity=lock?.4:1;
-  $("info").innerHTML=lock?`<h3>Personaggio segreto</h3><p>Vinci il torneo per sbloccarlo.</p>`
-    :`<h3>${p.name} · #${p.num} · ${p.role}</h3><b>★ ${p.move}</b><p>${p.desc}</p>`;
+  $("info").innerHTML=lock?(p.evil?`<h3>Versione evil</h3><p>Fai arrabbiare il coach ai tiri liberi della pagina Staff del sito per sbloccarla.</p>`:`<h3>Personaggio segreto</h3><p>Vinci il torneo per sbloccarlo.</p>`)
+    :`<h3>${p.name}${p.num?` · #${p.num}`:""} · ${p.role}</h3><b>★ ${p.move}</b><p>${p.desc}</p>`;
 }
 function confirmPick(){
-  const p=ROSTER[cursor];if(p.id===SECRET&&!unlocked)return;
+  const p=ROSTER[cursor];if(isLocked(p))return;
   if(mode==="duo"){
     picks[picking]=p;
-    if(picking===0){picking=1;cursor=(cursor+1)%ROSTER.length;if(ROSTER[cursor].id===SECRET&&!unlocked)cursor=0;openSelect()}else startMatch(picks[0],picks[1]);
+    if(picking===0){picking=1;cursor=(cursor+1)%ROSTER.length;if(isLocked(ROSTER[cursor]))cursor=0;openSelect()}else startMatch(picks[0],picks[1]);
   }else if(mode==="cup"){
     const foes=available().filter(q=>q!==p).sort(()=>Math.random()-.5).slice(0,4);
     cup={me:p,foes,round:0};startMatch(p,foes[0]);
