@@ -11,7 +11,8 @@ export const metadata: Metadata = {
  * Informativa privacy e cookie. Va aggiornata (con la data) quando il sito inizia a trattare dati
  * nuovi: un servizio esterno, un modulo, la registrazione. L'elenco dei dati segue il codice:
  * feedback (tabella feedback), chat della diretta (live_chat_messages, codice casuale sul telefono),
- * notifiche (push_subscriptions), login (Supabase Auth), Vercel Web Analytics, Microsoft Clarity.
+ * notifiche (push_subscriptions), login e profili (Supabase Auth, profiles; Google; email con Brevo),
+ * Vercel Web Analytics, Microsoft Clarity.
  */
 const UPDATED = "14 dicembre 2026";
 const OWNER = "Aleandro Alushi";
@@ -79,6 +80,13 @@ export default function PrivacyPage() {
             spegni quando vuoi dallo stesso pulsante o dalle impostazioni del telefono, e l&apos;iscrizione si cancella.
           </li>
           <li>
+            <b>Profilo del sito (per i pronostici).</b> Se ti registri salviamo la tua email, il soprannome che scegli (visibile a tutti nelle
+            classifiche), la data di iscrizione e quando hai confermato di avere almeno 14 anni e di aver letto questa pagina. Con email e
+            password, la password è salvata cifrata e nessuno può leggerla. Con Google riceviamo da Google solo nome, email e foto del
+            profilo: la foto non la usiamo. Le email di conferma e per cambiare password le spediamo con Brevo. Base: il servizio che ci chiedi
+            registrandoti.
+          </li>
+          <li>
             <b>Accesso riservato.</b> Chi entra nell&apos;area squadra o nell&apos;admin usa un account con email e password, gestito da Supabase.
           </li>
           <li>
@@ -94,7 +102,7 @@ export default function PrivacyPage() {
           Senza il tuo consenso usiamo solo strumenti <b>tecnici</b>, che servono a far funzionare il sito e non ti tracciano:
         </p>
         <ul>
-          <li>i cookie dell&apos;accesso, se entri nell&apos;area riservata;</li>
+          <li>i cookie dell&apos;accesso, se entri nel tuo profilo o nell&apos;area riservata;</li>
           <li>un cookie che ricorda per qualche ora lo sblocco delle statistiche a fine partita;</li>
           <li>
             la memoria del browser (localStorage) per ricordare tema chiaro o scuro, le novità già viste, il nome e il codice della chat, i
@@ -110,7 +118,13 @@ export default function PrivacyPage() {
       <Section title="Dove stanno i dati">
         <ul>
           <li>
-            <b>Supabase</b> (database, foto e accessi): server in Irlanda, nell&apos;Unione Europea.
+            <b>Supabase</b> (database, foto, accessi e profili): server in Irlanda, nell&apos;Unione Europea.
+          </li>
+          <li>
+            <b>Brevo</b> (invio delle email dell&apos;account): azienda francese, server nell&apos;Unione Europea.
+          </li>
+          <li>
+            <b>Google</b>, solo se scegli &quot;Continua con Google&quot;: per l&apos;accesso vale anche l&apos;informativa di Google.
           </li>
           <li>
             <b>Vercel</b> (sito e statistiche delle visite) e <b>Microsoft</b> (Clarity): aziende statunitensi che aderiscono al Data Privacy
@@ -123,7 +137,9 @@ export default function PrivacyPage() {
       <Section title="Per quanto tempo">
         <p>
           Teniamo i dati finché servono allo scopo per cui li abbiamo raccolti: i messaggi della chat restano con la partita, il feedback finché lo
-          gestiamo, le iscrizioni alle notifiche finché non le spegni. Su richiesta cancelliamo prima.
+          gestiamo, le iscrizioni alle notifiche finché non le spegni, il profilo finché non lo elimini. Dal tuo profilo puoi eliminare
+          l&apos;account in qualsiasi momento: cancelliamo subito email, soprannome e quello che hai fatto sul sito. Su richiesta cancelliamo
+          prima anche il resto.
         </p>
       </Section>
 
@@ -137,7 +153,8 @@ export default function PrivacyPage() {
           .
         </p>
         <p>
-          Chi ha meno di 14 anni può scrivere in chat o mandare feedback solo con il permesso di un genitore.
+          Per registrarsi bisogna avere almeno 14 anni. Chi ha meno di 14 anni può scrivere in chat o mandare feedback solo con il permesso di
+          un genitore.
         </p>
       </Section>
 

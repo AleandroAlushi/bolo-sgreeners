@@ -144,7 +144,7 @@ export function FeedbackLinkView({ pathname }: { pathname: string }) {
       href={`/feedback${from}`}
       title="Feedback: idee e segnalazioni"
       className={cx(
-        "inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-sm font-semibold transition-colors hover:bg-surface-2 hover:text-text",
+        "inline-flex items-center gap-1 rounded-full px-2 py-1.5 text-sm sm:px-3 font-semibold transition-colors hover:bg-surface-2 hover:text-text",
         pathname === "/feedback" ? "text-primary" : "text-muted",
       )}
     >

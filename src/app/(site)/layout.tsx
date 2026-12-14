@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { IconLock } from "@/components/icons";
+import { AccountLink } from "@/components/account/account-link";
 import { CookieConsent, CookiePreferencesLink } from "@/components/cookie-consent";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { WhatsNew } from "@/components/whats-new";
@@ -16,13 +17,13 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
       {/* barra piena, senza sfocatura: su alcuni telefoni il blur sotto la barra di stato sfocava la parte alta */}
       <header className="pt-safe sticky top-0 z-30 border-b border-border bg-bg">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4">
-          <Link href="/" className="group flex items-center gap-2.5" aria-label="Bolo Sgreeners — home">
+          <Link href="/" className="group flex min-w-0 items-center gap-2 min-[390px]:gap-2.5" aria-label="Bolo Sgreeners — home">
             <Image src="/brand/logo-160.png" alt="" width={160} height={118} priority className="logo-chip h-9 w-auto" />
-            <span className="display pt-0.5 text-2xl leading-none tracking-wide">
+            <span className="display whitespace-nowrap pt-0.5 text-xl leading-none tracking-wide min-[390px]:text-2xl">
               Bolo <span className="text-gradient">Sgreeners</span>
             </span>
           </Link>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-0.5 sm:gap-1">
             <Suspense fallback={<TopNavLinksView seasonSlug={seasonSlug} pathname="" />}>
               <TopNavLinks seasonSlug={seasonSlug} />
             </Suspense>
@@ -30,10 +31,11 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
             <Suspense fallback={<FeedbackLinkView pathname="" />}>
               <FeedbackLink />
             </Suspense>
+            <AccountLink />
             <Link
               href="/area-squadra"
               title="Area squadra (riservata)"
-              className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-sm font-semibold text-muted transition-colors hover:bg-surface-2 hover:text-text"
+              className="inline-flex items-center gap-1 rounded-full px-2 py-1.5 text-sm font-semibold text-muted transition-colors hover:bg-surface-2 hover:text-text sm:px-3"
             >
               <IconLock size={16} />
               <span className="hidden lg:inline">Area squadra</span>

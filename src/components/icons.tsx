@@ -81,3 +81,6 @@ export const IconDownload = (p: IconProps) => (
 export const IconShare = (p: IconProps) => (
   <svg {...base(p)}><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" /></svg>
 );
+export const IconUser = (p: IconProps) => (
+  <svg {...base(p)}><circle cx="12" cy="8.5" r="3.8" /><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" /></svg>
+);

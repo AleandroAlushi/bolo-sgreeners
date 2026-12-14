@@ -138,6 +138,14 @@ npx tsx --env-file-if-exists=.env.local scripts/caricature/carica.ts <slug> data
 - **Microsoft Clarity**: solo con il consenso, mai in `/admin` e `/area-squadra`. Parte solo se su Vercel c'è `NEXT_PUBLIC_CLARITY_ID`; senza, niente banner. Nella dashboard di Clarity va messo il mascheramento "Strict".
 - **Banner dei cookie** (`src/components/cookie-consent.tsx`, `src/lib/consent.ts`): "Rifiuta" uguale ad "Accetta", la X vale come rifiuto, la scelta dura 6 mesi, si cambia da "Preferenze cookie" nel footer (ora visibile anche dal telefono). Aggiungendo un servizio che traccia: alzare `CONSENT_VERSION`, così il banner ricompare a tutti.
 - **Niente partita IVA**: non è un'attività. I font sono già nel sito (nessuna richiesta a Google).
+- **Profili dei tifosi (base per i pronostici):** `/accedi` (Google, oppure email e password con conferma), `/account` (soprannome, password, esci, elimina account), icona del profilo nell'intestazione. Tabella `profiles` (soprannome pubblico, unico, filtrato con `chat_is_offensive`; date di conferma 14 anni e privacy), funzione `delete_my_account` (non vale per chi ha un ruolo). Codice in `src/lib/account/`, route `src/app/auth/callback` (Google) e `src/app/auth/conferma` (link delle email). Niente Apple: serve l'Apple Developer Program (99 €/anno), scelta dell'utente.
+  - **Configurazione nella dashboard di Supabase** (Authentication):
+    - *Sign In / Providers → Email*: registrazioni aperte, "Confirm email" attivo, password minima 8.
+    - *Providers → Google*: Client ID e Secret dal progetto Google Cloud (OAuth, tipo "Applicazione web", URI di reindirizzamento `https://vszjqlfgxegxcayzqchx.supabase.co/auth/v1/callback`, schermata di consenso con il link a `/privacy`).
+    - *URL Configuration*: Site URL `https://bolo-sgreeners.vercel.app`; Redirect URLs `https://bolo-sgreeners.vercel.app/**`, `https://bolo-sgreeners-git-*-aleandrini.vercel.app/**`, `http://100.111.155.39:3010/**`.
+    - *SMTP*: Brevo (`smtp-relay.brevo.com`, porta 587, login e chiave SMTP di Brevo), mittente "Bolo Sgreeners". Il servizio email interno di Supabase manda solo a pochi indirizzi autorizzati.
+    - *Email Templates*: i link usano `{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=email` (conferma) e `...&type=recovery` (password), così funzionano anche aprendo l'email su un altro telefono e sulle anteprime.
+  - Le prove vere (registrazione, email) si fanno sull'anteprima della PR con il proprio account: account di prova sul database di produzione non se ne creano.
 - **Sicurezza:** regole e controlli in `docs/SECURITY.md`. Il 14/12/2026: intestazioni di sicurezza in `next.config.ts`, limite ai tentativi della password delle statistiche (il cookie ora ha un gettone, non la password) e al feedback, `npm audit fix` (css-what).
 
 ## Area squadra: calendario e paste (dal 25/11/2026)

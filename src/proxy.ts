@@ -28,5 +28,5 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // sessione aggiornata dove servono i dati riservati: admin, area squadra e schede giocatore
-  matcher: ["/admin/:path*", "/area-squadra/:path*", "/giocatori/:path*"],
+  matcher: ["/admin/:path*", "/area-squadra/:path*", "/giocatori/:path*", "/account/:path*", "/accedi"],
 };

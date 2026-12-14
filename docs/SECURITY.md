@@ -21,6 +21,7 @@ Questa guida dice cosa non si fa mai, dove stanno i controlli e cosa verificare 
 - Le pagine riservate passano dal proxy (`src/proxy.ts`: `/admin`, `/area-squadra`, `/giocatori`) e **ogni server action** chiama `requireAdmin()` o `requireStaff()` (`src/lib/admin/auth.ts`), direttamente o tramite `run()` in `src/lib/admin/actions.ts`.
 - Le funzioni del database `security definer` che fanno cose da admin controllano `is_admin()` / `is_staff()` all'inizio (es. `admin_set_role`, `import_live_report`, `live_chat_moderate`, `set_stats_password`).
 - Quelle chiamabili da chiunque sono volute: `is_admin()` e simili (per un visitatore rispondono `false`), `live_chat_send` (con filtri e limiti), `push_subscribe`/`push_unsubscribe`, `check_stats_password` e `stats_unlock_token` (limitate, vedi sotto), `check_stats_token`, `release_stats`.
+- **Tifosi registrati** (Google o email con conferma): un account qui non ha nessun ruolo. La tabella `profiles` si scrive solo per il proprio `id` e solo nella colonna `nickname`; `delete_my_account()` cancella l'account e non vale per chi ha un ruolo. I redirect dopo il login accettano solo percorsi interni (`safeNext`).
 - **Account veri sul sito di produzione non si creano per prova**: per provare l'area admin c'è il database locale (NOTE.md).
 - Da attivare nella dashboard di Supabase se il piano lo permette: *Leaked password protection* (rifiuta le password già finite in fughe di dati).
 
