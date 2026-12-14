@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { IconLock } from "@/components/icons";
+import { CookieConsent, CookiePreferencesLink } from "@/components/cookie-consent";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { WhatsNew } from "@/components/whats-new";
 import { BottomNav, BottomNavView, FeedbackLink, FeedbackLinkView, TopNavLinks, TopNavLinksView } from "@/components/navigation";
@@ -40,9 +41,9 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-6 md:pb-16">{children}</main>
-      <footer className="hidden border-t border-border py-8 md:block">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-6 px-4 text-sm text-muted">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-8 pt-6 md:pb-16">{children}</main>
+      <footer className="border-t border-border pb-[calc(6rem+env(safe-area-inset-bottom))] pt-5 md:py-8">
+        <div className="mx-auto hidden max-w-6xl items-center justify-between gap-6 px-4 text-sm text-muted md:flex">
           <span className="flex items-center gap-2.5">
             <Image src="/brand/logo-160.png" alt="" width={160} height={118} className="logo-chip h-7 w-auto" />
             <span>
@@ -63,7 +64,13 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
             ))}
           </nav>
         </div>
-        <p className="mx-auto mt-4 max-w-6xl px-4 text-xs text-muted/70">Dati da box score, Excel storici e Livescore CSI Bologna.</p>
+        <p className="mx-auto mt-4 hidden max-w-6xl px-4 text-xs text-muted/70 md:block">Dati da box score, Excel storici e Livescore CSI Bologna.</p>
+        <div className="mx-auto flex max-w-6xl flex-wrap gap-x-4 gap-y-1 px-4 text-xs text-muted/80 md:mt-2">
+          <Link href="/privacy" className="hover:text-text">
+            Privacy e cookie
+          </Link>
+          <CookiePreferencesLink className="hover:text-text" />
+        </div>
       </footer>
       <Suspense fallback={<BottomNavView seasonSlug={seasonSlug} pathname="" />}>
         <BottomNav seasonSlug={seasonSlug} />
@@ -71,6 +78,7 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
       <Suspense fallback={null}>
         <WhatsNew seasonSlug={seasonSlug} />
       </Suspense>
+      <CookieConsent />
     </>
   );
 }

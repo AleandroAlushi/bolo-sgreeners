@@ -34,11 +34,14 @@ export async function getStatsLock(): Promise<StatsLock | null> {
   return data ? { matchId: data.match_id } : null;
 }
 
-/** Sbloccate su questo telefono (password giusta nel cookie) o chi prende le statistiche (admin e Statistiche). */
+/**
+ * Sbloccate su questo telefono (nel cookie c'è il gettone dato dalla password giusta, non la password)
+ * o chi prende le statistiche (admin e Statistiche).
+ */
 export async function isStatsUnlocked(): Promise<boolean> {
-  const pw = (await cookies()).get(UNLOCK_COOKIE)?.value;
-  if (pw) {
-    const { data } = await createPublicClient().rpc("check_stats_password", { pw });
+  const token = (await cookies()).get(UNLOCK_COOKIE)?.value;
+  if (token) {
+    const { data } = await createPublicClient().rpc("check_stats_token", { token });
     if (data === true) return true;
   }
   return (await getStaff()) !== null;

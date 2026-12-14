@@ -1239,8 +1239,14 @@ isOneToOne: true
 "check_stats_password":
 { Args: { "pw": string }; Returns: boolean
                            },
+"check_stats_token":
+{ Args: { "token": string }; Returns: boolean
+                           },
 "release_stats":
 { Args: { "pw": string }; Returns: number
+                           },
+"stats_unlock_token":
+{ Args: { "pw": string }; Returns: string | null
                            },
 "stats_password_is_set":
 { Args: Record<PropertyKey, never>; Returns: boolean

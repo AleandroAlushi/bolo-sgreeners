@@ -131,6 +131,15 @@ npx tsx --env-file-if-exists=.env.local scripts/caricature/carica.ts <slug> data
 - Le immagini stanno nello storage, in `staff/easter-egg/<slug>-evil.jpg`; gli originali e le figurine in `data/private/caricature/evil/`. Quella del coach era uno screenshot del sito con le frecce del visualizzatore: `pulisci-coach.cjs` le toglie.
 - Codice: `src/components/staff-easter-egg.tsx`; le foto e la stagione sono in cima alla pagina Staff.
 
+## Privacy, cookie, analytics e sicurezza (dal 14/12/2026)
+
+- **Titolare dei dati:** Aleandro Alushi (non esiste un'associazione), contatto la sua email. Pagina `/privacy` (`src/app/(site)/privacy/page.tsx`): va aggiornata, con la data, ogni volta che il sito raccoglie dati nuovi o usa un servizio esterno nuovo (es. la registrazione per i pronostici).
+- **Vercel Web Analytics e Speed Insights** (nel layout principale): senza cookie, niente consenso. Vanno accesi una volta nella dashboard di Vercel (Analytics e Speed Insights → Enable).
+- **Microsoft Clarity**: solo con il consenso, mai in `/admin` e `/area-squadra`. Parte solo se su Vercel c'è `NEXT_PUBLIC_CLARITY_ID`; senza, niente banner. Nella dashboard di Clarity va messo il mascheramento "Strict".
+- **Banner dei cookie** (`src/components/cookie-consent.tsx`, `src/lib/consent.ts`): "Rifiuta" uguale ad "Accetta", la X vale come rifiuto, la scelta dura 6 mesi, si cambia da "Preferenze cookie" nel footer (ora visibile anche dal telefono). Aggiungendo un servizio che traccia: alzare `CONSENT_VERSION`, così il banner ricompare a tutti.
+- **Niente partita IVA**: non è un'attività. I font sono già nel sito (nessuna richiesta a Google).
+- **Sicurezza:** regole e controlli in `docs/SECURITY.md`. Il 14/12/2026: intestazioni di sicurezza in `next.config.ts`, limite ai tentativi della password delle statistiche (il cookie ora ha un gettone, non la password) e al feedback, `npm audit fix` (css-what).
+
 ## Area squadra: calendario e paste (dal 25/11/2026)
 
 - **Calendario mensile** (frecce per cambiare mese): allenamenti con orario (lunedì 22:00–23:30, giovedì 21:30–23:00, colonna `training_schedule.times`), partite con orario e durata ipotizzata di 1h30, "Auguri <soprannome>!", paste e pause. Codice: `src/components/team-calendar.tsx`, `src/lib/domain/team-calendar.ts`.
