@@ -21,7 +21,7 @@ export function ThemeToggle() {
         }
         document.querySelector('meta[name="theme-color"]')?.setAttribute("content", light ? THEME_COLORS.light : THEME_COLORS.dark);
       }}
-      className="inline-flex items-center rounded-full px-3 py-1.5 text-muted transition-colors hover:bg-surface-2 hover:text-text"
+      className="inline-flex items-center rounded-full px-2 py-1.5 text-muted transition-colors hover:bg-surface-2 hover:text-text sm:px-3"
     >
       <IconMoon size={16} className="theme-when-dark" />
       <IconSun size={16} className="theme-when-light" />

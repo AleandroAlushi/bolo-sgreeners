@@ -742,6 +742,19 @@ isOneToOne: false
                   }
                   Relationships: [
                     ]
+                },"profiles": {
+                  Row: {
+                    "age_confirmed_at": string,"created_at": string,"id": string,"nickname": string,"privacy_accepted_at": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id": string,"nickname": string
+                  }
+                  Update: {
+                    "nickname"?: string
+                  }
+                  Relationships: [
+                    ]
                 },"push_subscriptions": {
                   Row: {
                     "auth": string,"created_at": string,"endpoint": string,"last_ok_at": string | null,"p256dh": string,"user_agent": string | null
@@ -1195,7 +1208,10 @@ isOneToOne: true
                 }
           }
           Functions: {
-            "admin_list_access":
+            "delete_my_account":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"admin_list_access":
 { Args: Record<PropertyKey, never>; Returns: {
               "email": string,"last_sign_in_at": string,"role": string,"user_id": string
             }[]
@@ -1239,8 +1255,14 @@ isOneToOne: true
 "check_stats_password":
 { Args: { "pw": string }; Returns: boolean
                            },
+"check_stats_token":
+{ Args: { "token": string }; Returns: boolean
+                           },
 "release_stats":
 { Args: { "pw": string }; Returns: number
+                           },
+"stats_unlock_token":
+{ Args: { "pw": string }; Returns: string | null
                            },
 "stats_password_is_set":
 { Args: Record<PropertyKey, never>; Returns: boolean

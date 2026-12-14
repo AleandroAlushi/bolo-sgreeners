@@ -33,6 +33,6 @@ export async function sendFeedback(_: ActionState | null, fd: FormData): Promise
     page: p.data.page,
     user_agent: userAgent,
   });
-  if (error) return fail("Invio non riuscito, riprova tra poco.");
+  if (error) return fail(/troppi messaggi/i.test(error.message) ? "Troppi messaggi in poco tempo: riprova tra qualche minuto." : "Invio non riuscito, riprova tra poco.");
   return ok("Grazie! Il messaggio è arrivato.");
 }
