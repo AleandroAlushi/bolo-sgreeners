@@ -30,7 +30,7 @@ async function Account() {
     return (
       <>
         <h1 className="display mt-1 text-5xl leading-none">Ultimo passo</h1>
-        <p className="mb-6 mt-3 text-muted">Scegli il soprannome con cui comparirai nei pronostici.</p>
+        <p className="mb-6 mt-3 text-muted">Scegli il soprannome con cui comparirai sul sito.</p>
         <div className="card p-5">
           <ActionForm action={saveProfile} submitLabel="Crea il profilo">
             <Field label="Soprannome" hint={NICKNAME_HINT}>

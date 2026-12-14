@@ -30,7 +30,7 @@ export default function LoginPage({ searchParams }: PageProps<"/accedi">) {
     <div className="mx-auto max-w-sm py-6">
       <p className="eyebrow text-secondary">Il tuo profilo Sgreeners</p>
       <h1 className="display mt-1 text-5xl leading-none">Accedi</h1>
-      <p className="mb-6 mt-3 text-muted">Con un profilo potrai partecipare ai pronostici delle partite.</p>
+      <p className="mb-6 mt-3 text-muted">Crea il tuo profilo da tifoso degli Sgreeners.</p>
       <Suspense fallback={<LoadingBlock rows={4} />}>
         <Panel searchParams={searchParams} />
       </Suspense>

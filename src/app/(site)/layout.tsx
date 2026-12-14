@@ -1,8 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
-import { IconLock } from "@/components/icons";
-import { AccountLink } from "@/components/account/account-link";
+import { AccountLink, AccountLinkView, TeamAreaLink, TeamAreaLinkView } from "@/components/account/account-link";
 import { CookieConsent, CookiePreferencesLink } from "@/components/cookie-consent";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { WhatsNew } from "@/components/whats-new";
@@ -31,15 +30,12 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
             <Suspense fallback={<FeedbackLinkView pathname="" />}>
               <FeedbackLink />
             </Suspense>
-            <AccountLink />
-            <Link
-              href="/area-squadra"
-              title="Area squadra (riservata)"
-              className="inline-flex items-center gap-1 rounded-full px-2 py-1.5 text-sm font-semibold text-muted transition-colors hover:bg-surface-2 hover:text-text sm:px-3"
-            >
-              <IconLock size={16} />
-              <span className="hidden lg:inline">Area squadra</span>
-            </Link>
+            <Suspense fallback={<AccountLinkView pathname="" />}>
+              <AccountLink />
+            </Suspense>
+            <Suspense fallback={<TeamAreaLinkView pathname="" />}>
+              <TeamAreaLink />
+            </Suspense>
           </div>
         </div>
       </header>
