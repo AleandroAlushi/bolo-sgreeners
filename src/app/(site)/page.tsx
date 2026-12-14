@@ -172,12 +172,29 @@ export default async function HomePage() {
             { href: `${base}/statistiche`, label: "Statistiche", icon: <IconChart size={22} /> },
             { href: "/stagioni", label: "Archivio stagioni", icon: <IconArchive size={22} /> },
           ].map((l) => (
-            <Link key={l.href} href={l.href} className="card lift flex flex-col gap-3 p-4 hover:border-primary/40 hover:text-primary">
+            <Link key={l.href} href={l.href} className="card lift flex flex-col gap-3 p-4 last:col-span-2 hover:border-primary/40 hover:text-primary sm:last:col-span-1">
               <span className="text-secondary">{l.icon}</span>
               <span className="display text-2xl leading-none">{l.label}</span>
             </Link>
           ))}
         </div>
+        {/* il gioco di Bertuz: pagina statica a sé (public/head-basket), si gioca in orizzontale */}
+        <a href="/head-basket/index.html" className="glow-panel lift mt-3 flex items-center gap-4 rounded-2xl border border-border p-4 sm:p-5">
+          <span className="flex shrink-0 -space-x-4" aria-hidden>
+            {/* eslint-disable-next-line @next/next/no-img-element -- teste del gioco, file statici */}
+            <img src="/head-basket/teste/filippo-bertuzzi.webp" alt="" className="h-16 w-auto drop-shadow-lg sm:h-20" />
+            {/* eslint-disable-next-line @next/next/no-img-element -- teste del gioco, file statici */}
+            <img src="/head-basket/teste/matteo-mazzanti.webp" alt="" className="h-16 w-auto drop-shadow-lg sm:h-20" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="eyebrow block text-secondary">Il gioco di Bertuz</span>
+            <span className="display block text-3xl leading-none sm:text-4xl">Sgreeners Head Basket</span>
+            <span className="mt-1 block text-sm text-text/85">Uno contro uno a testoni, contro il computer o sfidando un amico.</span>
+          </span>
+          <span className="display shrink-0 text-3xl text-primary" aria-hidden>
+            ›
+          </span>
+        </a>
       </section>
     </div>
   );

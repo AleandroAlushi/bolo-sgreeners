@@ -77,7 +77,12 @@ export function WhatsNew({ seasonSlug }: { seasonSlug: string | null }) {
             );
             return (
               <li key={item.title}>
-                {href ? (
+                {item.href ? (
+                  // pagina statica fuori dal sito Next (es. il gioco): link normale
+                  <a href={item.href} onClick={close} className="-m-1.5 flex gap-3 rounded-xl p-1.5 transition-colors hover:bg-surface-2">
+                    {body}
+                  </a>
+                ) : href ? (
                   <Link href={href} onClick={close} className="-m-1.5 flex gap-3 rounded-xl p-1.5 transition-colors hover:bg-surface-2">
                     {body}
                   </Link>

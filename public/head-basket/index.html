@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#070907">
+<title>Sgreeners Head Basket</title>
+<meta name="description" content="Uno contro uno con le teste degli Sgreeners: mosse speciali, torneo, personaggio segreto e sfida online con un amico.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage"><canvas id="c" width="1280" height="640"></canvas></div>
+<div id="hudbtn"><button id="mute">Audio sì</button><button id="pauseBtn">Pausa</button><button id="fullBtn">Schermo intero</button></div>
+
+<section class="screen on" id="menu">
+  <div id="heads"></div>
+  <h1>Sgreeners<br><span>Head Basket</span></h1>
+  <p class="sub">Uno contro uno, teste enormi e due canestri. Scegli il tuo Sgreener e usa la sua mossa speciale.</p>
+  <div class="row">
+    <button class="primary" data-mode="cpu">1 giocatore</button>
+    <button data-mode="online">Sfida un amico</button>
+    <button data-mode="duo">2 sulla tastiera</button>
+    <button data-mode="cup">Torneo</button>
+    <button data-go="help">Comandi</button>
+  </div>
+  <div class="row" id="diff"></div>
+  <a class="back" href="/">← Torna al sito</a>
+</section>
+
+<section class="screen" id="help">
+  <h2>Comandi</h2>
+  <table>
+    <tr><td></td><td class="disp">Giocatore 1</td><td class="disp">Giocatore 2</td></tr>
+    <tr><td>Muovi</td><td><kbd>A</kbd> <kbd>D</kbd></td><td><kbd>←</kbd> <kbd>→</kbd></td></tr>
+    <tr><td>Salta</td><td><kbd>W</kbd></td><td><kbd>↑</kbd></td></tr>
+    <tr><td>Tira / ruba</td><td><kbd>Spazio</kbd></td><td><kbd>Invio</kbd> o <kbd>M</kbd></td></tr>
+    <tr><td>Mossa speciale</td><td><kbd>S</kbd></td><td><kbd>↓</kbd></td></tr>
+  </table>
+  <ul class="rules">
+    <li><b>Attacco.</b> Tocca il pallone per prenderlo e tira: in cima al salto sei molto più preciso. Saltando sotto il ferro schiacci. Oltre l'arco sul parquet il tiro vale 3 (sopra la testa compare <b>3PT</b>). Hai 8 secondi per tirare.</li>
+    <li><b>Difesa.</b> Mettiti davanti: chi ha la palla non ti passa attraverso. Senza palla il tasto del tiro allunga la mano: rubi più facilmente mentre l'altro palleggia. Salta davanti a un tiro o sotto il ferro per stopparlo; un tiro con te addosso sbaglia molto di più.</li>
+    <li><b>Mossa speciale.</b> Quando la barra è piena. Stoppate e palle rubate la caricano di più.</li>
+    <li><b>Sfida un amico.</b> Scegli il tuo Sgreener e mandagli il link: si gioca ognuno dal suo telefono o computer.</li>
+  </ul>
+  <p class="sub"><kbd>Esc</kbd> mette in pausa (non nelle sfide online).</p>
+  <button class="primary" data-go="menu">Indietro</button>
+</section>
+
+<section class="screen" id="select">
+  <h2 id="selTitle">Scegli il giocatore</h2>
+  <div id="grid"></div>
+  <div id="info"></div>
+  <div class="row"><button data-go="menu">Menu</button><button id="rnd">A caso</button><button class="primary" id="ok">Conferma</button></div>
+</section>
+
+<section class="screen" id="lobby">
+  <h2 id="lobbyTitle">Sfida un amico</h2>
+  <p class="sub" id="lobbyText"></p>
+  <div id="lobbyLink">
+    <code id="lobbyUrl"></code>
+    <div class="row"><button class="primary" id="share">Condividi</button><button id="copy">Copia link</button></div>
+    <p class="sub" id="lobbyStatus"></p>
+  </div>
+  <div class="row"><button id="lobbyBack">Annulla</button></div>
+</section>
+
+<section class="screen" id="pause">
+  <h2>Pausa</h2>
+  <div class="row"><button class="primary" id="resume">Riprendi</button><button data-go="menu">Esci</button></div>
+</section>
+
+<section class="screen" id="end">
+  <h1 id="endTitle"></h1>
+  <p class="sub" id="endText"></p>
+  <div class="row"><button class="primary" id="again">Rivincita</button><button data-go="menu">Menu</button></div>
+</section>
+
+<div id="touch">
+  <div><button data-k="l">◀</button><button data-k="r">▶</button></div>
+  <div><button data-k="s">★</button><button data-k="k">Tiro</button><button data-k="j">▲</button></div>
+</div>
+
+<div id="rotate"><div>📱↻</div><p>Gira il telefono in orizzontale</p></div>
+
+<script src="game.js"></script>
+</body>
+</html>
