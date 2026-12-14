@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 import { Field, Input } from "@/components/admin/fields";
 import { ActionForm } from "@/components/admin/form";
 import { cx } from "@/components/ui";
+import { GoogleSignIn } from "./google-sign-in";
 import { requestPasswordReset, signInWithEmail, signInWithGoogle, signUpWithEmail } from "@/lib/account/actions";
 import { NICKNAME_HINT } from "@/lib/account/rules";
 
@@ -52,7 +53,7 @@ export function LoginPanel({ next, error }: { next: string; error?: string }) {
           {error}
         </p>
       )}
-      <GoogleButton next={next} />
+      <GoogleSignIn next={next} fallback={<GoogleButton next={next} />} />
       <div className="my-4 flex items-center gap-3 text-xs uppercase tracking-wide text-muted">
         <span className="h-px flex-1 bg-border" /> oppure con l&apos;email <span className="h-px flex-1 bg-border" />
       </div>
