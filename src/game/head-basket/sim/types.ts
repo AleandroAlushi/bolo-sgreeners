@@ -1,0 +1,60 @@
+/**
+ * Tipi condivisi della simulazione: i comandi (dati, uguali per persone e computer) e gli eventi
+ * (cose da far vedere o sentire: la simulazione non disegna e non suona niente).
+ */
+
+export type Side = 0 | 1;
+
+/** comandi di un giocatore in un passo: tasti tenuti e tasti appena premuti */
+export interface Input {
+  left: boolean;
+  right: boolean;
+  /** salto tenuto (lasciando presto si salta meno) */
+  jump: boolean;
+  /** appena premuti in questo passo */
+  jumpPressed: boolean;
+  handPressed: boolean;
+  dashPressed: boolean;
+  powerPressed: boolean;
+  movePressed: boolean;
+}
+
+export const NO_INPUT: Input = {
+  left: false,
+  right: false,
+  jump: false,
+  jumpPressed: false,
+  handPressed: false,
+  dashPressed: false,
+  powerPressed: false,
+  movePressed: false,
+};
+
+export type SoundName =
+  | "whistle"
+  | "buzzer"
+  | "dribble"
+  | "jump"
+  | "shot"
+  | "swish"
+  | "net"
+  | "rim"
+  | "board"
+  | "bounce"
+  | "dunk"
+  | "block"
+  | "steal"
+  | "miss"
+  | "dash"
+  | "catch"
+  | "crowd";
+
+export type GameEvent =
+  | { k: "sound"; name: SoundName; vol?: number }
+  | { k: "banner"; text: string; color?: string; big?: boolean }
+  | { k: "score"; side: Side; pts: number; kind: "jump" | "dunk"; swish: boolean; x: number; y: number }
+  | { k: "net"; side: Side; power: number }
+  | { k: "shake"; power: number }
+  | { k: "slowmo"; time: number }
+  | { k: "zoom"; x: number; y: number; time: number }
+  | { k: "burst"; x: number; y: number; color: string; n: number };
