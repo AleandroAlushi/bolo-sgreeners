@@ -131,16 +131,39 @@ npx tsx --env-file-if-exists=.env.local scripts/caricature/carica.ts <slug> data
 - Le immagini stanno nello storage, in `staff/easter-egg/<slug>-evil.jpg`; gli originali e le figurine in `data/private/caricature/evil/`. Quella del coach era uno screenshot del sito con le frecce del visualizzatore: `pulisci-coach.cjs` le toglie.
 - Codice: `src/components/staff-easter-egg.tsx`; le foto e la stagione sono in cima alla pagina Staff.
 
-## Gioco: Sgreeners Head Basket (dal 14/12/2026)
+## Gioco: Sgreeners Head Basket (rifatto il 15/12/2026)
 
-- Gioco di Filippo Bertuzzi "Bertuz": uno contro uno con le teste delle caricature, mosse speciali (battute della squadra), torneo e personaggio segreto (J, si sblocca vincendo il torneo).
-- È una pagina statica in `public/head-basket/` (HTML, CSS e un solo `game.js`, senza build): si apre su `/head-basket/index.html`. Dal 14/12/2026 è nel sito: riquadro in fondo alla home (sotto "Tutto sugli Sgreeners") e voce nella finestra Novità; nel menu del gioco c'è "← Torna al sito" (nell'app su iPhone non c'è il tasto indietro). In partita chiede l'orizzontale. Su Android il blocco della rotazione funziona solo a schermo intero: la schermata "Gira il telefono" ha "Gira lo schermo" (schermo intero e orizzontale; nell'app del sito il manifest blocca il verticale) e "Non si gira? Gira il gioco", che ruota il gioco di 90° con il CSS (classe `ruota`) per chi ha la rotazione bloccata, anche su iPhone.
-- **Sfida un amico:** chi crea la sfida manda un link (`…#sfida=<codice>`). Le due finestre si parlano con Supabase Realtime (canale `hb-<codice>`, solo broadcast, niente database). La partita gira sul dispositivo di chi ha creato la sfida, che manda lo stato 20 volte al secondo; l'altro manda solo i tasti. URL e chiave anon li dà `src/app/head-basket/config.json/route.ts`, perché il repo è pubblico e le chiavi non vanno nei file. Fuori dal sito (file aperto da disco) l'online non funziona.
-- **Teste:** rifatte dai disegni originali di Gemini con `data/private/caricature/teste-gioco/teste.py` (trova la testa ritagliata da Bertuz dentro il disegno, scontorna con la chiave di colore, taglia il collo e aggiunge il contorno). Biolco v2 ha il bagliore della stella: per lui tiene solo l'interno del contorno nero.
-- **Staff (dal 14/12/2026):** Cassa (Time-out!), Ceso (Il gigante col boombox), Peppo (Maui all'attacco, con Maui ritagliato dalla sua caricatura), Aleandro (Catapulta). Versioni evil di Cassa e Cesare: bloccate finché sullo stesso telefono non si sblocca l'easter egg dei tiri liberi della pagina Staff (localStorage `sg-staff-evil`). Teste fatte con `data/private/caricature/teste-gioco/staff.py`: riquadro, riga sotto le orecchie e ellisse della mascella scelti a mano (sopra la riga la testa resta intera, sotto si chiude con l'ellisse; tela con margine perché il contorno scuro giri su tutto il bordo); gli evil partono da uno scontorno con rembg (`isnet-general-use`).
-- **iPhone (dal 14/12/2026):** campo, menu e tasti fuori da notch e Dynamic Island (safe area; margine intero solo dal lato dell'isola, letto da `window.orientation`); tasti touch "al dito più vicino" (si scivola da ◀ a ▶, più dita insieme); Audio/Pausa in alto. Nel browser la barra di Safari non si toglie: dall'app Sgreeners installata non c'è, oppure il gioco si aggiunge alla schermata Home come app a sé (`manifest.webmanifest`, icone `icon-*.png`), e nel browser dell'iPhone il menu lo suggerisce.
-- **Equilibrio** (rifatto perché difendere era troppo difficile): i corpi non si attraversano, il furto riesce più spesso mentre l'altro palleggia, schiacciata solo da vicino e stoppabile, tiro contestato molto meno preciso. Prova veloce: 10 partite computer contro computer al livello difficile danno circa 10 punti a testa.
-- **Nitidezza (14/12/2026):** la tela si disegna alla risoluzione vera dello schermo (`K` in `game.js` = dimensione mostrata × `devicePixelRatio`, al massimo 2,5); il gioco ragiona sempre in unità 1280×640. Le teste (circa 550 px di altezza) bastano anche così.
+- **Il gioco è dell'utente**, che decide come deve essere. L'idea è sua: partire da Head Soccer e metterlo nell'app Sgreeners. Bertuz ha fatto la prima versione con Claude.
+- Il 15/12/2026 è stato rifatto come gioco vero, ispirato al **modo di giocare** di Basketball Arena (Masomo): velocità, salti, mosse realistiche, giocatori interi con le scarpe.
+  - Niente nome, grafica, interfaccia o suoni copiati.
+  - Niente partite con sconosciuti né progressi dei giocatori: ci giocano solo Sgreeners, amici e famiglie (scelta dell'utente).
+- **Pagina:** `/head-basket` (`src/app/head-basket/page.tsx`), con il suo manifest `app.webmanifest`: aggiunta alla schermata Home diventa un'app a sé, a tutto schermo e in orizzontale. Collegata dal riquadro in fondo alla home e dalla finestra Novità.
+- **Codice** in `src/game/head-basket/`, un file per ogni parte:
+  - `match.ts`: regole (tiri, terzo tempo, schiacciate, stoppate, interferenza, rubate, rimbalzi, 8 secondi, golden basket);
+  - `physics.ts`: il pallone con **planck.js** (motore fisico Box2D), con ferro, tabellone, retina e sagome dei giocatori;
+  - `pose.ts`: lo scheletro (cinematica inversa per gomiti e ginocchia);
+  - `player.ts`, `ai.ts` (il computer), `specials.ts` (le mosse speciali), `shooting.ts` (traiettoria ed errore del tiro);
+  - `render/` (disegno), `audio.ts` (suoni sintetizzati), `input.ts` (tastiera e touch), `net.ts` e `snapshot.ts` (sfida online), `game.ts` (modalità e schermate).
+  - Le schermate (React) sono in `src/components/head-basket/`.
+- **Corpi:** testa della caricatura (`public/head-basket/teste/`), corpo disegnato dal gioco. Canotta nera con numero arancione e bordi verde neon (rossi per gli evil), pantaloncini neri o azzurri come nelle caricature, scarpe verde neon. Il colore della pelle viene dalla caricatura ed è in `roster.ts`.
+- **Mosse:**
+  - Tiro: da fermo il giocatore salta e tira da solo; saltando e tirando in cima al salto c'è il "rilascio perfetto".
+  - Vicino al ferro: terzo tempo da terra, schiacciata in aria.
+  - Doppio tocco su ◀/▶: crossover (può rompere le caviglie al difensore) o step-back.
+  - Il pallone sopra il ferro non si tocca (interferenza).
+- **Equilibrio** (`npx tsx scripts/head-basket/sim.ts [partite] [livello 0-2]`, computer contro computer): al livello difficile circa 10 punti a testa al minuto, 45% al tiro (da sotto circa 65%, dalla media 45%, da 3 circa 33%).
+  - La fisica del ferro è generosa: l'errore del tiro (`shotSigma`) è tarato su quella.
+  - Le prove sono in `tests/head-basket/`.
+- **Sfida un amico:** link `…/head-basket#sfida=<codice>`, con Supabase Realtime (canale `hb-<codice>`, solo messaggi, niente database). La partita gira sul dispositivo di chi crea la sfida, che manda lo stato 20 volte al secondo; l'amico manda solo i tasti.
+- **Sblocchi** (sul telefono, localStorage):
+  - J si sblocca vincendo il torneo (`shs_bsecret`, come nel gioco vecchio);
+  - le versioni evil di Cassa e Ceso con i tiri liberi della pagina Staff (`sg-staff-evil`).
+- **Telefono:**
+  - Fuori da notch e Dynamic Island; i tasti touch valgono "al dito più vicino".
+  - In verticale compare "Gira il telefono", con "Gira lo schermo" (schermo intero e orizzontale, Android) e "Non si gira? Gira il gioco" (ruota il gioco di 90° per chi ha la rotazione bloccata).
+  - Mentre c'è quella schermata la partita è in pausa.
+- **In sviluppo:** dalla console `window.__hb` è il gioco; con `__hb.autoplay = true` il computer gioca anche al posto tuo (per le prove).
+- **Teste:** rifatte dai disegni originali di Gemini con `data/private/caricature/teste-gioco/teste.py` e `staff.py` (vedi lì come).
 
 ## Privacy, cookie, analytics e sicurezza (dal 14/12/2026)
 

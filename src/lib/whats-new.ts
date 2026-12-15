@@ -14,15 +14,14 @@ export interface WhatsNewItem {
 }
 
 export const WHATS_NEW: { id: string; date: string; items: WhatsNewItem[] } = {
-  // stesso id del primo annuncio del gioco: chi l'ha già visto non la rivede
-  id: "2026-12-14",
-  date: "14 dicembre 2026",
+  id: "2026-12-15",
+  date: "15 dicembre 2026",
   items: [
     {
       emoji: "🏀",
-      title: "Nuovo gioco: Sgreeners Head Basket",
-      text: "Il gioco di Bertuz: uno contro uno con le teste degli Sgreeners. Lo trovi in fondo alla home, si gioca col telefono in orizzontale.",
-      href: "/head-basket/index.html",
+      title: "Head Basket rifatto da capo",
+      text: "Giocatori interi con le scarpe, schiacciate, stoppate, crossover e step-back, rimbalzi veri sul ferro. Si gioca col telefono in orizzontale.",
+      href: "/head-basket",
     },
   ],
 };
