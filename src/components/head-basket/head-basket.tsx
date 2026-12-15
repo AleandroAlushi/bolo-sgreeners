@@ -61,7 +61,12 @@ export default function HeadBasket() {
     const family = getComputedStyle(document.documentElement).getPropertyValue("--font-display").trim();
     g.setFont(`${family ? family + ", " : ""}Impact, "Arial Narrow", sans-serif`);
     setGame(g);
-    if (process.env.NODE_ENV === "development") (window as unknown as { __hb?: Game }).__hb = g;
+    if (process.env.NODE_ENV === "development") {
+      (window as unknown as { __hb?: Game }).__hb = g;
+      // /head-basket#pose=<personaggio>: foglio con tutte le pose (per controllare il corpo)
+      const pose = /pose=([a-z-]+)/.exec(location.hash)?.[1];
+      if (pose) g.poseSheet = pose;
+    }
 
     const fit = () => {
       const st = stageRef.current;

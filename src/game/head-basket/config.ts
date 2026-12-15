@@ -153,10 +153,10 @@ export const CONFIG = {
 
   /** dove sta la palla in mano, rispetto ai piedi (avanti, in su): in aria davanti al viso, in schiacciata sopra */
   hold: {
-    airX: 30,
-    airY: 132,
-    dunkX: 34,
-    dunkY: 150,
+    airX: 34,
+    airY: 160,
+    dunkX: 36,
+    dunkY: 172,
   },
 
   dribble: {

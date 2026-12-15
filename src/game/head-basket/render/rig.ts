@@ -4,7 +4,7 @@
  * Sopra, la testa della caricatura. Gli arti dietro sono un po' più scuri, per dare profondità.
  */
 import { headSrc, type Character } from "../characters";
-import { BODY, type Hand, type Limb, type Pose, type V } from "./pose";
+import { BODY, TORSO_POINTS, type Hand, type Limb, type Pose, type V } from "./pose";
 
 type PartName = "busto" | "pantaloncini" | "coscia" | "gamba" | "scarpa" | "braccio" | "avambraccio-aperta" | "avambraccio-coppa" | "avambraccio-pugno";
 export type Kit = "nera" | "bianca";
@@ -15,15 +15,15 @@ export type Kit = "nera" | "bianca";
  * rispetto alla lunghezza (corpo tozzo da cartone, testa grande).
  */
 const PARTS: Record<PartName, { a: V; b: V; thick: number }> = {
-  busto: { a: { x: 0.55, y: 0.07 }, b: { x: 0.57, y: 0.92 }, thick: 1.32 },
-  pantaloncini: { a: { x: 0.5, y: 0.1 }, b: { x: 0.46, y: 0.78 }, thick: 1.45 },
-  coscia: { a: { x: 0.51, y: 0.08 }, b: { x: 0.48, y: 0.92 }, thick: 1.55 },
-  gamba: { a: { x: 0.6, y: 0.08 }, b: { x: 0.42, y: 0.92 }, thick: 1.4 },
-  scarpa: { a: { x: 0.36, y: 0.14 }, b: { x: 0.36, y: 0.14 }, thick: 1 },
-  braccio: { a: { x: 0.56, y: 0.09 }, b: { x: 0.38, y: 0.91 }, thick: 1.3 },
-  "avambraccio-aperta": { a: { x: 0.3, y: 0.07 }, b: { x: 0.62, y: 0.92 }, thick: 1.15 },
-  "avambraccio-coppa": { a: { x: 0.29, y: 0.07 }, b: { x: 0.66, y: 0.93 }, thick: 1.15 },
-  "avambraccio-pugno": { a: { x: 0.32, y: 0.07 }, b: { x: 0.62, y: 0.93 }, thick: 1.15 },
+  busto: { a: { x: 0.55, y: 0.06 }, b: { x: 0.5, y: 0.96 }, thick: 1.2 },
+  pantaloncini: { a: { x: 0.5, y: 0.1 }, b: { x: 0.46, y: 0.78 }, thick: 1.3 },
+  coscia: { a: { x: 0.68, y: 0.08 }, b: { x: 0.42, y: 0.93 }, thick: 1.45 },
+  gamba: { a: { x: 0.72, y: 0.09 }, b: { x: 0.38, y: 0.9 }, thick: 1.35 },
+  scarpa: { a: { x: 0.27, y: 0.14 }, b: { x: 0.27, y: 0.14 }, thick: 1 },
+  braccio: { a: { x: 0.62, y: 0.17 }, b: { x: 0.33, y: 0.9 }, thick: 1.1 },
+  "avambraccio-aperta": { a: { x: 0.28, y: 0.06 }, b: { x: 0.62, y: 0.9 }, thick: 1 },
+  "avambraccio-coppa": { a: { x: 0.28, y: 0.06 }, b: { x: 0.65, y: 0.9 }, thick: 1 },
+  "avambraccio-pugno": { a: { x: 0.3, y: 0.06 }, b: { x: 0.6, y: 0.9 }, thick: 1 },
 };
 
 type Sprite = { img: CanvasImageSource; w: number; h: number; ready: boolean };
@@ -144,15 +144,13 @@ export function drawBody(c: CanvasRenderingContext2D, char: Character, pose: Pos
   // squash & stretch: dal basso, i piedi restano a terra
   c.scale(1 - pose.squash * 0.6, 1 + pose.squash);
 
-  // dietro: braccio e gamba lontani (più scuri)
-  arm(c, kit, pose.backArm, pose.backHand, true);
-  leg(c, kit, pose.backLeg, pose.backFoot, true);
-  // bacino con i pantaloncini, gamba davanti, busto
-  const pel = load(kit, "pantaloncini");
-  bone(c, pel.light, "pantaloncini", { x: pose.hip.x, y: pose.hip.y - 8 }, { x: pose.hip.x + 1, y: pose.hip.y + 18 });
-  leg(c, kit, pose.frontLeg, pose.frontFoot, false);
+  // ordine, dal più lontano: braccio avanti (dietro al busto), gambe, busto, testa, braccio vicino
+  arm(c, kit, pose.frontArm, pose.frontHand, true);
+  leg(c, kit, pose.frontLeg, pose.frontFoot, true);
+  leg(c, kit, pose.backLeg, pose.backFoot, false);
   const torso = load(kit, "busto");
-  bone(c, torso.light, "busto", pose.neck, { x: pose.hip.x, y: pose.hip.y + 4 });
+  const hc = { x: pose.neck.x - Math.sin(pose.lean) * TORSO_POINTS.hipCenter.y, y: pose.neck.y + Math.cos(pose.lean) * TORSO_POINTS.hipCenter.y };
+  bone(c, torso.light, "busto", pose.neck, hc);
   // numero sul petto
   if (char.num) {
     const cx = pose.hip.x + (pose.neck.x - pose.hip.x) * 0.5 + 5;
@@ -170,6 +168,9 @@ export function drawBody(c: CanvasRenderingContext2D, char: Character, pose: Pos
     c.fillText(char.num, 0, 0);
     c.restore();
   }
+  // braccio vicino alzato (tiro, stoppata, esultanza): passa dietro la testa, non sulla faccia
+  const nearUp = pose.backArm.end.y < pose.neck.y - 10;
+  if (nearUp) arm(c, kit, pose.backArm, pose.backHand, false);
   // testa (la caricatura)
   const img = head(char.id);
   if (img.complete && img.naturalWidth) {
@@ -187,6 +188,6 @@ export function drawBody(c: CanvasRenderingContext2D, char: Character, pose: Pos
     c.restore();
   }
   o.drawBall?.();
-  arm(c, kit, pose.frontArm, pose.frontHand, false);
+  if (!nearUp) arm(c, kit, pose.backArm, pose.backHand, false);
   c.restore();
 }

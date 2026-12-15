@@ -37,7 +37,20 @@ export interface Pose {
 }
 
 /** misure del corpo (in unità di gioco): corpo piccolo, testa grande */
-export const BODY = { hip: 50, torso: 38, thigh: 27, shin: 27, upperArm: 24, forearm: 34, head: 86 };
+export const BODY = { hip: 46, torso: 46, thigh: 25, shin: 25, upperArm: 26, forearm: 34, head: 86 };
+
+/**
+ * Punti del busto disegnato (di tre quarti, rivolto a destra), dal collo: x di lato (+ avanti),
+ * y lungo il busto verso il basso. Misurati sul disegno di Gemini: la spalla vicina a chi guarda è
+ * dietro (x negativo) e si vede grande; quella lontana è avanti, mezza nascosta.
+ */
+export const TORSO_POINTS = {
+  nearShoulder: { x: -15, y: 12 },
+  farShoulder: { x: 13, y: 10 },
+  nearHip: { x: -9, y: 44 },
+  farHip: { x: 6, y: 44 },
+  hipCenter: { x: 0, y: 46 },
+};
 
 export interface PoseInput {
   anim: Anim;
@@ -144,12 +157,16 @@ export function computePose(p: PoseInput): Pose {
     ff = { x: wide, y: 0 };
     bf = { x: -wide + 2, y: 0 };
   }
-  const fl = ik(add(hip, 4, 2), ff, B.thigh, B.shin, 1);
-  const bl = ik(add(hip, -4, 2), bf, B.thigh, B.shin, 1);
+  // punti del busto, che si inclina con il corpo
+  const onTorso = (q: V): V => ({ x: neck.x + q.x * Math.cos(lean) - q.y * Math.sin(lean), y: neck.y + q.x * Math.sin(lean) + q.y * Math.cos(lean) });
+  const farHip = onTorso(TORSO_POINTS.farHip);
+  const nearHip = onTorso(TORSO_POINTS.nearHip);
+  const fl = ik(farHip, add(ff, 6, 0), B.thigh, B.shin, 1);
+  const bl = ik(nearHip, add(bf, -6, 0), B.thigh, B.shin, 1);
 
-  // --- braccia ---
-  const fs = add(neck, 6, 7);
-  const bs = add(neck, -6, 7);
+  // --- braccia: quello che lavora (palleggio, tiro) parte dalla spalla avanti, l'altro da quella dietro ---
+  const fs = onTorso(TORSO_POINTS.farShoulder);
+  const bs = onTorso(TORSO_POINTS.nearShoulder);
   let fh: V;
   let bh: V;
   let frontHand: Hand = "aperta";
@@ -166,14 +183,15 @@ export function computePose(p: PoseInput): Pose {
     bh = { x: ball.x - 12, y: ball.y + 8 };
     frontHand = backHand = "coppa";
   } else if (p.anim === "shoot") {
-    // accompagnamento del tiro: braccia distese verso il ferro
+    // accompagnamento del tiro: braccia distese verso il ferro, di fianco alla testa
     const k = clamp(t / 0.15, 0, 1);
-    fh = add(fs, 16 + 16 * k, -44 - 6 * k);
-    bh = add(bs, 10 + 10 * k, -40);
+    fh = add(fs, 22 + 12 * k, -50 - 4 * k);
+    bh = add(bs, -18, -50);
   } else if (p.anim === "block" || (airborne && p.anim !== "dunk")) {
+    // braccia su ai lati della testa (a stoppare)
     const wave = Math.sin(p.t * 16) * 3;
-    fh = add(fs, 10, -52 + wave);
-    bh = add(bs, 4, -50 - wave);
+    fh = add(fs, 20, -56 + wave);
+    bh = add(bs, -24, -52 - wave);
   } else if (p.anim === "dunk") {
     fh = add(fs, 30, -40);
     bh = add(bs, -26, 10);
@@ -184,8 +202,8 @@ export function computePose(p: PoseInput): Pose {
     bh = add(bs, -12, 34);
   } else if (p.anim === "celebrate") {
     const w = Math.sin(p.t * 10) * 8;
-    fh = add(fs, 14 + w, -50);
-    bh = add(bs, -10 - w, -50);
+    fh = add(fs, 24 + w, -54);
+    bh = add(bs, -26 - w, -52);
     frontHand = backHand = "pugno";
   } else if (p.anim === "stun") {
     const w = Math.sin(p.t * 11) * 10;
@@ -219,8 +237,8 @@ export function computePose(p: PoseInput): Pose {
     headTilt,
     frontArm: { root: fs, mid: fa.mid, end: fa.end },
     backArm: { root: bs, mid: ba.mid, end: ba.end },
-    frontLeg: { root: add(hip, 4, 2), mid: fl.mid, end: fl.end },
-    backLeg: { root: add(hip, -4, 2), mid: bl.mid, end: bl.end },
+    frontLeg: { root: farHip, mid: fl.mid, end: fl.end },
+    backLeg: { root: nearHip, mid: bl.mid, end: bl.end },
     frontFoot: ffa,
     backFoot: bfa,
     frontHand,

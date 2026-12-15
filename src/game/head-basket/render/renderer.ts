@@ -115,7 +115,9 @@ export class Renderer {
         this.burst(e.x, e.y, "#ffffff", 14, 380, "dot");
       } else if (e.k === "spend") {
         const p = m.players[e.side];
-        if (e.amount > 0) this.popups.push({ text: `-${e.amount}`, x: p.x + 34, y: p.y - 196, t: 0, color: "#ff6b5a", size: 26 });
+        // più "-N" insieme (scatto e schiacciata): uno sopra l'altro, non sovrapposti
+        const stacked = this.popups.filter((q) => q.size === 26 && q.t < 0.5 && Math.abs(q.x - (p.x + 40)) < 60).length;
+        if (e.amount > 0) this.popups.push({ text: `-${e.amount}`, x: p.x + 40, y: p.y - 198 - stacked * 26, t: 0, color: "#ff6b5a", size: 26 });
       } else if (e.k === "score") {
         this.excite = 1.6;
         this.popups.push({ text: `+${e.pts}`, x: e.x, y: e.y - 40, t: 0, color: e.pts === 3 ? "#ffc21a" : "#6fd3ff", size: 64 });
@@ -265,6 +267,52 @@ export class Renderer {
       c.fillStyle = g;
       c.fillRect(0, 0, W, H);
     }
+  }
+
+  /**
+   * Solo in sviluppo: tutte le pose del personaggio affiancate e ingrandite, per controllare il
+   * corpo (pagina /head-basket#pose).
+   */
+  drawPoseSheet(char: Player["char"], dt: number) {
+    const c = this.c;
+    this.time += dt;
+    c.setTransform(this.K, 0, 0, this.K, 0, 0);
+    c.fillStyle = "#cfd8d4";
+    c.fillRect(0, 0, W, H);
+    const anims: [Player["anim"], number, number, boolean][] = [
+      ["idle", 0, 0, true],
+      ["run", 420, 0, true],
+      ["dribble", 0, 0, true],
+      ["dribble", 300, 0, true],
+      ["jump", 0, -600, false],
+      ["jump", 0, 300, false],
+      ["shoot", 0, 0, true],
+      ["dunk", 0, 0, false],
+      ["block", 0, -300, false],
+      ["steal", 0, 0, true],
+      ["stun", 0, 0, true],
+      ["dash", 1150, 0, true],
+      ["celebrate", 0, 0, true],
+    ];
+    anims.forEach(([anim, vx, vy, grounded], i) => {
+      const col = i % 7;
+      const row = Math.floor(i / 7);
+      const x = 120 + col * 225;
+      const y = 300 + row * 340;
+      const holds = anim === "dribble" || (anim === "jump" && vy < 0) || anim === "dunk";
+      const ball = !holds ? null : anim === "dribble" ? { x: 34, y: -22 - 62 * Math.abs(Math.cos(this.time * 6)) } : anim === "dunk" ? { x: CONFIG.hold.dunkX, y: -CONFIG.hold.dunkY } : { x: CONFIG.hold.airX, y: -CONFIG.hold.airY };
+      const pose = computePose({ anim, animT: (this.time * 0.8) % 0.6, vx, vy, grounded, t: this.time, ball, dribbling: anim === "dribble", land: 0 });
+      c.save();
+      c.translate(x, y);
+      c.scale(1.45, 1.45);
+      c.fillStyle = "rgba(0,0,0,.2)";
+      c.beginPath();
+      c.ellipse(0, 4, 34, 7, 0, 0, Math.PI * 2);
+      c.fill();
+      drawBody(c, char, pose, { kit: i % 2 ? "bianca" : "nera", headScale: 1, font: this.font, drawBall: ball ? () => this.ball(ball.x, ball.y, 0) : undefined });
+      c.restore();
+      this.text(anim + (vx ? " " + vx : "") + (vy ? " " + vy : ""), x, y + 60, 22, "#123");
+    });
   }
 
   private drawCrowd(c: CanvasRenderingContext2D) {

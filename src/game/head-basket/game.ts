@@ -63,6 +63,8 @@ export class Game {
   private blocked = false;
   /** solo per le prove in sviluppo */
   autoplay = false;
+  /** solo in sviluppo: foglio con tutte le pose di questo personaggio */
+  poseSheet: string | null = null;
   private autoCpu: Cpu | null = null;
   /** fotogrammi al secondo (per le prove) */
   fps = 0;
@@ -178,6 +180,11 @@ export class Game {
       this.fpsT = 0;
     }
 
+    if (this.poseSheet) {
+      this.renderer.drawPoseSheet(CHARACTERS.find((c) => c.id === this.poseSheet) ?? CHARACTERS[0], dt);
+      this.raf = requestAnimationFrame(this.frame);
+      return;
+    }
     const playing = this.ui.screen === null && !!this.match && !this.blocked;
     const m = this.match ?? this.demo?.m ?? null;
     if (m) {
