@@ -5,9 +5,10 @@
  * src/game/head-basket (la simulazione in sim/, che gira anche senza tela).
  */
 import Link from "next/link";
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { CHARACTERS, headSrc } from "@/game/head-basket/characters";
-import { Game, type UiState } from "@/game/head-basket/game";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { CHARACTERS, characterById, headSrc } from "@/game/head-basket/characters";
+import { Game, type EndInfo, type UiState } from "@/game/head-basket/game";
+import { POWERS } from "@/game/head-basket/sim/powers";
 import "./head-basket.css";
 
 const noop = () => () => {};
@@ -127,6 +128,8 @@ export default function HeadBasket() {
   }, [game, turned]);
 
   const g = game;
+  const hud0 = ui?.hud?.[0];
+  const powerInfo = hud0 ? POWERS.find((p) => p.id === hud0.power) : undefined;
   const cls = ["hb-root", playing ? "hb-playing" : "", turned ? "hb-turned" : "", island === "left" ? "hb-island-left" : island === "right" ? "hb-island-right" : ""].join(" ");
 
   return (
@@ -160,6 +163,15 @@ export default function HeadBasket() {
             </svg>
           </button>
         </div>
+        {/* in mezzo: superpotere (una volta) e mossa personale (quando la stella è piena) */}
+        <div className="hb-mid">
+          <button data-k="p" className="hb-small" data-off={hud0?.powerUsed ? "" : undefined} aria-label="Superpotere">
+            <span className="text-2xl">{powerInfo?.icon ?? "⚡"}</span>
+          </button>
+          <button data-k="m" className="hb-small hb-star" data-ready={(hud0?.meter ?? 0) >= 1 ? "" : undefined} style={{ "--p": `${Math.round((hud0?.meter ?? 0) * 100)}%` } as CSSProperties} aria-label="Mossa personale">
+            <span className="text-2xl">★</span>
+          </button>
+        </div>
         <div>
           <button data-k="d" aria-label="Scatto">
             {/* scarpa con le righe della velocità */}
@@ -183,6 +195,24 @@ export default function HeadBasket() {
         </div>
       </div>
 
+      {/* cambi: nei secondi dopo un canestro */}
+      {playing && g && ui?.subWindow && hud0 && hud0.bench.length > 1 && (
+        <div className="hb-subs" role="group" aria-label="Cambio">
+          <p className="display text-lg tracking-wide text-[#f5c518]">Cambio?</p>
+          {hud0.bench.map((b, i) =>
+            b.active ? null : (
+              <button key={b.id} type="button" onClick={(e) => (e.currentTarget.blur(), g.requestSub(i))}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- teste piccole (webp) */}
+                <img src={headSrc(b.id)} alt="" />
+                <span className="display">{b.nick}</span>
+                <i style={{ width: `${b.energy}%`, background: b.energy > 60 ? "#3ddc5a" : b.energy >= 30 ? "#f5c518" : "#ff4b3e" }} />
+                {!env.touch && <kbd>{i + 1}</kbd>}
+              </button>
+            ),
+          )}
+        </div>
+      )}
+
       <div className="hb-rotate">
         <div className="text-5xl" aria-hidden>
           📱↻
@@ -198,52 +228,9 @@ export default function HeadBasket() {
         </button>
       </div>
 
-      {g && ui?.screen === "menu" && (
-        <Screen menu label="Scegli il giocatore">
-          <h1 className="display text-center text-5xl leading-[.9] [@media(max-height:500px)]:text-4xl">
-            Sgreeners <span className="text-[#5ed16a]">Head Basket</span>
-          </h1>
-          <div className="hb-grid">
-            {CHARACTERS.map((c, i) => {
-              const lock = g.isLocked(c);
-              return (
-                <button
-                  key={c.id}
-                  type="button"
-                  aria-pressed={i === ui.cursor}
-                  aria-label={lock ? "Personaggio bloccato" : `${c.name}, ${c.role}`}
-                  disabled={lock}
-                  onClick={() => g.setCursor(i)}
-                  onDoubleClick={() => g.play()}
-                  className={`relative flex flex-col items-center rounded-xl border bg-[#121712]/90 px-1 pb-1 pt-1 text-xs transition ${i === ui.cursor ? "border-[#5ed16a] bg-[#163a1d]" : "border-[#273027]"}`}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element -- teste piccole (webp) */}
-                  <img src={headSrc(c.id)} alt="" className={`aspect-square w-full object-contain [@media(max-height:500px)]:h-[11vh] ${lock ? "brightness-0 opacity-50" : ""}`} />
-                  <span className="display truncate text-sm tracking-wide">{lock ? "???" : c.nick}</span>
-                </button>
-              );
-            })}
-          </div>
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <div className="flex gap-1" role="group" aria-label="Difficoltà del computer">
-              {["Facile", "Medio", "Difficile"].map((n, i) => (
-                <button key={n} type="button" aria-pressed={ui.difficulty === i} onClick={() => g.setDifficulty(i as 0 | 1 | 2)} className={`display rounded-full border px-3 py-1 text-base tracking-wide ${ui.difficulty === i ? "border-[#5ed16a] text-[#5ed16a]" : "border-[#273027] text-[#98a398]"}`}>
-                  {n}
-                </button>
-              ))}
-            </div>
-            <button type="button" className={primary} onClick={() => g.play()} autoFocus>
-              Gioca contro il computer
-            </button>
-          </div>
-          <p className="text-center text-sm text-[#98a398]">
-            {env.touch ? "◀ ▶ muovi · Salto · Mano: tiro o rubata · Scatto · schiacciata: scatto verso il ferro e salto, o due volte Mano" : "A/D muovi · W salto · F mano (tiro o rubata) · G scatto · schiacciata: scatto e salto, o due volte F · Esc pausa"}
-          </p>
-          <Link href="/" className="text-sm text-[#98a398] underline-offset-4 hover:underline">
-            ← Torna al sito
-          </Link>
-        </Screen>
-      )}
+      {g && ui?.screen === "menu" && <Menu g={g} ui={ui} />}
+      {g && ui?.screen === "team" && <Team g={g} ui={ui} touch={env.touch} />}
+      {g && ui?.screen === "help" && <Help g={g} />}
 
       {g && ui?.screen === "pause" && (
         <Screen label="Pausa">
@@ -252,6 +239,9 @@ export default function HeadBasket() {
             <button type="button" className={primary} onClick={() => g.togglePause()} autoFocus>
               Riprendi
             </button>
+            <button type="button" className={btn} onClick={() => g.toggleMute()}>
+              {ui.muted ? "🔇 Audio no" : "🔊 Audio sì"}
+            </button>
             <button type="button" className={btn} onClick={() => g.goMenu()}>
               Esci
             </button>
@@ -259,40 +249,237 @@ export default function HeadBasket() {
         </Screen>
       )}
 
-      {g && ui?.screen === "end" && ui.end && (
-        <Screen label="Fine partita">
-          <h1 className="display text-6xl text-[#f5c518]">{ui.end.title}</h1>
-          <p className="display text-4xl">
-            {ui.end.names[0]} {ui.end.score[0]} – {ui.end.score[1]} {ui.end.names[1]}
-          </p>
-          <table className="text-center text-lg">
-            <thead>
-              <tr className="display text-[#98a398]">
-                <th className="px-4">{ui.end.names[0]}</th>
-                <th className="px-4" />
-                <th className="px-4">{ui.end.names[1]}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {ui.end.rows.map((r) => (
-                <tr key={r.label}>
-                  <td className="px-4 py-0.5">{r.a}</td>
-                  <td className="display px-4 py-0.5 text-[#98a398]">{r.label}</td>
-                  <td className="px-4 py-0.5">{r.b}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <div className="flex gap-2">
-            <button type="button" className={primary} onClick={() => g.again()} autoFocus>
-              Rivincita
-            </button>
-            <button type="button" className={btn} onClick={() => g.goMenu()}>
-              Menu
-            </button>
-          </div>
-        </Screen>
-      )}
+      {g && ui?.screen === "end" && ui.end && <End g={g} end={ui.end} />}
     </div>
+  );
+}
+
+const DIFF = ["Facile", "Medio", "Difficile"];
+
+function Menu({ g, ui }: { g: Game; ui: UiState }) {
+  const team = ui.teams[0];
+  return (
+    <Screen menu label="Menu">
+      <div className="flex justify-center -space-x-4">
+        {team.map((id) => (
+          // eslint-disable-next-line @next/next/no-img-element -- teste piccole (webp)
+          <img key={id} src={headSrc(id)} alt="" className="h-20 w-20 object-contain drop-shadow-lg [@media(max-height:500px)]:h-14 [@media(max-height:500px)]:w-14" />
+        ))}
+      </div>
+      <h1 className="display text-center text-6xl leading-[.9] [@media(max-height:500px)]:text-5xl">
+        Sgreeners <span className="text-[#5ed16a]">Head Basket</span>
+      </h1>
+      <div className="flex flex-wrap justify-center gap-2">
+        <button type="button" className={primary} onClick={() => g.chooseMode("cpu")} autoFocus>
+          Gioca contro il computer
+        </button>
+        <button type="button" className={btn} onClick={() => g.chooseMode("duo")}>
+          Due giocatori
+        </button>
+        <button type="button" className={btn} onClick={() => g.show("help")}>
+          Comandi
+        </button>
+      </div>
+      <div className="flex items-center gap-1" role="group" aria-label="Difficoltà del computer">
+        {DIFF.map((n, i) => (
+          <button key={n} type="button" aria-pressed={ui.difficulty === i} onClick={() => g.setDifficulty(i as 0 | 1 | 2)} className={`display rounded-full border px-3 py-1 text-base tracking-wide ${ui.difficulty === i ? "border-[#5ed16a] text-[#5ed16a]" : "border-[#273027] text-[#98a398]"}`}>
+            {n}
+          </button>
+        ))}
+      </div>
+      <Link href="/" className="text-sm text-[#98a398] underline-offset-4 hover:underline">
+        ← Torna al sito
+      </Link>
+    </Screen>
+  );
+}
+
+function Team({ g, ui, touch }: { g: Game; ui: UiState; touch: boolean }) {
+  const side = ui.picking;
+  const team = ui.teams[side];
+  const duo = ui.mode === "duo";
+  const last = !duo || side === 1;
+  return (
+    <Screen label="Squadra e superpotere">
+      <h2 className="display text-3xl [@media(max-height:500px)]:text-2xl">{duo ? `Giocatore ${side + 1}: squadra e superpotere` : "La tua squadra e il superpotere"}</h2>
+      <div className="flex flex-wrap items-center justify-center gap-3">
+        {/* squadra: il primo parte in campo, gli altri in panchina */}
+        <div className="flex gap-2">
+          {[0, 1, 2].map((k) => {
+            const id = team[k];
+            return (
+              <button
+                key={k}
+                type="button"
+                disabled={!id || k === 0}
+                aria-label={id ? (k === 0 ? `${characterById(id).nick}, in campo` : `${characterById(id).nick}, in panchina: tocca per farlo partire in campo`) : "Posto libero"}
+                onClick={() => id && g.makeStarter(id)}
+                className={`relative flex h-24 w-20 flex-col items-center justify-end rounded-xl border-2 disabled:opacity-100 [@media(max-height:500px)]:h-20 [@media(max-height:500px)]:w-16 ${id ? (k === 0 ? "border-[#f5c518] bg-[#3a3410]" : "border-[#5ed16a] bg-[#163a1d]") : "border-dashed border-[#3a463a]"}`}
+              >
+                {id ? (
+                  <>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- teste piccole (webp) */}
+                    <img src={headSrc(id)} alt="" className="absolute -top-3 h-20 w-20 object-contain [@media(max-height:500px)]:h-16 [@media(max-height:500px)]:w-16" />
+                    <span className="display relative z-10 text-sm">{characterById(id).nick}</span>
+                    <span className="display relative z-10 pb-1 text-[10px] text-[#98a398]">{k === 0 ? "IN CAMPO" : "PANCHINA"}</span>
+                  </>
+                ) : (
+                  <span className="pb-8 text-2xl text-[#3a463a]">+</span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+        {/* superpotere della squadra */}
+        <div className="flex gap-1.5" role="radiogroup" aria-label="Superpotere">
+          {POWERS.map((p) => (
+            <button key={p.id} type="button" role="radio" aria-checked={ui.powers[side] === p.id} title={p.text} onClick={() => g.setPower(side, p.id)} className={`flex w-[4.6rem] flex-col items-center rounded-xl border-2 px-1 py-1.5 ${ui.powers[side] === p.id ? "border-[#f5c518] bg-[#3a3410]" : "border-[#273027] bg-[#121712]"}`}>
+              <span className="text-2xl">{p.icon}</span>
+              <span className="display text-sm">{p.name}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <p className="max-w-xl text-center text-sm text-[#98a398]">{POWERS.find((p) => p.id === ui.powers[side])!.text} Tocca i personaggi per fare la squadra (2 o 3) e di nuovo per toglierli; in alto, tocca chi è in panchina per farlo partire in campo.</p>
+      <div className="hb-grid">
+        {CHARACTERS.map((c) => {
+          const lock = g.isLocked(c);
+          const pos = team.indexOf(c.id);
+          return (
+            <button
+              key={c.id}
+              type="button"
+              aria-pressed={pos >= 0}
+              aria-label={lock ? "Personaggio bloccato" : `${c.name}, ${c.role}. Mossa: ${c.moveName}`}
+              disabled={lock}
+              title={lock ? (c.lock === "secret" ? "Vinci una partita a Difficile per sbloccarlo" : "Fai arrabbiare il coach ai tiri liberi della pagina Staff") : `${c.moveName}: ${c.moveText}`}
+              onClick={() => g.toggleMember(c.id)}
+              className={`relative flex flex-col items-center rounded-xl border bg-[#121712]/90 px-1 pb-1 pt-1 text-xs transition ${pos >= 0 ? "border-[#5ed16a] bg-[#163a1d]" : "border-[#273027]"}`}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element -- teste piccole (webp) */}
+              <img src={headSrc(c.id)} alt="" className={`aspect-square w-full object-contain [@media(max-height:500px)]:h-[10vh] ${lock ? "brightness-0 opacity-50" : ""}`} />
+              <span className="display truncate text-sm tracking-wide">{lock ? "???" : c.nick}</span>
+              {pos >= 0 && <span className="display absolute left-1 top-0.5 rounded-full bg-[#5ed16a] px-1.5 text-xs text-[#06140a]">{pos + 1}</span>}
+            </button>
+          );
+        })}
+      </div>
+      <div className="flex gap-2">
+        <button type="button" className={btn} onClick={() => (side === 1 ? g.chooseMode("duo") : g.goMenu())}>
+          Indietro
+        </button>
+        <button type="button" className={btn} onClick={() => g.randomTeamFor(side)}>
+          A caso
+        </button>
+        <button type="button" className={primary} disabled={team.length < 2} onClick={() => g.confirmTeam()} autoFocus>
+          {last ? "Palla a due!" : "Avanti"}
+        </button>
+      </div>
+      {!touch && <p className="text-xs text-[#5f6b5f]">Comandi: {duo ? "G1 A/D W F G H J (cambi 1 2 3) · G2 frecce ↑ K L M N (cambi 8 9 0)" : "A/D W F G H J (cambi 1 2 3) o frecce ↑ K L M N"}</p>}
+    </Screen>
+  );
+}
+
+function Help({ g }: { g: Game }) {
+  const k = "rounded border border-[#273027] bg-[#121712] px-1.5 py-0.5 font-mono text-sm";
+  const rows: [string, string, string][] = [
+    ["Muovi", "A D", "← →"],
+    ["Salto (in difesa stoppa)", "W", "↑"],
+    ["Mano: tiro, o rubata in difesa", "F", "K"],
+    ["Scatto", "G", "L"],
+    ["Superpotere (una volta)", "H", "M"],
+    ["Mossa personale (stella piena)", "J", "N"],
+    ["Cambio, dopo un canestro", "1 2 3", "8 9 0"],
+  ];
+  return (
+    <Screen label="Comandi">
+      <h2 className="display text-4xl">Comandi</h2>
+      <table className="text-left">
+        <thead>
+          <tr className="display text-[#98a398]">
+            <td />
+            <td className="px-3">Giocatore 1</td>
+            <td className="px-3">Giocatore 2</td>
+          </tr>
+        </thead>
+        <tbody className="[&_td]:px-3 [&_td]:py-0.5">
+          {rows.map(([a, b, c]) => (
+            <tr key={a}>
+              <td>{a}</td>
+              <td>
+                <kbd className={k}>{b}</kbd>
+              </td>
+              <td>
+                <kbd className={k}>{c}</kbd>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <ul className="max-w-2xl list-disc space-y-1 pl-5 text-sm text-[#c8d0c6] marker:text-[#5ed16a]">
+        <li>Partita da 90 secondi. Dalla tua metà campo il tiro vale 3, oltre la metà 2; la schiacciata 2. In parità, golden basket.</li>
+        <li>
+          <b className="text-white">Schiacciata:</b> scatto verso il ferro e poi salto, oppure due volte Mano, quando sei vicino.
+        </li>
+        <li>
+          <b className="text-white">Energia:</b> tirare, scattare e schiacciare stanca; sotto il verde si sbaglia di più. In panchina si recupera: cambia dopo un canestro.
+        </li>
+        <li>Sul telefono: frecce a sinistra, Scatto · Mano · Salto a destra, superpotere e mossa in mezzo.</li>
+      </ul>
+      <button type="button" className={primary} onClick={() => g.show("menu")} autoFocus>
+        Indietro
+      </button>
+    </Screen>
+  );
+}
+
+function End({ g, end }: { g: Game; end: EndInfo }) {
+  return (
+    <Screen label="Fine partita">
+      <h1 className="display text-6xl text-[#f5c518] [@media(max-height:500px)]:text-5xl">{end.title}</h1>
+      <p className="display text-4xl">
+        {end.names[0]} {end.score[0]} – {end.score[1]} {end.names[1]}
+      </p>
+      {end.unlocked && <p className="rounded-xl border border-[#f5c518] bg-[#3a3410] px-4 py-2 text-center text-[#f5c518]">🔓 {end.unlocked}</p>}
+      <div className="flex flex-wrap items-center justify-center gap-6">
+        {end.mvp && (
+          <div className="flex flex-col items-center">
+            {/* eslint-disable-next-line @next/next/no-img-element -- testa piccola (webp) */}
+            <img src={headSrc(end.mvp.id)} alt="" className="h-24 w-24 object-contain drop-shadow-lg [@media(max-height:500px)]:h-16 [@media(max-height:500px)]:w-16" />
+            <span className="display text-xl text-[#f5c518]">MVP · {end.mvp.nick}</span>
+            <span className="text-sm text-[#98a398]">{end.mvp.pts} punti</span>
+          </div>
+        )}
+        <table className="text-center text-lg">
+          <thead>
+            <tr className="display text-[#98a398]">
+              <th className="px-4">{end.names[0]}</th>
+              <th className="px-4" />
+              <th className="px-4">{end.names[1]}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {end.rows.map((r) => (
+              <tr key={r.label}>
+                <td className="px-4 py-0.5">{r.a}</td>
+                <td className="display px-4 py-0.5 text-[#98a398]">{r.label}</td>
+                <td className="px-4 py-0.5">{r.b}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="flex flex-wrap justify-center gap-2">
+        <button type="button" className={primary} onClick={() => g.again()} autoFocus>
+          Rivincita
+        </button>
+        <button type="button" className={btn} onClick={() => g.changeTeam()}>
+          Cambia squadra
+        </button>
+        <button type="button" className={btn} onClick={() => g.goMenu()}>
+          Menu
+        </button>
+      </div>
+    </Screen>
   );
 }

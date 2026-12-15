@@ -84,7 +84,7 @@ describe("Head Basket: canestro", () => {
   it("dopo un canestro la palla va a chi l'ha subito, sotto il proprio canestro", () => {
     const m = playing();
     dropInRightHoop(m, 2);
-    run(m, CONFIG.match.afterScore + 0.3);
+    run(m, Math.max(CONFIG.match.afterScore, CONFIG.match.subWindow) + 0.3);
     expect(m.state).toBe("play");
     expect(m.owner).toBe(1);
     expect(Math.abs(m.players[1].x - m.hoops[1].center)).toBeLessThan(200);
@@ -123,7 +123,7 @@ describe("Head Basket: sirena e golden basket", () => {
     m.players[0].x = MID - 300;
     m.players[1].x = MID + 300;
     dropInRightHoop(m, 2);
-    run(m, CONFIG.match.afterScore + 1);
+    run(m, Math.max(CONFIG.match.afterScore, CONFIG.match.subWindow) + 1);
     expect(m.state).toBe("over");
     expect(m.winner).toBe(0);
   });
@@ -217,5 +217,65 @@ describe("Head Basket: comandi e simulazione", () => {
       expect(m.state).toBe("over");
     }
     expect(BALL_R).toBe(22);
+  });
+});
+
+describe("Head Basket: cambi e poteri", () => {
+  const C = characterById("simone-trisolini");
+  const team = (): [typeof A[], typeof A[]] => [
+    [A, B, C],
+    [B, C, A],
+  ];
+
+  it("il cambio vale solo nei secondi dopo un canestro", () => {
+    const m = new Match({ teams: team(), seed: 5 });
+    while (m.state === "tipoff") m.step(idle);
+    m.step([{ ...NO_INPUT, subTo: 1 }, NO_INPUT]);
+    expect(m.teams[0].active).toBe(0);
+    m.players[0].x = MID - 300;
+    m.players[1].x = MID + 300;
+    dropInRightHoop(m, 2);
+    run(m, 0.6);
+    expect(m.state).toBe("score");
+    m.step([{ ...NO_INPUT, subTo: 1 }, NO_INPUT]);
+    expect(m.teams[0].active).toBe(1);
+    expect(m.players[0].char.id).toBe(B.id);
+  });
+
+  it("il superpotere si usa una volta sola", () => {
+    const m = new Match({ teams: team(), powers: ["gelo", "bomba"], seed: 5 });
+    while (m.state === "tipoff") m.step(idle);
+    m.step([{ ...NO_INPUT, powerPressed: true }, NO_INPUT]);
+    expect(m.teams[0].powerUsed).toBe(true);
+    expect(m.players[1].fx.frozen).toBeGreaterThan(1.3);
+    // congelato: non si muove
+    const x = m.players[1].x;
+    run(m, 0.5, [NO_INPUT, { ...NO_INPUT, left: true }]);
+    expect(m.players[1].x).toBeCloseTo(x, 0);
+    // seconda volta: niente
+    m.players[1].fx = {};
+    m.step([{ ...NO_INPUT, powerPressed: true }, NO_INPUT]);
+    expect(m.players[1].fx.frozen).toBeUndefined();
+  });
+
+  it("Confusione inverte sinistra e destra dell'avversario", () => {
+    const m = new Match({ teams: team(), powers: ["confusione", "gelo"], seed: 5 });
+    while (m.state === "tipoff") m.step(idle);
+    m.step([{ ...NO_INPUT, powerPressed: true }, NO_INPUT]);
+    const x = m.players[1].x;
+    run(m, 0.4, [NO_INPUT, { ...NO_INPUT, right: true }]);
+    expect(m.players[1].x).toBeLessThan(x);
+  });
+
+  it("la mossa personale si usa solo con la barra piena", () => {
+    const m = new Match({ teams: team(), seed: 5 });
+    while (m.state === "tipoff") m.step(idle);
+    const p = m.players[0];
+    p.meter = 0.5;
+    m.step([{ ...NO_INPUT, movePressed: true }, NO_INPUT]);
+    expect(p.meter).toBeGreaterThan(0.49);
+    p.meter = 1;
+    m.step([{ ...NO_INPUT, movePressed: true }, NO_INPUT]);
+    expect(p.meter).toBeLessThan(0.1);
   });
 });

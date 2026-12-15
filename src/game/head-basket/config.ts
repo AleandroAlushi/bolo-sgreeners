@@ -185,6 +185,11 @@ export const CONFIG = {
     speedPenalty: 0.12,
   },
 
+  /** mossa personale: secondi per riempire la barra (stoppate, rubate e canestri subiti la caricano di più) */
+  move: {
+    fillTime: 42,
+  },
+
   match: {
     duration: 90,
     /** pausa dopo un canestro (festa), poi rimessa */

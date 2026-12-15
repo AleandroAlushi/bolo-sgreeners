@@ -26,12 +26,14 @@ interface Params {
   manual: number;
   /** a volte sbaglia direzione o esita */
   sloppy: number;
+  /** quanto spesso usa superpotere e mossa personale quando conviene */
+  special: number;
 }
 
 const LEVELS: Params[] = [
-  { react: 0.34, steal: 0.08, block: 0.3, dunk: 0.35, dash: 0.12, manual: 0, sloppy: 0.18 },
-  { react: 0.2, steal: 0.14, block: 0.55, dunk: 0.6, dash: 0.25, manual: 0.4, sloppy: 0.08 },
-  { react: 0.11, steal: 0.15, block: 0.8, dunk: 0.8, dash: 0.4, manual: 0.85, sloppy: 0.03 },
+  { react: 0.34, steal: 0.08, block: 0.3, dunk: 0.35, dash: 0.12, manual: 0, sloppy: 0.18, special: 0.15 },
+  { react: 0.2, steal: 0.14, block: 0.55, dunk: 0.6, dash: 0.25, manual: 0.4, sloppy: 0.08, special: 0.35 },
+  { react: 0.11, steal: 0.15, block: 0.8, dunk: 0.8, dash: 0.4, manual: 0.85, sloppy: 0.03, special: 0.6 },
 ];
 
 type Plan = "drive" | "mid" | "three";
@@ -46,9 +48,11 @@ export class Cpu {
   private spot = 0;
   private manual = false;
   private owner: number = -2;
-  private queue: (keyof Pick<Input, "jumpPressed" | "handPressed" | "dashPressed">)[][] = [];
+  private queue: (keyof Pick<Input, "jumpPressed" | "handPressed" | "dashPressed" | "powerPressed" | "movePressed">)[][] = [];
   /** dove crede che sia l'avversario (con "Invisibile" smette di aggiornarlo) */
   private seenX: number | null = null;
+  private hidden = false;
+  private subDone = false;
   private jumpShot = false;
 
   constructor(
@@ -67,7 +71,21 @@ export class Cpu {
     const out: Input = { ...NO_INPUT };
     this.think -= dt;
     this.jumpHold = Math.max(0, this.jumpHold - dt);
-    this.seenX = o.x;
+    // "Invisibile": non vede più dove sei (resta l'ultima posizione vista)
+    const hidden = (o.fx.invisible ?? 0) > 0;
+    if (!hidden || this.seenX === null) this.seenX = o.x;
+    this.hidden = hidden;
+    // cambio: nei secondi dopo un canestro, se il suo giocatore è stanco
+    if (m.state === "score" && !this.subDone) {
+      this.subDone = true;
+      const t = m.teams[this.side];
+      let best = t.active;
+      t.energy.forEach((e, i) => {
+        if (e > t.energy[best] + 20) best = i;
+      });
+      if (best !== t.active && t.energy[t.active] < 50) out.subTo = best;
+    }
+    if (m.state !== "score") this.subDone = false;
 
     // nuovo possesso: nuovo piano, e i tasti in coda non valgono più (una rubata diventerebbe un tiro)
     if (m.owner !== this.owner) {
@@ -98,7 +116,7 @@ export class Cpu {
     return out;
   }
 
-  private press(...keys: ("jumpPressed" | "handPressed" | "dashPressed")[][]) {
+  private press(...keys: ("jumpPressed" | "handPressed" | "dashPressed" | "powerPressed" | "movePressed")[][]) {
     this.queue.push(...keys);
   }
 
@@ -115,6 +133,7 @@ export class Cpu {
       this.moveTo = me.x;
       return;
     }
+    this.useSpecials(m, me, o);
 
     if (m.hasBall(me)) {
       const dist = Math.abs(h.center - me.x);
@@ -178,6 +197,7 @@ export class Cpu {
         return;
       }
       const shooting = o.shootPending || !o.grounded || !!o.dunk;
+      if (this.hidden) return;
       if (shooting && gap < 170 && me.grounded && rng.chance(P.block)) {
         this.jumpHold = 0.3;
         this.press(["jumpPressed"]);
@@ -207,6 +227,27 @@ export class Cpu {
     if (b.y > FLOOR - 80 && Math.abs(b.x - me.x) < 50) this.moveTo = b.x;
   }
 
+  /** superpotere della squadra e mossa personale, quando conviene */
+  private useSpecials(m: Match, me: Player, o: Player) {
+    const P = this.p;
+    const rng = this.rng;
+    const team = m.teams[this.side];
+    const mine = m.hasBall(me);
+    const theirs = m.hasBall(o);
+    const myHoop = m.hoops[this.side];
+    if (!team.powerUsed && m.state === "play" && rng.chance(P.special * 0.25)) {
+      const nearMyHoop = Math.abs(o.x - myHoop.center) < 450;
+      const want =
+        team.power === "gelo" || team.power === "confusione" ? (theirs && nearMyHoop) || (mine && Math.abs(o.x - me.x) < 130) : team.power === "bomba" ? theirs && Math.abs(o.x - me.x) > 120 : mine && Math.abs(m.target(me).center - me.x) < 650;
+      if (want) this.press(["powerPressed"]);
+    }
+    if (me.meter >= 1 && rng.chance(P.special * 0.3)) {
+      const mv = me.char.move;
+      const need = mv === "rock" || mv === "triple" || mv === "catapult" ? mine : mv === "miracle" ? theirs || !!m.shot?.flying : mv === "carry" || mv === "timeout" || mv === "seize" ? theirs || m.owner === -1 : true;
+      if (need) this.press(["movePressed"]);
+    }
+  }
+
   private shoot(me: Player) {
     if (this.manual && me.grounded) {
       // salta e tira in cima al salto (il tiro "a mano" è più preciso)
@@ -214,11 +255,5 @@ export class Cpu {
       this.jumpShot = true;
       this.press(["jumpPressed"]);
     } else this.press(["handPressed"]);
-  }
-
-  /** superpotere "Invisibile": il computer non vede più dove sei */
-  blind(seconds: number, lastX: number) {
-    void seconds;
-    this.seenX = lastX;
   }
 }

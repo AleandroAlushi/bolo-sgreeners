@@ -2,21 +2,21 @@
  * Comandi: tastiera (anche due giocatori sulla stessa tastiera) e tasti touch.
  * Ogni passo di gioco legge, per ciascun giocatore, i tasti tenuti e quelli appena premuti.
  *
- * Tastiera: giocatore 1 = A/D, W salto, F mano, G scatto, H superpotere, J mossa personale.
- *           giocatore 2 = frecce, ↑ salto, K mano, L scatto, M superpotere, N mossa personale.
+ * Tastiera: giocatore 1 = A/D, W salto, F mano, G scatto, H superpotere, J mossa personale, 1/2/3 cambio.
+ *           giocatore 2 = frecce, ↑ salto, K mano, L scatto, M superpotere, N mossa personale, 8/9/0 cambio.
  * Touch: i tasti valgono "al dito più vicino" (un dito tra due tasti preme il più vicino e può
  * scivolare dall'uno all'altro); più dita premono più tasti insieme.
  */
 import type { Input } from "./sim/types";
 
-export type Action = "l" | "r" | "j" | "h" | "d" | "p" | "m";
+export type Action = "l" | "r" | "j" | "h" | "d" | "p" | "m" | "s0" | "s1" | "s2";
 type Source = "k0" | "k1" | "t";
 
 const MAPS: Record<"k0" | "k1", Record<Action, string[]>> = {
-  k0: { l: ["KeyA"], r: ["KeyD"], j: ["KeyW"], h: ["KeyF"], d: ["KeyG"], p: ["KeyH"], m: ["KeyJ"] },
-  k1: { l: ["ArrowLeft"], r: ["ArrowRight"], j: ["ArrowUp"], h: ["KeyK"], d: ["KeyL"], p: ["KeyM"], m: ["KeyN"] },
+  k0: { l: ["KeyA"], r: ["KeyD"], j: ["KeyW"], h: ["KeyF"], d: ["KeyG"], p: ["KeyH"], m: ["KeyJ"], s0: ["Digit1"], s1: ["Digit2"], s2: ["Digit3"] },
+  k1: { l: ["ArrowLeft"], r: ["ArrowRight"], j: ["ArrowUp"], h: ["KeyK"], d: ["KeyL"], p: ["KeyM"], m: ["KeyN"], s0: ["Digit8"], s1: ["Digit9"], s2: ["Digit0"] },
 };
-const ACTIONS: Action[] = ["l", "r", "j", "h", "d", "p", "m"];
+const ACTIONS: Action[] = ["l", "r", "j", "h", "d", "p", "m", "s0", "s1", "s2"];
 
 export class Controls {
   private held: Record<Source, Set<Action>> = { k0: new Set(), k1: new Set(), t: new Set() };
@@ -143,6 +143,7 @@ export class Controls {
       dashPressed: hit("d"),
       powerPressed: hit("p"),
       movePressed: hit("m"),
+      subTo: hit("s0") ? 0 : hit("s1") ? 1 : hit("s2") ? 2 : -1,
     };
   }
 

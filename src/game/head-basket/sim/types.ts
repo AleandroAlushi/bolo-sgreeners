@@ -17,6 +17,8 @@ export interface Input {
   dashPressed: boolean;
   powerPressed: boolean;
   movePressed: boolean;
+  /** cambio: indice del giocatore della panchina che entra (−1: nessun cambio) */
+  subTo: number;
 }
 
 export const NO_INPUT: Input = {
@@ -28,6 +30,7 @@ export const NO_INPUT: Input = {
   dashPressed: false,
   powerPressed: false,
   movePressed: false,
+  subTo: -1,
 };
 
 export type SoundName =
@@ -47,7 +50,18 @@ export type SoundName =
   | "miss"
   | "dash"
   | "catch"
-  | "crowd";
+  | "crowd"
+  | "special"
+  | "freeze"
+  | "poof"
+  | "confuse"
+  | "boom"
+  | "zap"
+  | "cat"
+  | "bark"
+  | "wave"
+  | "holy"
+  | "sub";
 
 export type GameEvent =
   | { k: "sound"; name: SoundName; vol?: number }
@@ -61,4 +75,8 @@ export type GameEvent =
   /** energia spesa (per il "-N" sopra la testa) */
   | { k: "spend"; side: Side; amount: number }
   /** lampo bianco: rubata, stoppata */
-  | { k: "flash"; x: number; y: number };
+  | { k: "flash"; x: number; y: number }
+  /** superpotere usato (lampo del colore del potere) */
+  | { k: "power"; side: Side; color: string }
+  | { k: "explosion"; x: number; y: number }
+  | { k: "smoke"; x: number; y: number; red?: boolean };

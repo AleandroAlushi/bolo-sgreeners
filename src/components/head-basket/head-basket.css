@@ -188,12 +188,18 @@ body:has(.hb-root) {
   background: radial-gradient(120% 90% at 50% 120%, rgba(29, 77, 36, 0.75) 0, rgba(7, 9, 7, 0.55) 70%);
 }
 
+/* 22 personaggi in due file (il gioco è sempre in orizzontale) */
 .hb-grid {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(11, minmax(0, 1fr));
   gap: 8px;
   width: 100%;
-  max-width: 760px;
+  max-width: min(1000px, 140vh);
+}
+@media (max-width: 640px) {
+  .hb-grid {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
 }
 @media (max-height: 500px) {
   .hb-screen {
@@ -203,5 +209,86 @@ body:has(.hb-root) {
     grid-template-columns: repeat(11, minmax(0, 1fr));
     gap: 5px;
     max-width: 900px;
+  }
+}
+
+/* in mezzo ai tasti: superpotere e mossa personale */
+.hb-pad .hb-mid {
+  align-self: flex-end;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+.hb-pad .hb-mid button {
+  width: 58px;
+  height: 58px;
+}
+.hb-pad button[data-off] {
+  opacity: 0.3;
+  filter: grayscale(1);
+}
+.hb-pad .hb-star {
+  color: #ffe14d;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(6, 14, 10, 0.92) 58%, transparent 60%),
+    conic-gradient(#ffe14d var(--p, 0%), rgba(255, 255, 255, 0.12) 0);
+}
+.hb-pad .hb-star[data-ready] {
+  border-color: #ffe14d;
+  box-shadow: 0 0 18px rgba(255, 225, 77, 0.7);
+  animation: hb-pulse 0.6s infinite alternate;
+}
+@keyframes hb-pulse {
+  to {
+    transform: scale(1.08);
+  }
+}
+
+/* cambio dopo un canestro */
+.hb-subs {
+  position: absolute;
+  left: max(16px, env(safe-area-inset-left));
+  top: 30%;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 18px;
+  background: rgba(6, 14, 10, 0.85);
+  border: 2px solid #f5c518;
+  animation: hb-in 0.15s ease-out;
+}
+.hb-subs button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 10px 4px;
+  border-radius: 14px;
+  background: #142019;
+  border: 1px solid #2b3a2e;
+  color: #f2f5f0;
+}
+.hb-subs img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}
+.hb-subs i {
+  position: absolute;
+  left: 8px;
+  bottom: 4px;
+  height: 4px;
+  border-radius: 2px;
+  max-width: calc(100% - 16px);
+}
+.hb-subs kbd {
+  font-size: 12px;
+  color: #98a398;
+}
+@keyframes hb-in {
+  from {
+    transform: translateX(-30px);
+    opacity: 0;
   }
 }

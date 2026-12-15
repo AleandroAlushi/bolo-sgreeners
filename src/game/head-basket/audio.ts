@@ -132,6 +132,46 @@ export class GameAudio {
       case "crowd":
         this.crowd(0.5 + v);
         break;
+      case "special":
+        this.tone(300, 0.45, "sawtooth", 0.06, 900);
+        this.tone(450, 0.45, "square", 0.03, 1200, 0.05);
+        break;
+      case "freeze":
+        [1568, 2093, 2637].forEach((f, i) => this.tone(f, 0.35, "sine", 0.04, -200, i * 0.06));
+        this.noise(0.4, 0.05, 6000, 0.5, "highpass");
+        break;
+      case "poof":
+        this.noise(0.4, 0.09, 1200, 0.6);
+        this.tone(900, 0.3, "sine", 0.04, -700);
+        break;
+      case "confuse":
+        for (let i = 0; i < 4; i++) this.tone(400 + (i % 2) * 300, 0.12, "triangle", 0.05, 0, i * 0.1);
+        break;
+      case "boom":
+        this.tone(60, 0.7, "sawtooth", 0.14, -30);
+        this.noise(0.8, 0.18, 300, 0.4, "lowpass");
+        break;
+      case "zap":
+        this.tone(1700, 0.5, "sawtooth", 0.05, -900);
+        break;
+      case "cat":
+        this.tone(700, 0.3, "sine", 0.07, 400);
+        this.tone(900, 0.25, "sine", 0.05, -300, 0.25);
+        break;
+      case "bark":
+        this.tone(900, 0.12, "square", 0.05, -500);
+        this.tone(900, 0.12, "square", 0.05, -500, 0.16);
+        break;
+      case "wave":
+        this.noise(0.9, 0.1, 400, 0.4, "lowpass");
+        break;
+      case "holy":
+        [523, 784, 1046].forEach((f, i) => this.tone(f, 0.5, "sine", 0.05, 0, i * 0.09));
+        break;
+      case "sub":
+        this.tone(1800, 0.1, "square", 0.03);
+        this.tone(1400, 0.14, "square", 0.03, 0, 0.12);
+        break;
     }
   }
 

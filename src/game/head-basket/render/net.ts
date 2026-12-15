@@ -22,6 +22,11 @@ export class Net {
 
   constructor(private h: Hoop) {}
 
+  /** il canestro può cambiare (ferro stretto del King) */
+  setHoop(h: Hoop) {
+    this.h = h;
+  }
+
   private anchor(i: number, r = 0) {
     const a = (i / COLS) * Math.PI * 2;
     const shrink = 1 - r * 0.1;

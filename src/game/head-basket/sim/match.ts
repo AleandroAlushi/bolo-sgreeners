@@ -7,6 +7,7 @@ import { BALL_R, CONFIG, DT, FLOOR, MID, RIM_Y, W } from "../config";
 import { stepBall, type Ball, type Contact } from "./ball";
 import { makeHoop, other, pointsFrom, type Hoop } from "./court";
 import { Rng } from "./rng";
+import { STOP_FX, hasFx, sealed, updatePowers, activateMove, activatePower, type Extra, type Fx, type Power } from "./powers";
 import { arcFor, fatigueOf, shotError, solveShot } from "./shot";
 import type { GameEvent, Input, Side, SoundName } from "./types";
 
@@ -60,14 +61,25 @@ export interface Player {
   /** secondi con la palla in questo possesso */
   holdT: number;
   stats: Stats;
+  /** effetti a tempo (superpoteri, mosse personali) */
+  fx: Partial<Record<Fx, number>>;
+  /** carica della mossa personale (0…1) */
+  meter: number;
+  /** mossa "al prossimo tiro" (masso, tripla, catapulta, consegna) */
+  armed: "rock" | "triple" | "catapult" | "carry" | string | null;
+  ramT: number;
 }
 
 export interface Team {
   side: Side;
   roster: Character[];
+  /** un giocatore per personaggio (tiene le sue statistiche anche in panchina) */
+  players: Player[];
   active: number;
   energy: number[];
   score: number;
+  power: Power;
+  powerUsed: boolean;
 }
 
 export interface Shot {
@@ -79,12 +91,15 @@ export interface Shot {
   flying: boolean;
   touchedRim: boolean;
   touchedBoard: boolean;
+  /** tiro "imprendibile" (masso, catapulta…): non si stoppa, travolge chi lo tocca */
+  hard?: boolean;
 }
 
 export type MatchState = "tipoff" | "play" | "score" | "over";
 
 export interface MatchOptions {
   teams: [Character[], Character[]];
+  powers?: [Power, Power];
   seed?: number;
   duration?: number;
 }
@@ -96,7 +111,7 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 export class Match {
   readonly rng: Rng;
   readonly seed: number;
-  readonly hoops: [Hoop, Hoop] = [makeHoop(0), makeHoop(1)];
+  hoops: [Hoop, Hoop] = [makeHoop(0), makeHoop(1)];
   teams: [Team, Team];
   players: [Player, Player];
   ball: Ball = { x: MID, y: FLOOR - 200, vx: 0, vy: 0, px: MID, py: FLOOR - 200, angle: 0, spin: 0 };
@@ -114,6 +129,10 @@ export class Match {
   winner: Side | -1 = -1;
   lastScorer: Side | -1 = -1;
   private contacts: Contact[] = [];
+  /** cose che attraversano il campo (mosse personali) */
+  extras: Extra[] = [];
+  /** apertura del ferro di ogni canestro (il King la restringe) */
+  rimOpening: [number, number] = [CONFIG.hoop.rimOpening, CONFIG.hoop.rimOpening];
   /** registro dei tiri (per lo script di bilanciamento) */
   shotLog: { side: Side; pts: 2 | 3; dist: number; pressure: number; energy: number; made: boolean }[] = [];
 
@@ -121,8 +140,13 @@ export class Match {
     this.seed = opts.seed ?? 1;
     this.rng = new Rng(this.seed);
     this.time = opts.duration ?? CONFIG.match.duration;
-    this.teams = [0, 1].map((s) => ({ side: s as Side, roster: opts.teams[s], active: 0, energy: opts.teams[s].map(() => CONFIG.energy.max), score: 0 })) as [Team, Team];
-    this.players = [this.makePlayer(opts.teams[0][0], 0), this.makePlayer(opts.teams[1][0], 1)];
+    const powers = opts.powers ?? ["gelo", "gelo"];
+    this.teams = [0, 1].map((n) => {
+      const side = n as Side;
+      const roster = opts.teams[side];
+      return { side, roster, players: roster.map((c) => this.makePlayer(c, side)), active: 0, energy: roster.map(() => CONFIG.energy.max), score: 0, power: powers[side], powerUsed: false };
+    }) as [Team, Team];
+    this.players = [this.teams[0].players[0], this.teams[1].players[0]];
     this.tipoff();
   }
 
@@ -158,6 +182,10 @@ export class Match {
       dribbleT: 0,
       holdT: 0,
       stats: emptyStats(),
+      fx: {},
+      meter: 0,
+      armed: null,
+      ramT: 0,
     };
   }
 
@@ -183,6 +211,62 @@ export class Match {
     t.energy[t.active] = Math.max(0, t.energy[t.active] - amount);
     this.events.push({ k: "spend", side: p.side, amount: Math.round(amount) });
   }
+  /** aggiunge (o toglie) energia al personaggio in campo */
+  addEnergy(p: Player, amount: number) {
+    const t = this.teams[p.side];
+    t.energy[t.active] = Math.max(0, Math.min(CONFIG.energy.max, t.energy[t.active] + amount));
+    if (amount < 0) this.events.push({ k: "spend", side: p.side, amount: Math.round(-amount) });
+  }
+  /** carica della mossa personale */
+  private charge(p: Player, amount: number) {
+    p.meter = Math.min(1, p.meter + amount);
+  }
+  /** il giocatore non controlla (stordito, congelato, inchinato…) */
+  stopped(p: Player) {
+    return p.stun > 0 || STOP_FX.some((f) => hasFx(p, f));
+  }
+
+  /** perde la palla, che parte con questa velocità */
+  drop(p: Player, vx: number, vy: number) {
+    if (this.owner !== p.side) return;
+    const b = this.heldPos(p);
+    this.owner = -1;
+    this.shot = null;
+    Object.assign(this.ball, { x: b.x, y: b.y, vx, vy });
+    p.noPick = Math.max(p.noPick, CONFIG.pickup.afterLose + 0.3);
+    p.dunk = null;
+    p.shootPending = false;
+    p.stats.lost++;
+  }
+
+  /** colpito (carica, gatti, onda, bomba): perde la palla, vola via e resta a terra un attimo */
+  knock(o: Player, dir: 1 | -1, power: number, stun: number) {
+    this.drop(o, dir * 160, -460);
+    o.dunk = null;
+    o.vx = dir * power;
+    o.vy = -480;
+    o.grounded = false;
+    o.stun = Math.max(o.stun, stun);
+    this.events.push({ k: "shake", power: 0.3 });
+    this.events.push({ k: "burst", x: o.x, y: o.y - 90, color: "#ffffff", n: 14 });
+    this.sound("block");
+  }
+
+  /** cambio: entra dalla panchina il giocatore `idx` (solo nei secondi dopo un canestro) */
+  substitute(side: Side, idx: number) {
+    const t = this.teams[side];
+    if (this.state !== "score" || idx === t.active || idx < 0 || idx >= t.players.length) return false;
+    const out = t.players[t.active];
+    const inn = t.players[idx];
+    Object.assign(inn, { x: out.x, y: out.y, px: out.px, py: out.py, vx: 0, vy: 0, dir: out.dir, grounded: out.grounded, stun: 0, fx: {}, dunk: null, shootPending: false, dashT: 0, hang: 0, anim: "idle" as Anim, animT: 0 });
+    t.active = idx;
+    this.players[side] = inn;
+    if (this.owner === side) this.give(inn);
+    this.banner(`CAMBIO: ${inn.char.nick.toUpperCase()}`, side === 0 ? "#7cf06a" : "#6fd3ff");
+    this.sound("sub");
+    return true;
+  }
+
   private sound(name: SoundName, vol?: number) {
     this.events.push({ k: "sound", name, vol });
   }
@@ -210,8 +294,15 @@ export class Match {
 
   /** mani: in aria senza palla sono alzate (stoppate), a terra all'altezza del petto */
   handPoints(p: Player) {
-    if (!p.grounded) return [{ x: p.x + p.dir * 26, y: p.y - 150 }, { x: p.x + p.dir * 6, y: p.y - 156 }];
+    if (!p.grounded) {
+      const up = hasFx(p, "big") ? 40 : hasFx(p, "shrink") ? -20 : 0;
+      return [{ x: p.x + p.dir * 26, y: p.y - 150 - up }, { x: p.x + p.dir * 6, y: p.y - 156 - up }];
+    }
     return [{ x: p.x + p.dir * 40, y: p.y - 70 }];
+  }
+  /** raggio della mano che stoppa (il gigante col boombox stoppa tutto) */
+  blockReach(p: Player) {
+    return CONFIG.block.reach * (hasFx(p, "big") ? 1.8 : hasFx(p, "shrink") ? 0.7 : 1);
   }
 
   // ------------------------------------------------------------------ inizio, canestro, fine
@@ -270,7 +361,8 @@ export class Match {
     this.lastScorer = scorer;
     this.shot = null;
     this.state = "score";
-    this.stateT = CONFIG.match.afterScore;
+    this.stateT = Math.max(CONFIG.match.afterScore, CONFIG.match.subWindow);
+    this.charge(this.players[other(scorer)], 0.12);
     const h = this.hoops[other(scorer)];
     this.events.push({ k: "score", side: scorer, pts, kind, swish, x: h.center, y: h.y });
     this.events.push({ k: "net", side: h.side, power: swish ? 1.5 : 1 });
@@ -322,7 +414,11 @@ export class Match {
 
     if (this.state === "score") {
       this.stateT -= dt;
-      const idle: Input = { left: false, right: false, jump: false, jumpPressed: false, handPressed: false, dashPressed: false, powerPressed: false, movePressed: false };
+      // finestra dei cambi
+      inputs.forEach((inp, i) => {
+        if (inp.subTo >= 0) this.substitute(i as Side, inp.subTo);
+      });
+      const idle: Input = { left: false, right: false, jump: false, jumpPressed: false, handPressed: false, dashPressed: false, powerPressed: false, movePressed: false, subTo: -1 };
       for (const p of this.players) this.updatePlayer(p, idle, dt);
       this.updateBall(dt, false);
       this.regen(dt);
@@ -348,6 +444,7 @@ export class Match {
     const frozen = this.buzzer;
     this.players.forEach((p, i) => this.updatePlayer(p, frozen ? { ...inputs[i], left: false, right: false, jumpPressed: false, handPressed: false, dashPressed: false } : inputs[i], dt));
     this.bodies();
+    updatePowers(this, dt);
     this.updateBall(dt, !frozen);
     this.regen(dt);
   }
@@ -363,7 +460,8 @@ export class Match {
 
   // ------------------------------------------------------------------ giocatori
 
-  private updatePlayer(p: Player, inp: Input, dt: number) {
+  private updatePlayer(p: Player, input: Input, dt: number) {
+    let inp = input;
     p.animT += dt;
     p.stun = Math.max(0, p.stun - dt);
     p.immune = Math.max(0, p.immune - dt);
@@ -374,6 +472,12 @@ export class Match {
       if (p.dashT <= 0) p.sinceDash = 0;
     } else p.sinceDash += dt;
     for (const k of ["jump", "hand", "dash"] as const) p.buf[k] = Math.max(0, p.buf[k] - dt);
+    for (const k of Object.keys(p.fx) as Fx[]) {
+      const v = (p.fx[k] ?? 0) - dt;
+      if (v <= 0) delete p.fx[k];
+      else p.fx[k] = v;
+    }
+    if (this.state === "play") this.charge(p, dt / CONFIG.move.fillTime);
     if (this.hasBall(p)) p.holdT += dt;
 
     if (p.dunk) return this.updateDunk(p, dt);
@@ -382,9 +486,16 @@ export class Match {
     const B = CONFIG.input.buffer;
     if (inp.jumpPressed) p.buf.jump = B;
     if (inp.dashPressed) p.buf.dash = B;
+    // "Confusione": sinistra e destra invertite
+    if (hasFx(p, "confused")) inp = { ...inp, left: inp.right, right: inp.left };
+    // superpotere e mossa personale
+    if (this.state === "play" && !this.stopped(p)) {
+      if (inp.powerPressed) activatePower(this, p);
+      if (inp.movePressed) activateMove(this, p);
+    }
     if (inp.handPressed) {
       // due tocchi su "mano" vicino al ferro: schiacciata
-      if (this.hasBall(p) && this.clock - p.lastHand <= CONFIG.dunk.doubleTap && this.canDunk(p) && p.stun <= 0) {
+      if (this.hasBall(p) && this.clock - p.lastHand <= CONFIG.dunk.doubleTap && this.canDunk(p) && !this.stopped(p)) {
         p.lastHand = -9;
         this.startDunk(p);
         return;
@@ -393,7 +504,7 @@ export class Match {
       p.buf.hand = B;
     }
 
-    const control = p.stun <= 0 && this.state === "play";
+    const control = !this.stopped(p) && this.state === "play";
     const mine = this.hasBall(p);
     const h = this.target(p);
     const toHoop: 1 | -1 = h.center > p.x ? 1 : -1;
@@ -409,23 +520,34 @@ export class Match {
       this.sound("dash");
     }
 
-    // corsa
+    // corsa (le mosse personali la cambiano)
     let sp = P.run * p.char.speed * (1 - CONFIG.energy.speedPenalty * fatigue);
     if (mine) sp *= P.ballSpeed;
-    const want = control ? ((inp.right ? 1 : 0) - (inp.left ? 1 : 0)) * sp : 0;
+    if (hasFx(p, "slow")) sp *= 0.5;
+    if (hasFx(p, "high")) sp *= 0.65;
+    if (hasFx(p, "rush") || hasFx(p, "bike")) sp *= 1.75;
+    else if (hasFx(p, "speed") || hasFx(p, "board")) sp *= 1.4;
+    let want = control ? ((inp.right ? 1 : 0) - (inp.left ? 1 : 0)) * sp : 0;
+    if (control && hasFx(p, "high")) want += Math.sin(this.clock * 4) * 200;
+    const accel = p.grounded ? (hasFx(p, "slime") ? 2.5 : P.accelGround) : P.accelAir;
     if (p.dashT > 0) p.vx = p.dashDir * CONFIG.dash.speed;
-    else p.vx += (want - p.vx) * Math.min(1, dt * (p.grounded ? P.accelGround : P.accelAir));
+    else p.vx += (want - p.vx) * Math.min(1, dt * accel);
+    // "Asado rovente": saltella e non riesce a tirare
+    if (control && hasFx(p, "burn") && p.grounded) p.buf.jump = CONFIG.input.buffer;
 
     // salto (dopo uno scatto verso il canestro, con la palla e vicino: schiacciata)
     if (control && p.buf.jump > 0 && p.grounded && !p.shootPending) {
       p.buf.jump = 0;
       const afterDash = p.dashT > 0 || p.sinceDash <= CONFIG.dash.dunkWindow;
       if (mine && afterDash && p.dashDir === toHoop && this.canDunk(p)) return this.startDunk(p);
-      p.vy = -P.jumpSpeed * p.char.jump;
+      p.vy = -P.jumpSpeed * p.char.jump * (hasFx(p, "burn") ? 0.45 : 1) * (hasFx(p, "slime") ? 0.75 : 1);
       p.grounded = false;
       p.jumpCut = false;
       p.takeoffX = p.x;
       this.sound("jump");
+    } else if (control && inp.jump && hasFx(p, "climb") && !p.grounded && p.y > RIM_Y + 140 && p.vy > -320) {
+      // "Scalata": tenendo premuto salto si arrampica fino al ferro
+      p.vy = -480;
     } else if (!inp.jump && !p.grounded && !p.jumpCut && !p.shootPending && p.vy < -300) {
       p.vy *= P.jumpCut;
       p.jumpCut = true;
@@ -435,7 +557,7 @@ export class Match {
     if (control && p.buf.hand > 0) {
       p.buf.hand = 0;
       if (mine) {
-        if (!p.shootPending) {
+        if (!p.shootPending && !hasFx(p, "burn")) {
           if (p.grounded) {
             p.vy = -P.jumpSpeed * p.char.jump * CONFIG.shot.jumpFraction;
             p.grounded = false;
@@ -495,7 +617,7 @@ export class Match {
       }
     };
     if (p.dunk || p.hang > 0) return set("dunk");
-    if (p.stun > 0) return set("stun");
+    if (this.stopped(p)) return set("stun");
     if (this.state === "score" && this.lastScorer === p.side && p.grounded) return set("celebrate");
     if ((p.anim === "shoot" && p.animT < 0.35) || (p.anim === "steal" && p.animT < 0.25)) return;
     if (p.dashT > 0) return set("dash");
@@ -547,8 +669,9 @@ export class Match {
     this.ball.x = b.x;
     this.ball.y = b.y;
     // stoppata sulla schiacciata: il difensore in aria arriva con la mano sulla palla
-    if (k < CONFIG.dunk.blockable && !o.grounded && o.stun <= 0 && !o.dunk) {
-      if (this.handPoints(o).some((q) => Math.hypot(q.x - b.x, q.y - b.y) < CONFIG.dunk.blockReach)) {
+    if (k < CONFIG.dunk.blockable && !o.grounded && !this.stopped(o) && !o.dunk) {
+      if (this.handPoints(o).some((q) => Math.hypot(q.x - b.x, q.y - b.y) < CONFIG.dunk.blockReach * (hasFx(o, "big") ? 1.5 : 1))) {
+        this.charge(o, 0.2);
         p.dunk = null;
         p.stun = 0.35;
         p.vy = 0;
@@ -601,7 +724,7 @@ export class Match {
     const o = this.opp(p);
     const b = this.heldPos(p);
     const dist = Math.abs(h.center - p.x);
-    const pts = pointsFrom(p.takeoffX, p.side);
+    const pts = p.armed === "triple" ? 3 : pointsFrom(p.takeoffX, p.side);
     const toHoop = h.center > p.x ? 1 : -1;
     const energy = this.energy(p);
     // difensore: più è vicino più disturba; se salta in faccia ancora di più; da dietro poco
@@ -614,12 +737,19 @@ export class Match {
       if ((o.x - p.x) * toHoop < -10) pressure *= 0.4;
     }
     const apex = manual && Math.abs(p.vy) < S.apexWindow;
-    const sigma = shotError({ dist, energy, pressure, apex });
+    // masso, tripla del pirata, catapulta, consegna: il tiro va dentro (e la tripla vale 3)
+    const armed = p.armed;
+    const sure = armed === "rock" || armed === "triple" || armed === "catapult" || armed === "carry" || hasFx(p, "carry");
+    let sigma = shotError({ dist, energy, pressure, apex });
+    if (hasFx(p, "high")) sigma *= 1.8;
+    if (sure) sigma = 0;
     const plan = solveShot(b.x, b.y, h.center + this.rng.gauss() * sigma, h.y, arcFor(dist));
     this.spend(p, pts === 3 ? CONFIG.energy.cost3 : CONFIG.energy.cost2);
     Object.assign(this.ball, { x: b.x, y: b.y, vx: plan.vx, vy: plan.vy, spin: -toHoop * S.backspin });
     this.owner = -1;
-    this.shot = { side: p.side, pts, kind: "jump", t: 0, flying: true, touchedRim: false, touchedBoard: false };
+    this.shot = { side: p.side, pts, kind: "jump", t: 0, flying: true, touchedRim: false, touchedBoard: false, hard: sure };
+    p.armed = null;
+    delete p.fx.carry;
     this.shotLog.push({ side: p.side, pts, dist, pressure, energy, made: false });
     p.shootPending = false;
     p.noPick = CONFIG.pickup.afterLose;
@@ -636,17 +766,20 @@ export class Match {
     const o = this.opp(p);
     p.anim = "steal";
     p.animT = 0;
-    if (!this.hasBall(o) || !o.grounded || o.dunk || o.shootPending || o.immune > 0) return;
+    if (!this.hasBall(o) || !o.grounded || o.dunk || o.shootPending || o.immune > 0 || hasFx(o, "carry")) return;
     const b = this.heldPos(o);
     const hand = { x: p.x + p.dir * 44, y: p.y - 80 };
     const St = CONFIG.steal;
     if (Math.hypot(b.x - hand.x, b.y - hand.y) > St.reach) return;
     let chance = St.base + (b.y > FLOOR - BALL_R - 26 ? St.lowBall : 0);
     if ((p.x - o.x) * o.dir < 0) chance *= St.behind;
+    if (this.stopped(o)) chance = 1;
+    if (hasFx(p, "rush")) chance *= 1.6;
     if (this.rng.chance(chance)) {
       o.noPick = CONFIG.pickup.afterLose;
       o.stats.lost++;
       p.stats.steals++;
+      this.charge(p, 0.15);
       this.events.push({ k: "flash", x: b.x, y: b.y });
       this.give(p);
       this.banner("RUBATA!", "#36c5ff");
@@ -710,6 +843,15 @@ export class Match {
       if (c.kind === "through") {
         const scorer = other(c.side);
         if (this.state !== "play") continue;
+        if (sealed(this, c.side)) {
+          // "Miracolo divino": la luce sopra il ferro respinge la palla
+          ball.y = RIM_Y - 70;
+          ball.vy = -Math.abs(ball.vy) * 0.6 - 200;
+          ball.vx = this.hoops[c.side].dir * 320;
+          this.shot = null;
+          this.sound("holy");
+          continue;
+        }
         const s = this.shot;
         const pts = s && s.side === scorer ? s.pts : 2;
         this.score(scorer, pts, s && s.side === scorer ? s.kind : "jump", !!s && !s.touchedRim && !s.touchedBoard);
@@ -737,7 +879,13 @@ export class Match {
     // stoppata: un difensore in aria tocca la palla nella prima parte del volo
     if (this.shot && this.shot.kind === "jump" && this.shot.flying && this.shot.t < CONFIG.block.window) {
       const d = this.players[other(this.shot.side)];
-      if (!d.grounded && d.stun <= 0 && this.handPoints(d).some((q) => Math.hypot(q.x - ball.x, q.y - ball.y) < CONFIG.block.reach + BALL_R)) {
+      if (!d.grounded && !this.stopped(d) && this.handPoints(d).some((q) => Math.hypot(q.x - ball.x, q.y - ball.y) < this.blockReach(d) + BALL_R)) {
+        if (this.shot.hard) {
+          // il masso non si stoppa: travolge chi lo tocca
+          this.knock(d, ball.vx > 0 ? 1 : -1, 500, 1.1);
+          return;
+        }
+        this.charge(d, 0.2);
         const dir = ball.vx > 0 ? -1 : 1;
         ball.vx = dir * (180 + Math.abs(ball.vx) * 0.3);
         ball.vy = Math.max(-150, ball.vy * 0.2);
@@ -753,7 +901,7 @@ export class Match {
     for (const h of this.hoops) if (Math.abs(ball.x - h.center) < 60 && ball.y < RIM_Y + 6 && ball.y > RIM_Y - 110) return;
     const order = [...this.players].sort((a, b) => Math.abs(a.x - ball.x) - Math.abs(b.x - ball.x));
     for (const p of order) {
-      if (p.noPick > 0 || p.stun > 0 || p.dunk) continue;
+      if (p.noPick > 0 || this.stopped(p) || p.dunk) continue;
       const top = p.y - P.height - (p.grounded ? 0 : 28);
       const cy = clamp(ball.y, top, p.y - 10);
       if (Math.hypot(ball.x - p.x, ball.y - cy) < P.halfWidth + CONFIG.pickup.reach) {

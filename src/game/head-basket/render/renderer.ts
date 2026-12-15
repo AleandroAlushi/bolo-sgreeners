@@ -6,6 +6,7 @@
  */
 import { BALL_R, CONFIG, FLOOR, H, W } from "../config";
 import type { Match, Player } from "../sim/match";
+import { POWERS } from "../sim/powers";
 import type { GameEvent, Side } from "../sim/types";
 import { FAR_Y, drawBackboard, drawCrowdFrame, drawLed, drawRim, drawStatic } from "./arena";
 import { Net } from "./net";
@@ -13,6 +14,8 @@ import { computePose, type Pose } from "./pose";
 import { drawBody, head, preloadBody, type Kit } from "./rig";
 
 const TEAM = ["#2fbf4a", "#3aa7e8"];
+/** distanza tra l'ultimo della panchina e l'icona del superpotere */
+const TEAM_GAP = 3 * 46 + 6;
 const KITS: Kit[] = ["nera", "bianca"];
 
 interface Particle {
@@ -68,6 +71,8 @@ export class Renderer {
   private land: [number, number] = [0, 0];
   private wasGrounded: [boolean, boolean] = [true, true];
   private shownEnergy: [number, number] = [100, 100];
+  private screenFlash: { color: string; t: number } | null = null;
+  private maui: HTMLImageElement | null = null;
   /** pose del pubblico già disegnate: 4 tranquille e 4 esultanti */
   private crowd: HTMLCanvasElement[] = [];
 
@@ -123,6 +128,14 @@ export class Renderer {
         this.popups.push({ text: `+${e.pts}`, x: e.x, y: e.y - 40, t: 0, color: e.pts === 3 ? "#ffc21a" : "#6fd3ff", size: 64 });
         for (const col of [TEAM[e.side], "#ffffff", "#f5a00f", "#d7f04a"]) this.burst(e.x, e.y + 20, col, 14, 420, "confetti");
       } else if (e.k === "burst") this.burst(e.x, e.y, e.color, e.n, 360, "dot");
+      else if (e.k === "explosion") {
+        this.burst(e.x, e.y, "#ff8a1a", 30, 620, "dot");
+        this.burst(e.x, e.y, "#ffe14d", 20, 420, "dot");
+        this.burst(e.x, e.y, "rgba(70,70,70,.7)", 16, 200, "dust");
+        this.flashes.push({ x: e.x, y: e.y, t: 0 });
+        this.screenFlash = { color: "255,150,40", t: 0.25 };
+      } else if (e.k === "power") this.screenFlash = { color: hexRgb(e.color), t: 0.3 };
+      else if (e.k === "smoke") this.burst(e.x, e.y - 80, e.red ? "rgba(210,70,60,.55)" : "rgba(200,205,210,.55)", 22, 160, "dust");
     }
   }
 
@@ -153,7 +166,10 @@ export class Renderer {
     const free = m.owner === -1;
     const bx = free ? lerp(m.ball.px, m.ball.x) : m.ball.x;
     const by = free ? lerp(m.ball.py, m.ball.y) : m.ball.y;
-    for (const n of this.nets!) n.update(dt, free || m.players.some((p) => p.dunk) ? { x: bx, y: by } : null);
+    this.nets!.forEach((n, i) => {
+      n.setHoop(m.hoops[i]);
+      n.update(dt, free || m.players.some((p) => p.dunk) ? { x: bx, y: by } : null);
+    });
 
     c.setTransform(this.K, 0, 0, this.K, 0, 0);
     c.save();
@@ -172,6 +188,7 @@ export class Renderer {
     drawLed(c, this.time, this.font, Math.min(1, this.excite));
     for (const h of m.hoops) drawBackboard(c, h);
     for (const h of m.hoops) drawRim(c, h, false);
+    this.floorFx(m);
 
     // ombre a terra
     for (const p of m.players) {
@@ -205,6 +222,7 @@ export class Renderer {
     // giocatori: chi ha la palla davanti
     const order = m.owner === 0 ? [1, 0] : [0, 1];
     for (const i of order) this.player(m, m.players[i], lerp, bx, by);
+    this.extras(m);
 
     // palla libera, con la scia sui tiri
     if (free) {
@@ -217,7 +235,7 @@ export class Renderer {
       this.ball(bx, by, m.ball.angle);
     }
     for (const n of this.nets!) n.draw(c);
-    for (const h of m.hoops) drawRim(c, h, true);
+    for (const h of m.hoops) drawRim(c, h, true, m.rimOpening[h.side] < 80);
 
     // lampi, particelle, numeri
     for (const f of this.flashes) {
@@ -259,6 +277,10 @@ export class Renderer {
     for (const p of m.players) this.energyBar(m, p, lerp(p.px, p.x), lerp(p.py, p.y), mine);
     this.scoreboard(m, names);
     if (this.banner) this.drawBanner();
+    if (this.screenFlash) {
+      c.fillStyle = `rgba(${this.screenFlash.color},${Math.max(0, this.screenFlash.t) * 1.4})`;
+      c.fillRect(0, 0, W, H);
+    }
     if (!m.golden && m.time <= 10 && m.state !== "over") {
       const k = 0.25 + 0.2 * Math.sin(this.time * 8);
       const g = c.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, W * 0.62);
@@ -335,6 +357,10 @@ export class Renderer {
 
   private tick(dt: number, m: Match) {
     this.shake = Math.max(0, this.shake - dt);
+    if (this.screenFlash) {
+      this.screenFlash.t -= dt;
+      if (this.screenFlash.t <= 0) this.screenFlash = null;
+    }
     this.excite = Math.max(0, this.excite - dt * 0.6);
     if (this.zoom) {
       this.zoom.t += dt;
@@ -393,31 +419,194 @@ export class Renderer {
     const c = this.c;
     const x = lerp(p.px, p.x);
     const y = lerp(p.py, p.y);
+    const fx = p.fx;
     const pose = this.poseOf(m, p, bx, by, x, y);
     if (p.dashT > 0) this.ghosts.push({ x, y, dir: p.dir, pose, t: 0.18, side: p.side });
     const holds = m.owner === p.side;
+    // bici di Giamma e tavola di Simo, sotto i piedi
+    if (fx.bike) this.bike(x, y, p.dir);
+    if (fx.board) {
+      c.fillStyle = "#36c5ff";
+      c.strokeStyle = "#fff";
+      c.lineWidth = 4;
+      c.beginPath();
+      c.ellipse(x, y + 2, 74, 11, -0.04 * p.dir, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+    }
     c.save();
+    // "Invisibile": quasi trasparente, con un luccichio
+    if (fx.invisible) c.globalAlpha = 0.14 + 0.06 * Math.sin(this.time * 20);
     c.translate(x, y);
     c.scale(p.dir, 1);
-    // alone arancione durante lo scatto
-    if (p.dashT > 0) {
-      const g = c.createRadialGradient(-30, -80, 10, -30, -80, 120);
-      g.addColorStop(0, "rgba(255,140,30,.45)");
+    // alone durante lo scatto e con le mosse "veloci"
+    if (p.dashT > 0 || fx.rush || fx.bike || fx.speed || p.armed) {
+      const col = p.armed ? p.char.color : "rgba(255,140,30,1)";
+      const g = c.createRadialGradient(-20, -90, 10, -20, -90, 130);
+      g.addColorStop(0, p.armed ? col : "rgba(255,140,30,.45)");
       g.addColorStop(1, "rgba(255,140,30,0)");
+      c.globalAlpha *= p.armed ? 0.35 + 0.15 * Math.sin(this.time * 10) : 1;
       c.fillStyle = g;
-      c.fillRect(-160, -200, 260, 220);
+      c.fillRect(-160, -220, 280, 240);
+      c.globalAlpha = fx.invisible ? 0.14 : 1;
     }
     drawBody(c, p.char, pose, {
       kit: KITS[p.side],
-      headScale: 1,
+      headScale: fx.big ? 1.5 : fx.shrink ? 0.6 : 1,
       font: this.font,
+      flat: !!fx.bow,
       drawBall: holds ? () => this.ball((bx - x) * p.dir, by - y, m.ball.angle) : undefined,
     });
     c.restore();
-    if (p.stun > 0) {
+    // "Gelo": chiuso in un cubo di ghiaccio
+    if (fx.frozen) {
+      c.save();
+      c.fillStyle = "rgba(150,220,255,.38)";
+      c.strokeStyle = "rgba(230,250,255,.95)";
+      c.lineWidth = 4;
+      c.beginPath();
+      c.roundRect(x - 62, y - 205, 124, 210, 16);
+      c.fill();
+      c.stroke();
+      c.strokeStyle = "rgba(255,255,255,.7)";
+      c.lineWidth = 6;
+      c.beginPath();
+      c.moveTo(x - 44, y - 185);
+      c.lineTo(x - 44, y - 120);
+      c.moveTo(x - 30, y - 190);
+      c.lineTo(x - 10, y - 190);
+      c.stroke();
+      c.restore();
+    }
+    const top = y - (fx.big ? 250 : 200);
+    if (fx.confused) {
+      for (let i = 0; i < 3; i++) {
+        const a = this.time * 6 + (i * Math.PI * 2) / 3;
+        this.text(i ? "?" : "🌀", x + Math.cos(a) * 38, top + Math.sin(a) * 10, 26, "#f5c518");
+      }
+    } else if (p.stun > 0 || fx.zap || fx.root) {
       for (let i = 0; i < 3; i++) {
         const a = this.time * 5 + (i * Math.PI * 2) / 3;
-        this.text("★", x + Math.cos(a) * 34, y - 186 + Math.sin(a) * 8, 22, "#ffe14d");
+        this.text(fx.zap ? "⚡" : "★", x + Math.cos(a) * 34, top + 14 + Math.sin(a) * 8, 22, "#ffe14d");
+      }
+    }
+    const tag = fx.bow ? "🙇" : fx.burn ? "🔥" : fx.high ? "🌿" : fx.slime ? "🐛" : fx.slow ? "💤" : fx.climb ? "⛏️" : fx.carry ? "🛵" : fx.king ? "👑" : fx.shrink ? "🧪" : "";
+    if (tag) {
+      c.font = "30px sans-serif";
+      c.textAlign = "center";
+      c.fillText(tag, x - 46, top + 10);
+    }
+  }
+
+  private bike(x: number, y: number, d: number) {
+    const c = this.c;
+    const yy = y - 24;
+    c.strokeStyle = "#e9efe9";
+    c.lineWidth = 4;
+    for (const wx of [-46, 46]) {
+      c.beginPath();
+      c.arc(x + wx, yy, 24, 0, Math.PI * 2);
+      for (let i = 0; i < 3; i++) {
+        const q = x / 24 + i * 2.1;
+        c.moveTo(x + wx, yy);
+        c.lineTo(x + wx + Math.cos(q) * 23, yy + Math.sin(q) * 23);
+      }
+      c.stroke();
+    }
+    c.strokeStyle = "#8df02f";
+    c.lineWidth = 5;
+    c.beginPath();
+    c.moveTo(x - 46, yy);
+    c.lineTo(x - 4, yy);
+    c.lineTo(x + 24 * d, yy - 36);
+    c.lineTo(x - 20 * d, yy - 36);
+    c.lineTo(x - 4, yy);
+    c.moveTo(x + 24 * d, yy - 36);
+    c.lineTo(x + 46 * d, yy);
+    c.stroke();
+  }
+
+  /** effetti sul parquet e sopra i canestri (prima dei giocatori) */
+  private floorFx(m: Match) {
+    const c = this.c;
+    for (const p of m.players) {
+      // la metà campo di chi subisce: quella che difende
+      const x0 = m.hoops[p.side].center < W / 2 ? 0 : W / 2;
+      if (p.fx.slime) {
+        c.fillStyle = "rgba(150,230,60,.55)";
+        c.beginPath();
+        c.moveTo(x0, FLOOR + 30);
+        for (let x = 0; x <= W / 2; x += 40) c.quadraticCurveTo(x0 + x + 10, FLOOR - 4 - Math.sin(this.time * 5 + x) * 5, x0 + x + 40, FLOOR + 10);
+        c.lineTo(x0 + W / 2, FLOOR + 30);
+        c.fill();
+      }
+      if (p.fx.burn) {
+        c.font = "34px sans-serif";
+        c.textAlign = "center";
+        for (let i = 0; i < 10; i++) c.fillText("🔥", x0 + 40 + i * 76, FLOOR + 16 + Math.sin(this.time * 11 + i * 2) * 4);
+      }
+      if (p.fx.shield) {
+        // "Miracolo divino": una luce dal cielo sopra il proprio canestro
+        const h = m.hoops[p.side];
+        const g = c.createLinearGradient(0, 0, 0, h.y + 30);
+        g.addColorStop(0, "rgba(255,244,170,0)");
+        g.addColorStop(1, "rgba(255,244,170,.6)");
+        c.fillStyle = g;
+        c.fillRect(h.center - 70, 0, 140, h.y + 30);
+        c.fillStyle = "#fff6bd";
+        c.fillRect(h.center - 6, h.y - 150, 12, 90);
+        c.fillRect(h.center - 28, h.y - 128, 56, 12);
+      }
+    }
+  }
+
+  /** gatti, Maui, onda e scarica */
+  private extras(m: Match) {
+    const c = this.c;
+    if (!this.maui) {
+      this.maui = new Image();
+      this.maui.src = "/head-basket/teste/maui.webp";
+    }
+    for (const e of m.extras) {
+      if (e.kind === "maui" && this.maui.complete && this.maui.naturalWidth) {
+        const h = 110;
+        const w = (this.maui.naturalWidth * h) / this.maui.naturalHeight;
+        c.save();
+        c.translate(e.x, FLOOR - h / 2 - Math.abs(Math.sin(e.x / 40)) * 18);
+        if (e.dir > 0) c.scale(-1, 1);
+        c.drawImage(this.maui, -w / 2, -h / 2, w, h);
+        c.restore();
+      } else if (e.kind === "cat" || e.kind === "maui") {
+        c.save();
+        c.translate(e.x, FLOOR - Math.abs(Math.sin(e.x / 45)) * 14);
+        if (e.dir > 0) c.scale(-1, 1);
+        c.font = "64px sans-serif";
+        c.textAlign = "center";
+        c.fillText(e.kind === "cat" ? "🐈" : "🐩", 0, 0);
+        c.restore();
+      } else if (e.kind === "wave") {
+        c.save();
+        c.translate(e.x, FLOOR + 10);
+        c.scale(e.dir, 1);
+        c.fillStyle = "rgba(54,197,255,.85)";
+        c.beginPath();
+        c.moveTo(-200, 0);
+        c.quadraticCurveTo(-40, -30, 0, -170);
+        c.quadraticCurveTo(80, -185, 66, -100);
+        c.quadraticCurveTo(40, -135, 24, -106);
+        c.quadraticCurveTo(10, -48, 58, 0);
+        c.fill();
+        c.strokeStyle = "#fff";
+        c.lineWidth = 5;
+        c.stroke();
+        c.restore();
+      } else {
+        c.strokeStyle = "#fff35a";
+        c.lineWidth = 6;
+        c.beginPath();
+        c.moveTo(e.x, e.y);
+        for (let i = 1; i < 6; i++) c.lineTo(e.x - e.vx * i * 0.014 + (Math.random() - 0.5) * 28, e.y - e.vy * i * 0.014 + (Math.random() - 0.5) * 28);
+        c.stroke();
       }
     }
   }
@@ -508,9 +697,11 @@ export class Renderer {
         c.drawImage(img, fx - w / 2, 50 - h * 0.52, w, h);
       }
       c.restore();
-      this.text(names[i], cx + s * 150, 84, 22, TEAM[i]);
+      this.text(p.char.nick, cx + s * 150, 84, 22, TEAM[i]);
+      if (names[i]) this.text(names[i], cx + s * 150, 30, 16, "rgba(255,255,255,.55)");
       this.text(String(m.teams[i].score), cx + s * 112, 66, 58, "#fff");
     });
+    this.teamHud(m);
     const t = Math.ceil(m.time);
     const red = !m.golden && m.time <= 10;
     const label = m.golden ? "GOLDEN" : t >= 1000 ? "" : `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
@@ -519,6 +710,72 @@ export class Renderer {
     c.roundRect(cx - 62, 24, 124, 50, 12);
     c.fill();
     this.text(label, cx, 63, m.golden ? 30 : 42, red ? (Math.floor(this.time * 4) % 2 ? "#ff4b3e" : "#fff") : "#f5c518");
+  }
+
+  /** sotto il tabellone: panchina (facce ed energia), superpotere e mossa personale di ogni squadra */
+  private teamHud(m: Match) {
+    const c = this.c;
+    m.teams.forEach((t, i) => {
+      const s = i ? 1 : -1;
+      const x0 = W / 2 + s * 120;
+      // panchina
+      t.players.forEach((p, k) => {
+        const x = x0 + s * k * 46;
+        const y = 120;
+        const img = head(p.char.id);
+        c.save();
+        c.globalAlpha = k === t.active ? 1 : 0.75;
+        c.beginPath();
+        c.arc(x, y, 18, 0, Math.PI * 2);
+        c.fillStyle = k === t.active ? TEAM[i] : "rgba(20,30,25,.9)";
+        c.fill();
+        c.clip();
+        if (img.complete && img.naturalWidth) {
+          const h = 44;
+          const w = (img.naturalWidth * h) / img.naturalHeight;
+          c.drawImage(img, x - w / 2, y - h * 0.55, w, h);
+        }
+        c.restore();
+        if (k === t.active) {
+          c.strokeStyle = "#fff";
+          c.lineWidth = 2.5;
+          c.beginPath();
+          c.arc(x, y, 18, 0, Math.PI * 2);
+          c.stroke();
+        }
+        const e = t.energy[k];
+        c.fillStyle = "rgba(0,0,0,.65)";
+        c.fillRect(x - 17, y + 21, 34, 6);
+        c.fillStyle = energyColor(e);
+        c.fillRect(x - 17, y + 21, (34 * e) / 100, 6);
+      });
+      // superpotere (spento dopo l'uso) e mossa personale (stella che si riempie)
+      const px = x0 + s * TEAM_GAP;
+      const info = POWERS.find((q) => q.id === t.power)!;
+      c.save();
+      c.globalAlpha = t.powerUsed ? 0.3 : 1;
+      c.fillStyle = "rgba(0,0,0,.6)";
+      c.beginPath();
+      c.arc(px, 120, 18, 0, Math.PI * 2);
+      c.fill();
+      c.font = "22px sans-serif";
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.fillText(info.icon, px, 121);
+      c.restore();
+      const mx = px + s * 44;
+      const meter = m.players[i].meter;
+      c.fillStyle = "rgba(0,0,0,.6)";
+      c.beginPath();
+      c.arc(mx, 120, 18, 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = meter >= 1 ? (Math.floor(this.time * 6) % 2 ? "#fff" : m.players[i].char.color) : m.players[i].char.color;
+      c.lineWidth = 4;
+      c.beginPath();
+      c.arc(mx, 120, 16, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * meter);
+      c.stroke();
+      this.text("★", mx, 129, 24, meter >= 1 ? "#ffe14d" : "rgba(255,255,255,.5)");
+    });
   }
 
   private drawBanner() {
@@ -547,4 +804,10 @@ export class Renderer {
     c.fillStyle = color;
     c.fillText(s, x, y);
   }
+}
+
+/** "#rrggbb" → "r,g,b" */
+function hexRgb(hex: string) {
+  const n = parseInt(hex.slice(1), 16);
+  return `${n >> 16},${(n >> 8) & 255},${n & 255}`;
 }
