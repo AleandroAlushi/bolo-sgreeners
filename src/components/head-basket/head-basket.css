@@ -292,3 +292,20 @@ body:has(.hb-root) {
     opacity: 0;
   }
 }
+
+/* sfida online: pallino che lampeggia mentre si aspetta */
+.hb-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: #5ed16a;
+  vertical-align: middle;
+  animation: hb-blink 1s infinite alternate;
+}
+@keyframes hb-blink {
+  to {
+    opacity: 0.2;
+  }
+}

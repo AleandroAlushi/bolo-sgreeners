@@ -164,8 +164,10 @@ export class Renderer {
 
     const lerp = (a: number, b: number) => a + (b - a) * alpha;
     const free = m.owner === -1;
-    const bx = free ? lerp(m.ball.px, m.ball.x) : m.ball.x;
-    const by = free ? lerp(m.ball.py, m.ball.y) : m.ball.y;
+    // palla in mano: segue chi la tiene, come è disegnato in questo momento
+    const holder = free ? null : m.players[m.owner as Side];
+    const bx = holder ? m.ball.x + lerp(holder.px, holder.x) - holder.x : lerp(m.ball.px, m.ball.x);
+    const by = holder ? m.ball.y + lerp(holder.py, holder.y) - holder.y : lerp(m.ball.py, m.ball.y);
     this.nets!.forEach((n, i) => {
       n.setHoop(m.hoops[i]);
       n.update(dt, free || m.players.some((p) => p.dunk) ? { x: bx, y: by } : null);

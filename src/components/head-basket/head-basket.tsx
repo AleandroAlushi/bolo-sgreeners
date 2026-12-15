@@ -7,7 +7,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { CHARACTERS, characterById, headSrc } from "@/game/head-basket/characters";
-import { Game, type EndInfo, type UiState } from "@/game/head-basket/game";
+import { Game, type EndInfo, type NetUi, type UiState } from "@/game/head-basket/game";
 import { POWERS } from "@/game/head-basket/sim/powers";
 import "./head-basket.css";
 
@@ -128,7 +128,8 @@ export default function HeadBasket() {
   }, [game, turned]);
 
   const g = game;
-  const hud0 = ui?.hud?.[0];
+  // la squadra di chi guarda questo schermo (chi entra in una sfida online gioca a destra)
+  const hud0 = ui?.hud?.[ui.me];
   const powerInfo = hud0 ? POWERS.find((p) => p.id === hud0.power) : undefined;
   const cls = ["hb-root", playing ? "hb-playing" : "", turned ? "hb-turned" : "", island === "left" ? "hb-island-left" : island === "right" ? "hb-island-right" : ""].join(" ");
 
@@ -235,6 +236,7 @@ export default function HeadBasket() {
       {g && ui?.screen === "pause" && (
         <Screen label="Pausa">
           <h2 className="display text-5xl">Pausa</h2>
+          {ui.mode === "online" && <p className="text-[#98a398]">Sei in una sfida online: la partita va avanti.</p>}
           <div className="flex gap-2">
             <button type="button" className={primary} onClick={() => g.togglePause()} autoFocus>
               Riprendi
@@ -249,7 +251,8 @@ export default function HeadBasket() {
         </Screen>
       )}
 
-      {g && ui?.screen === "end" && ui.end && <End g={g} end={ui.end} />}
+      {g && ui?.screen === "end" && ui.end && <End g={g} end={ui.end} online={ui.mode === "online"} status={ui.net?.status ?? ""} />}
+      {g && ui?.screen === "lobby" && ui.net && <Lobby g={g} net={ui.net} />}
     </div>
   );
 }
@@ -272,6 +275,9 @@ function Menu({ g, ui }: { g: Game; ui: UiState }) {
       <div className="flex flex-wrap justify-center gap-2">
         <button type="button" className={primary} onClick={() => g.chooseMode("cpu")} autoFocus>
           Gioca contro il computer
+        </button>
+        <button type="button" className={btn} onClick={() => g.chooseMode("online")}>
+          Sfida un amico
         </button>
         <button type="button" className={btn} onClick={() => g.chooseMode("duo")}>
           Due giocatori
@@ -299,9 +305,12 @@ function Team({ g, ui, touch }: { g: Game; ui: UiState; touch: boolean }) {
   const team = ui.teams[side];
   const duo = ui.mode === "duo";
   const last = !duo || side === 1;
+  const online = ui.mode === "online";
+  const guest = online && ui.net?.role === "guest";
+  const title = duo ? `Giocatore ${side + 1}: squadra e superpotere` : guest ? "Ti hanno sfidato! Scegli squadra e superpotere" : online ? "Sfida un amico: squadra e superpotere" : "La tua squadra e il superpotere";
   return (
     <Screen label="Squadra e superpotere">
-      <h2 className="display text-3xl [@media(max-height:500px)]:text-2xl">{duo ? `Giocatore ${side + 1}: squadra e superpotere` : "La tua squadra e il superpotere"}</h2>
+      <h2 className="display text-center text-3xl [@media(max-height:500px)]:text-2xl">{title}</h2>
       <div className="flex flex-wrap items-center justify-center gap-3">
         {/* squadra: il primo parte in campo, gli altri in panchina */}
         <div className="flex gap-2">
@@ -372,7 +381,7 @@ function Team({ g, ui, touch }: { g: Game; ui: UiState; touch: boolean }) {
           A caso
         </button>
         <button type="button" className={primary} disabled={team.length < 2} onClick={() => g.confirmTeam()} autoFocus>
-          {last ? "Palla a due!" : "Avanti"}
+          {guest ? "Entra in partita" : online ? "Crea il link" : last ? "Palla a due!" : "Avanti"}
         </button>
       </div>
       {!touch && <p className="text-xs text-[#5f6b5f]">Comandi: {duo ? "G1 A/D W F G H J (cambi 1 2 3) · G2 frecce ↑ K L M N (cambi 8 9 0)" : "A/D W F G H J (cambi 1 2 3) o frecce ↑ K L M N"}</p>}
@@ -425,6 +434,9 @@ function Help({ g }: { g: Game }) {
           <b className="text-white">Energia:</b> tirare, scattare e schiacciare stanca; sotto il verde si sbaglia di più. In panchina si recupera: cambia dopo un canestro.
         </li>
         <li>Sul telefono: frecce a sinistra, Scatto · Mano · Salto a destra, superpotere e mossa in mezzo.</li>
+        <li>
+          <b className="text-white">Sfida un amico:</b> crei un link e glielo mandi; ognuno gioca dal suo telefono.
+        </li>
       </ul>
       <button type="button" className={primary} onClick={() => g.show("menu")} autoFocus>
         Indietro
@@ -433,7 +445,7 @@ function Help({ g }: { g: Game }) {
   );
 }
 
-function End({ g, end }: { g: Game; end: EndInfo }) {
+function End({ g, end, online, status }: { g: Game; end: EndInfo; online: boolean; status: string }) {
   return (
     <Screen label="Fine partita">
       <h1 className="display text-6xl text-[#f5c518] [@media(max-height:500px)]:text-5xl">{end.title}</h1>
@@ -473,13 +485,66 @@ function End({ g, end }: { g: Game; end: EndInfo }) {
         <button type="button" className={primary} onClick={() => g.again()} autoFocus>
           Rivincita
         </button>
-        <button type="button" className={btn} onClick={() => g.changeTeam()}>
-          Cambia squadra
-        </button>
+        {!online && (
+          <button type="button" className={btn} onClick={() => g.changeTeam()}>
+            Cambia squadra
+          </button>
+        )}
         <button type="button" className={btn} onClick={() => g.goMenu()}>
           Menu
         </button>
       </div>
+      {online && status && <p className="text-sm text-[#98a398]">{status}</p>}
+    </Screen>
+  );
+}
+
+/** sfida online: il link da mandare all'amico, o l'attesa di chi l'ha aperto */
+function Lobby({ g, net }: { g: Game; net: NetUi }) {
+  const [copied, setCopied] = useState(false);
+  const host = net.role === "host" && !net.error;
+  const canShare = typeof navigator !== "undefined" && !!navigator.share;
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(net.link);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // niente appunti (browser vecchi): si seleziona il link, da copiare a mano
+      const el = document.getElementById("hb-link");
+      if (el) getSelection()?.selectAllChildren(el);
+    }
+  };
+  const share = () => navigator.share({ title: "Sgreeners Head Basket", text: "Ti sfido a Sgreeners Head Basket! 🏀", url: net.link }).catch(() => {});
+  const title = net.error ? "Partita interrotta" : host ? "Sfida un amico" : "Ti stai collegando…";
+  return (
+    <Screen label="Sfida online">
+      <h2 className="display text-5xl [@media(max-height:500px)]:text-4xl">{title}</h2>
+      {host && (
+        <>
+          <p className="text-center text-[#c8d0c6]">Mandagli questo link: la partita comincia appena lo apre e sceglie la squadra.</p>
+          <p id="hb-link" className="max-w-full select-all break-all rounded-xl border border-[#273027] bg-[#121712] px-4 py-2 font-mono text-sm text-[#5ed16a]">
+            {net.link}
+          </p>
+          <div className="flex flex-wrap justify-center gap-2">
+            {canShare && (
+              <button type="button" className={primary} onClick={share} autoFocus>
+                Condividi
+              </button>
+            )}
+            <button type="button" className={canShare ? btn : primary} onClick={copy} autoFocus={!canShare}>
+              {copied ? "Copiato!" : "Copia link"}
+            </button>
+          </div>
+        </>
+      )}
+      <p role="status" className={`text-center ${net.error ? "text-[#ff8a7a]" : "text-[#98a398]"}`}>
+        {!net.error && <span className="hb-dot" aria-hidden />}
+        {net.status}
+      </p>
+      <button type="button" className={btn} onClick={() => g.goMenu()}>
+        {net.error ? "Menu" : "Indietro"}
+      </button>
     </Screen>
   );
 }

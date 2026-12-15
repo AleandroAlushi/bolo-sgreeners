@@ -36,6 +36,12 @@ export const WHATS_NEW: { id: string; date: string; items: WhatsNewItem[] } = {
       href: "/head-basket",
     },
     {
+      emoji: "🔗",
+      title: "Sfida un amico con un link",
+      text: "Crea la sfida, manda il link su WhatsApp e giocate ognuno dal suo telefono.",
+      href: "/head-basket",
+    },
+    {
       emoji: "🎮",
       title: "Contro il computer o in due",
       text: "Tre livelli di difficoltà, oppure due giocatori sulla stessa tastiera. Vinci a Difficile per sbloccare un personaggio segreto.",
