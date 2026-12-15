@@ -5,7 +5,8 @@
 import { CHARACTERS, type Character } from "./characters";
 import { DT } from "./config";
 import { Controls, SOURCES } from "./input";
-import { SimpleRenderer } from "./render/simple";
+import { GameAudio } from "./audio";
+import { Renderer } from "./render/renderer";
 import { Cpu, type Level } from "./sim/ai";
 import { Match } from "./sim/match";
 import type { GameEvent } from "./sim/types";
@@ -25,6 +26,7 @@ export interface UiState {
   cursor: number;
   difficulty: Level;
   end: EndInfo | null;
+  muted: boolean;
 }
 
 const store = {
@@ -48,7 +50,8 @@ export class Game {
   ui: UiState;
   readonly controls = new Controls();
   private listeners = new Set<() => void>();
-  private renderer: SimpleRenderer;
+  private renderer: Renderer;
+  readonly audio = new GameAudio();
   private match: Match | null = null;
   private cpu: Cpu | null = null;
   private demo: { m: Match; cpus: [Cpu, Cpu] } | null = null;
@@ -58,6 +61,9 @@ export class Game {
   private acc = 0;
   private slow = 0;
   private blocked = false;
+  /** solo per le prove in sviluppo */
+  autoplay = false;
+  private autoCpu: Cpu | null = null;
   /** fotogrammi al secondo (per le prove) */
   fps = 0;
   private fpsN = 0;
@@ -65,10 +71,13 @@ export class Game {
   private seed = Math.floor(Math.random() * 1e9);
 
   constructor(canvas: HTMLCanvasElement) {
-    this.renderer = new SimpleRenderer(canvas);
+    this.renderer = new Renderer(canvas);
+    this.renderer.preload(CHARACTERS.map((c) => c.id));
+    this.audio.muted = store.get("muted", "0") === "1";
     const cursor = Math.max(0, CHARACTERS.findIndex((c) => c.id === store.get("pick", "")));
-    this.ui = { screen: "menu", cursor, difficulty: Number(store.get("diff", "1")) as Level, end: null };
+    this.ui = { screen: "menu", cursor, difficulty: Number(store.get("diff", "1")) as Level, end: null, muted: store.get("muted", "0") === "1" };
     this.controls.onPause = () => this.togglePause();
+    this.controls.onAny = () => this.audio.unlock();
     this.newDemo();
     this.raf = requestAnimationFrame(this.frame);
   }
@@ -111,6 +120,7 @@ export class Game {
 
   /** partita contro il computer con il personaggio scelto */
   play() {
+    this.audio.unlock();
     const me = CHARACTERS[this.ui.cursor];
     if (this.isLocked(me)) return;
     store.set("pick", me.id);
@@ -177,7 +187,12 @@ export class Game {
         this.slow = Math.max(0, this.slow - dt);
         this.acc += dt * (this.slow > 0 ? 0.4 : 1);
         while (this.acc >= DT) {
-          if (this.match) this.match.step([this.controls.read(SOURCES.solo), this.cpu!.input(this.match)]);
+          if (this.match) {
+            // in sviluppo: il computer può giocare anche al posto tuo (prove automatiche)
+            if (this.autoplay) this.autoCpu ??= new Cpu(0, this.ui.difficulty, this.seed + 3);
+            const me = this.autoplay ? this.autoCpu!.input(this.match) : this.controls.read(SOURCES.solo);
+            this.match.step([me, this.cpu!.input(this.match)]);
+          }
           else if (this.demo) this.demo.m.step([this.demo.cpus[0].input(this.demo.m), this.demo.cpus[1].input(this.demo.m)]);
           this.consume(m.drain(), !!this.match);
           this.acc -= DT;
@@ -188,14 +203,24 @@ export class Game {
         }
       } else this.acc = 0;
       const names: [string, string] = this.match ? this.names : [m.players[0].char.nick, m.players[1].char.nick];
-      this.renderer.draw(m, Math.min(1, this.acc / DT), live ? dt : 0, names);
+      this.renderer.draw(m, Math.min(1, this.acc / DT), live ? dt : 0, names, this.match ? 0 : -1);
     }
     this.raf = requestAnimationFrame(this.frame);
   };
 
   private consume(events: GameEvent[], real: boolean) {
-    for (const e of events) if (e.k === "slowmo" && real) this.slow = Math.max(this.slow, e.time);
-    this.renderer.handle(events);
+    const m = this.match ?? this.demo?.m;
+    for (const e of events) {
+      if (e.k === "slowmo" && real) this.slow = Math.max(this.slow, e.time);
+      if (e.k === "sound" && real) this.audio.play(e.name, e.vol);
+    }
+    if (m) this.renderer.handle(events, m);
+  }
+
+  toggleMute() {
+    this.audio.muted = !this.audio.muted;
+    store.set("muted", this.audio.muted ? "1" : "0");
+    this.set({ muted: this.audio.muted });
   }
 
   private finish() {

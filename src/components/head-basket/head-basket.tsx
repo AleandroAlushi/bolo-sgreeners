@@ -131,25 +131,50 @@ export default function HeadBasket() {
         <canvas ref={canvasRef} className="hb-canvas" width={1600} height={720} aria-label="Campo di gioco" />
       </div>
 
-      {playing && g && (
-        <div className="hb-hud" style={env.touch ? { top: "calc(env(safe-area-inset-top) + 16%)" } : { bottom: "max(8px, env(safe-area-inset-bottom))" }}>
-          <button type="button" onClick={(e) => (e.currentTarget.blur(), g.togglePause())}>
-            Pausa
+      {playing && g && ui && (
+        <div className="hb-hud">
+          <button type="button" aria-label="Pausa" onClick={(e) => (e.currentTarget.blur(), g.togglePause())}>
+            ❚❚
+          </button>
+          <button type="button" aria-label={ui.muted ? "Attiva l'audio" : "Togli l'audio"} onClick={(e) => (e.currentTarget.blur(), g.toggleMute())}>
+            {ui.muted ? "🔇" : "🔊"}
           </button>
         </div>
       )}
 
       <div ref={padRef} className="hb-pad" style={{ display: playing && env.touch ? "flex" : "none" }} aria-hidden>
         <div>
-          <button data-k="l">◀</button>
-          <button data-k="r">▶</button>
+          <button data-k="l" className="hb-arrow">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path d="M16 3 5 12l11 9z" />
+            </svg>
+          </button>
+          <button data-k="r" className="hb-arrow">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path d="M8 3l11 9-11 9z" />
+            </svg>
+          </button>
         </div>
         <div>
-          <button data-k="d" className="hb-small">
-            Scatto
+          <button data-k="d" aria-label="Scatto">
+            {/* scarpa con le righe della velocità */}
+            <svg viewBox="0 0 32 24" fill="currentColor">
+              <path d="M10 6c2 0 3 2 5 3l7 3c3 1 6 2 7 4v3H6c-1 0-2-1-2-2v-5l2-5c1-1 2-1 4-1z" />
+              <rect x="6" y="19" width="23" height="2.5" rx="1" />
+              <rect x="0" y="9" width="5" height="1.8" rx=".9" />
+              <rect x="0" y="13" width="4" height="1.8" rx=".9" />
+            </svg>
           </button>
-          <button data-k="h">Mano</button>
-          <button data-k="j">Salto</button>
+          <button data-k="h" aria-label="Mano">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path d="M8 11V4.5a1.5 1.5 0 0 1 3 0V10h.5V3a1.5 1.5 0 0 1 3 0v7h.5V4.5a1.5 1.5 0 0 1 3 0V11h.3V7.5a1.5 1.5 0 0 1 3 0V15c0 4-3 7-7 7h-1c-2.5 0-4.3-1.2-5.5-3.1L4 13.5a1.6 1.6 0 0 1 2.6-1.8z" />
+            </svg>
+          </button>
+          <button data-k="j" aria-label="Salto">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2 3 12h5.5v9h7v-9H21z" />
+            </svg>
+          </button>
         </div>
       </div>
 

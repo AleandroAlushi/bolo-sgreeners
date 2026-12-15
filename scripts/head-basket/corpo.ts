@@ -250,6 +250,8 @@ async function cutSheet(file: string): Promise<Cut[]> {
 }
 
 const png = (c: Cut) => sharp(c.px, { raw: { width: c.w, height: c.h, channels: 4 } }).png({ compressionLevel: 9 });
+/** per il sito: WebP con la trasparenza, molto più leggero del PNG */
+const webp = (c: Cut) => sharp(c.px, { raw: { width: c.w, height: c.h, channels: 4 } }).webp({ quality: 88, alphaQuality: 90, effort: 6 });
 
 async function main() {
   if (!fs.existsSync(input)) {
@@ -276,7 +278,7 @@ async function main() {
     ["bianca", white],
   ] as const) {
     fs.mkdirSync(path.join(outDir, kit), { recursive: true });
-    for (const c of cuts) await png(c).toFile(path.join(outDir, kit, `${c.name}.png`));
+    for (const c of cuts) await webp(c).toFile(path.join(outDir, kit, `${c.name}.webp`));
   }
   for (const c of black) console.log(`  ${c.name}: ${c.w}×${c.h}`);
 

@@ -126,11 +126,12 @@ if (games > 0) {
         if (dist < 250 && me.dashCd <= 0 && me.grounded) inp.dashPressed = true;
         else if (me.dashT > 0 || me.sinceDash < 0.1) inp.jumpPressed = true;
         else if (wait % 20 === 0 && dist < 250) inp.handPressed = true;
-        // difensore: a 90 px davanti all'attaccante, verso il proprio ferro, salta allo scatto (reazione 0,15 s)
-        const want = me.x + (h.center > me.x ? 1 : -1) * 90;
+        // difensore: tra l'attaccante e il proprio ferro, vicino all'anello; salta quando parte la
+        // schiacciata (reazione 0,12 s, come una persona attenta)
+        const want = h.center + (me.x - h.center) * 0.45;
         di.right = want > d.x + 8;
         di.left = want < d.x - 8;
-        if (me.dashT > 0 && jumpT <= 0 && d.grounded) jumpT = 0.15;
+        if (me.dunk && jumpT <= 0 && d.grounded) jumpT = 0.12;
       } else {
         wait = 0;
         const b = m.ball;
@@ -152,5 +153,5 @@ if (games > 0) {
       m.drain();
     }
   }
-  console.log(`SCATTO + SCHIACCIATA RIPETUTI contro un difensore attento: ${tries} tentativi, ${pc(made / Math.max(1, tries))} riusciti`);
+  console.log(`SCATTO + SCHIACCIATA RIPETUTI contro un difensore attento (salta 0,12 s dopo lo stacco): ${tries} tentativi, ${pc(made / Math.max(1, tries))} riusciti`);
 }

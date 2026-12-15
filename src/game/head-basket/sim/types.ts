@@ -57,4 +57,8 @@ export type GameEvent =
   | { k: "shake"; power: number }
   | { k: "slowmo"; time: number }
   | { k: "zoom"; x: number; y: number; time: number }
-  | { k: "burst"; x: number; y: number; color: string; n: number };
+  | { k: "burst"; x: number; y: number; color: string; n: number }
+  /** energia spesa (per il "-N" sopra la testa) */
+  | { k: "spend"; side: Side; amount: number }
+  /** lampo bianco: rubata, stoppata */
+  | { k: "flash"; x: number; y: number };

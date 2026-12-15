@@ -41,7 +41,7 @@ export const fatigueOf = (energy: number) => Math.max(0, (CONFIG.energy.green - 
 export function shotError(f: ShotFactors) {
   let s = S.errorBase + S.errorPerPx * f.dist;
   s *= 1 + S.errorDefender * f.pressure;
-  s *= 1 + S.errorFatigue * fatigueOf(f.energy);
+  s *= 1 + S.errorFatigue * fatigueOf(f.energy) * (S.fatigueBase + f.dist / S.fatigueDist);
   if (f.apex) s *= S.apexBonus;
   return s;
 }

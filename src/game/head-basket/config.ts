@@ -11,15 +11,15 @@ export const CONFIG = {
   world: {
     width: 1600,
     height: 720,
-    /** quota del parquet (piedi dei giocatori) */
-    floor: 640,
+    /** quota dei piedi dei giocatori: a due terzi dello schermo; sotto c'è il parquet in prospettiva (e i tasti) */
+    floor: 485,
     /** metà campo: chi tira dalla propria metà fa 3 punti */
     mid: 800,
   },
 
   hoop: {
-    /** faccia del tabellone, misurata dal bordo del campo */
-    boardX: 52,
+    /** faccia del tabellone, misurata dal bordo del campo: ferri distanti 1100 (circa 6,5 giocatori) */
+    boardX: 188,
     /** quanto sale il tabellone sopra il ferro e quanto scende sotto */
     boardAbove: 92,
     boardBelow: 22,
@@ -53,7 +53,7 @@ export const CONFIG = {
     height: 170,
     /** mezza larghezza del corpo: due giocatori non si avvicinano più di 2× */
     halfWidth: 26,
-    run: 380,
+    run: 560,
     /** quanto in fretta si raggiunge la velocità di corsa (a terra / in aria) */
     accelGround: 14,
     accelAir: 5,
@@ -65,14 +65,14 @@ export const CONFIG = {
     ballSpeed: 0.94,
     /** limite di movimento dai bordi del campo */
     margin: 40,
-    /** chi ha la palla contro un difensore: quanto viene respinto (1 = muro, 0.5 = si spingono alla pari) */
-    pushBack: 0.72,
+    /** chi ha la palla addosso al difensore rallenta (non è un muro: si può passare, con lo scatto senza perdere tempo) */
+    contactSlow: 0.4,
   },
 
   dash: {
     /** lo scatto passa attraverso l'avversario solo se lui si sta muovendo più di così (px/s) */
     setDefender: 200,
-    speed: 900,
+    speed: 1150,
     time: 0.2,
     cooldown: 1.1,
     /** dopo lo scatto, per quanto il salto fa partire la schiacciata */
@@ -84,23 +84,26 @@ export const CONFIG = {
     jumpFraction: 0.62,
     /** errore (deviazione standard, in px sul punto di arrivo): base + per pixel di distanza */
     // tarati con scripts/head-basket/balance.ts: liberi ≈ 75% da 2 e 50% da 3
-    errorBase: 18,
-    errorPerPx: 0.09,
+    errorBase: 26,
+    errorPerPx: 0.1,
     /** errore extra con il difensore vicino: si somma in proporzione a quanto è vicino (0…1) */
     errorDefender: 0.8,
     /** distanza entro cui il difensore disturba, e quanto in più se salta */
     defenderRange: 150,
     defenderJumping: 1.6,
     /** errore extra con poca energia: ×(1 + fatigue × quanto manca al verde) */
-    // con energia intorno a 20: ≈ 45% da 2 e 20-25% da 3
-    errorFatigue: 3,
+    // con energia intorno a 20: ≈ 45% da 2 e 20% da 3. Pesa di più sui tiri lunghi:
+    // ×(1 + errorFatigue × stanchezza × (fatigueBase + distanza / fatigueDist))
+    errorFatigue: 2.6,
+    fatigueBase: 0.55,
+    fatigueDist: 550,
     /** tirando a mano in cima al salto (velocità verticale sotto questa soglia) l'errore cala */
     apexWindow: 140,
     apexBonus: 0.8,
     /** arco: quanto sale la palla sopra il ferro (base + per pixel di distanza), con un tetto */
     arcBase: 90,
     arcPerPx: 0.2,
-    arcMaxTop: 36,
+    arcMaxTop: 24,
     /** effetto all'indietro (giri al secondo, solo visivo e per i rimbalzi sul ferro) */
     backspin: 8,
   },
@@ -121,8 +124,8 @@ export const CONFIG = {
     timeMin: 0.34,
     timeMax: 0.55,
     /** il difensore la stoppa se la sua mano arriva sulla palla prima di questa frazione del volo */
-    blockable: 0.8,
-    blockReach: 62,
+    blockable: 0.95,
+    blockReach: 56,
     /** sotto questa energia la schiacciata può finire sul ferro */
     tiredEnergy: 30,
     tiredMiss: 0.45,
@@ -146,6 +149,14 @@ export const CONFIG = {
     reach: 40,
     /** dopo aver perso o tirato la palla, per quanto non la si riprende */
     afterLose: 0.4,
+  },
+
+  /** dove sta la palla in mano, rispetto ai piedi (avanti, in su): in aria davanti al viso, in schiacciata sopra */
+  hold: {
+    airX: 30,
+    airY: 132,
+    dunkX: 34,
+    dunkY: 150,
   },
 
   dribble: {

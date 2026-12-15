@@ -179,7 +179,9 @@ export class Match {
   }
   private spend(p: Player, cost: number) {
     const t = this.teams[p.side];
-    t.energy[t.active] = Math.max(0, t.energy[t.active] - cost / p.char.energy);
+    const amount = cost / p.char.energy;
+    t.energy[t.active] = Math.max(0, t.energy[t.active] - amount);
+    this.events.push({ k: "spend", side: p.side, amount: Math.round(amount) });
   }
   private sound(name: SoundName, vol?: number) {
     this.events.push({ k: "sound", name, vol });
@@ -197,8 +199,9 @@ export class Match {
   /** dove sta la palla quando la tiene questo giocatore */
   heldPos(p: Player) {
     const d = p.dir;
-    if (p.dunk) return { x: p.x + d * 30, y: p.y - P.height - 28 };
-    if (!p.grounded || p.shootPending) return { x: p.x + d * 16, y: p.y - P.height - 6 };
+    const Hd = CONFIG.hold;
+    if (p.dunk) return { x: p.x + d * Hd.dunkX, y: p.y - Hd.dunkY };
+    if (!p.grounded || p.shootPending) return { x: p.x + d * Hd.airX, y: p.y - Hd.airY };
     const D = CONFIG.dribble;
     const period = Math.abs(p.vx) > 60 ? D.periodRun : D.period;
     const u = (p.dribbleT % period) / period;
@@ -207,9 +210,8 @@ export class Match {
 
   /** mani: in aria senza palla sono alzate (stoppate), a terra all'altezza del petto */
   handPoints(p: Player) {
-    const top = p.y - P.height;
-    if (!p.grounded) return [{ x: p.x + p.dir * 16, y: top - 16 }, { x: p.x - p.dir * 4, y: top - 10 }];
-    return [{ x: p.x + p.dir * 40, y: p.y - 80 }];
+    if (!p.grounded) return [{ x: p.x + p.dir * 26, y: p.y - 150 }, { x: p.x + p.dir * 6, y: p.y - 156 }];
+    return [{ x: p.x + p.dir * 40, y: p.y - 70 }];
   }
 
   // ------------------------------------------------------------------ inizio, canestro, fine
@@ -517,8 +519,8 @@ export class Match {
     p.dashT = 0;
     p.dir = h.center > p.x ? 1 : -1;
     // arriva davanti al ferro con la palla sopra l'anello
-    const x1 = h.center + h.dir * 26;
-    const y1 = RIM_Y - 30 + P.height + 28 - 2;
+    const x1 = h.center + h.dir * CONFIG.hold.dunkX;
+    const y1 = RIM_Y - 30 + CONFIG.hold.dunkY;
     p.dunk = { t: 0, dur: D.timeMin + (D.timeMax - D.timeMin) * Math.min(1, dist / D.range), x0: p.x, y0: p.y, x1, y1, miss: tired && this.rng.chance(D.tiredMiss) };
     p.grounded = false;
     p.takeoffX = p.x;
@@ -583,6 +585,7 @@ export class Match {
   }
 
   private blockFx(by: Player) {
+    this.events.push({ k: "flash", x: this.ball.x, y: this.ball.y });
     this.shot = null;
     this.banner("STOPPATA!", "#ff5a4d", true);
     this.sound("block");
@@ -644,6 +647,7 @@ export class Match {
       o.noPick = CONFIG.pickup.afterLose;
       o.stats.lost++;
       p.stats.steals++;
+      this.events.push({ k: "flash", x: b.x, y: b.y });
       this.give(p);
       this.banner("RUBATA!", "#36c5ff");
       this.sound("steal");
@@ -664,28 +668,20 @@ export class Match {
     Object.assign(this.ball, { x: b.x, y: b.y, vx: 0, vy: 0 });
   }
 
-  /** i corpi non si attraversano. Lo scatto passa, ma non contro un difensore fermo e piazzato */
+  /**
+   * Contatto tra i due giocatori: non è un muro (si sta anche uno addosso all'altro), ma chi ha la
+   * palla e spinge contro un difensore piazzato rallenta molto. Lo scatto passa senza rallentare.
+   */
   private bodies() {
     const [a, b] = this.players;
-    if (a.dunk || b.dunk) return;
-    if (Math.abs(a.y - b.y) > 90) return;
-    const dx = b.x - a.x;
-    const min = P.halfWidth * 2;
-    if (Math.abs(dx) >= min) return;
-    const set = (q: Player) => q.grounded && Math.abs(q.vx) < CONFIG.dash.setDefender && q.dashT <= 0 && q.stun <= 0;
-    if ((a.dashT > 0 && !set(b)) || (b.dashT > 0 && !set(a))) return;
-    const s = dx >= 0 ? 1 : -1;
-    const over = min - Math.abs(dx);
-    // chi ha la palla spinge il difensore, ma piano: non lo attraversa
-    const ka = this.owner === a.side ? P.pushBack : this.owner === b.side ? 1 - P.pushBack : 0.5;
-    a.x -= s * over * ka;
-    b.x += s * over * (1 - ka);
-    for (const q of [a, b]) {
-      if (q.dashT > 0 && set(this.opp(q))) q.dashT = 0;
-      q.x = clamp(q.x, P.margin, W - P.margin);
-    }
-    if (this.owner === a.side && a.vx * s > 0) a.vx *= 0.2;
-    if (this.owner === b.side && b.vx * s < 0) b.vx *= 0.2;
+    if (a.dunk || b.dunk || this.owner === -1) return;
+    const c = this.players[this.owner];
+    const d = this.opp(c);
+    if (Math.abs(c.y - d.y) > 90 || c.dashT > 0) return;
+    const dx = d.x - c.x;
+    if (Math.abs(dx) >= P.halfWidth * 2) return;
+    // spinge verso il difensore: rallenta
+    if (c.vx * dx > 0 && d.grounded && d.stun <= 0) c.x -= c.vx * DT * (1 - P.contactSlow);
   }
 
   // ------------------------------------------------------------------ palla
