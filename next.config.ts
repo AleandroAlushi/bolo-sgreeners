@@ -34,7 +34,12 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     // la sezione "Roster" è diventata "Squadra" (roster + staff)
-    return [{ source: "/stagioni/:stagione/roster", destination: "/stagioni/:stagione/squadra", permanent: true }];
+    return [
+      { source: "/stagioni/:stagione/roster", destination: "/stagioni/:stagione/squadra", permanent: true },
+      // il gioco vecchio (pagina statica) è stato sostituito: il link di sfida (#sfida=…) e l'app
+      // aggiunta alla schermata Home arrivano alla pagina nuova
+      { source: "/head-basket/index.html", destination: "/head-basket", permanent: false },
+    ];
   },
   turbopack: {
     rules: {

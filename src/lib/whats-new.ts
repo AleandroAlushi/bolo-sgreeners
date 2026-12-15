@@ -14,15 +14,38 @@ export interface WhatsNewItem {
 }
 
 export const WHATS_NEW: { id: string; date: string; items: WhatsNewItem[] } = {
-  // stesso id del primo annuncio del gioco: chi l'ha già visto non la rivede
-  id: "2026-12-14",
-  date: "14 dicembre 2026",
+  id: "2026-12-15",
+  date: "15 dicembre 2026",
   items: [
     {
       emoji: "🏀",
-      title: "Nuovo gioco: Sgreeners Head Basket",
-      text: "Il gioco di Bertuz: uno contro uno con le teste degli Sgreeners. Lo trovi in fondo alla home, si gioca col telefono in orizzontale.",
-      href: "/head-basket/index.html",
+      title: "Head Basket rifatto da capo",
+      text: "Partite da 90 secondi con corpi veri, schiacciate, stoppate e il palazzetto che esulta. Si gioca col telefono in orizzontale.",
+      href: "/head-basket",
+    },
+    {
+      emoji: "🔁",
+      title: "Squadre da tre e cambi",
+      text: "Scegli fino a tre Sgreeners e cambia dopo ogni canestro: chi è in panchina recupera energia.",
+      href: "/head-basket",
+    },
+    {
+      emoji: "⚡",
+      title: "Superpoteri e mosse personali",
+      text: "Gelo, Bomba, Invisibile o Confusione per la squadra, più la mossa speciale di ogni Sgreener quando la stella è piena.",
+      href: "/head-basket",
+    },
+    {
+      emoji: "🔗",
+      title: "Sfida un amico con un link",
+      text: "Crea la sfida, manda il link su WhatsApp e giocate ognuno dal suo telefono.",
+      href: "/head-basket",
+    },
+    {
+      emoji: "🎮",
+      title: "Contro il computer o in due",
+      text: "Tre livelli di difficoltà, oppure due giocatori sulla stessa tastiera. Vinci a Difficile per sbloccare un personaggio segreto.",
+      href: "/head-basket",
     },
   ],
 };
