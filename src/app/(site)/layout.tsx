@@ -61,7 +61,8 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
           {children}
         </main>
       </div>
-      <footer className="border-t border-border pb-[calc(6rem+env(safe-area-inset-bottom))] pt-5 md:py-8">
+      {/* relative: senza, lo sfondo fisso del palazzetto (.fondale) lo copre */}
+      <footer className="relative border-t border-border pb-[calc(6rem+env(safe-area-inset-bottom))] pt-5 md:py-8">
         <div className="mx-auto hidden max-w-6xl items-center justify-between gap-6 px-4 text-sm text-muted md:flex">
           <span className="flex items-center gap-2.5">
             <Image src="/brand/logo-160.png" alt="" width={160} height={118} className="logo-chip h-7 w-auto" />

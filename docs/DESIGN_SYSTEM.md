@@ -51,7 +51,7 @@ Nelle scene ci sono i colori pieni della divisa: `--campo-verde`,
 | `PageHeader` | titolo dipinto sul muro; `icon` per un oggetto accanto |
 | `SectionTitle` | titolo di sezione, con riga sotto e icona facoltative |
 | `.pannello` (`.card` e `.foglio` hanno lo stesso aspetto) | **l'unico riquadro del sito**; mai un pannello dentro l'altro: dentro si usano righe divise da una linea (`.voci`, `.turno`, `.riga-partita`) |
-| `.bottone` | azione principale, arancio, una per schermata |
+| `.bottone` | azione principale, arancio, una per schermata; con `.bottone-corto` è largo quanto la scritta |
 | `.tasto-piccolo` | azioni secondarie |
 | `.tasto` | tasti grandi della diretta a bordo campo |
 | `.linguette` | scelta tra sezioni; la voce attiva ha `aria-current="page"` o `aria-pressed` |

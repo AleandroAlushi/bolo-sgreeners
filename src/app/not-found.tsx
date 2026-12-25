@@ -6,7 +6,7 @@ export default function NotFound() {
       <p className="display text-7xl text-primary">404</p>
       <h1 className="display text-2xl">Pagina non trovata</h1>
       <p className="text-muted">La stagione, la partita o il giocatore che cerchi non esiste (o non è ancora stato inserito).</p>
-      <Link href="/" className="mt-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-ink">
+      <Link href="/" className="press bottone bottone-corto mt-2">
         Torna alla home
       </Link>
     </main>

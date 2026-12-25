@@ -95,7 +95,7 @@ export function WhatsNew({ seasonSlug }: { seasonSlug: string | null }) {
         <button
           type="button"
           onClick={close}
-          className="press mt-5 w-full rounded-full bg-primary py-2.5 text-sm font-semibold text-primary-ink hover:opacity-90"
+          className="press bottone mt-5 w-full"
         >
           Ok, fammi vedere!
         </button>
