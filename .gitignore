@@ -49,3 +49,6 @@ next-env.d.ts
 # supabase CLI
 supabase/.branches
 supabase/.temp
+
+# skill di Claude Code installate in locale (codice di altri, non va nel repository)
+/.claude/skills/

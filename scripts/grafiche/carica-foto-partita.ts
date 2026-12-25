@@ -5,7 +5,7 @@
  *
  *   npx tsx --env-file-if-exists=.env.local scripts/grafiche/carica-foto-partita.ts <slug-giocatore> <foto.png> [altre.png…]
  *
- * Serve SUPABASE_SERVICE_ROLE_KEY in .env.local. Lo scontorno si prepara prima (vedi NOTE.md).
+ * Serve SUPABASE_SERVICE_ROLE_KEY in .env.local. Lo scontorno si prepara prima (vedi docs/note/grafiche-e-promo.md).
  */
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
