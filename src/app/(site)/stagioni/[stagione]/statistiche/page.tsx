@@ -2,13 +2,17 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { LoadingBlock } from "@/components/loading";
 import { TeamRecords } from "@/components/records";
+import { Court } from "@/components/scene/court";
 import { StatsExplorer } from "@/components/stats-explorer";
 import { StatsGate } from "@/components/stats-lock";
 import { ButtonLink, EmptyState, SectionTitle } from "@/components/ui";
+import { getSeasonRoster } from "@/lib/data/players";
 import { getSeasons } from "@/lib/data/seasons";
 import { resolveSeason } from "@/lib/data/params";
 import { getRecordsData, getSeasonStats, getStatDefinitions } from "@/lib/data/stats";
 import { teamGameRecords, topPerformances } from "@/lib/domain/records";
+import { averageLineups, leadersLineup } from "@/lib/domain/lineups";
+import { publicMediaUrl, videoPosterUrl } from "@/lib/media";
 import type { TotalsRow } from "@/lib/domain/stats";
 
 export async function generateMetadata({ params }: PageProps<"/stagioni/[stagione]/statistiche">): Promise<Metadata> {
@@ -18,7 +22,7 @@ export async function generateMetadata({ params }: PageProps<"/stagioni/[stagion
 
 async function Stats({ params }: { params: Promise<{ stagione: string }> }) {
   const season = await resolveSeason(params);
-  const [stats, defs, recordsData] = await Promise.all([getSeasonStats(season.id), getStatDefinitions(), getRecordsData()]);
+  const [stats, defs, recordsData, roster] = await Promise.all([getSeasonStats(season.id), getStatDefinitions(), getRecordsData(), getSeasonRoster(season.id)]);
   const matchRows = stats.seasonTotals.filter((t) => t.basis === "match_data");
   const aggregateRows = stats.seasonTotals.filter((t) => t.basis === "historical_aggregate");
   if (matchRows.length === 0 && aggregateRows.length === 0) {
@@ -41,8 +45,18 @@ async function Stats({ params }: { params: Promise<{ stagione: string }> }) {
       </EmptyState>
     );
   }
+  // il campo: i primi cinque per ognuna delle cinque medie principali, con le stesse soglie delle classifiche
+  const lineups = averageLineups(defs, matchRows as TotalsRow[], (id) => {
+    const r = roster.find((x) => x.player_id === id);
+    return r?.player_slug
+      ? { slug: r.player_slug, name: r.nickname ?? r.last_name ?? "", role: r.role, games: r.games, photo: videoPosterUrl(r.season_video_path) ?? publicMediaUrl(r.season_photo_path ?? r.photo_path) }
+      : null;
+  });
+  // si apre sul migliore di ogni statistica, poi i primi cinque una statistica alla volta
+  const leaders = leadersLineup(lineups);
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
+      {lineups.length > 0 && <Court lineups={leaders ? [leaders, ...lineups] : lineups} title="I migliori della stagione" />}
       <StatsExplorer
         defs={defs}
         seasonRows={matchRows as TotalsRow[]}
@@ -62,7 +76,7 @@ function SeasonRecords({ seasonSlug, data }: { seasonSlug: string; data: Awaited
   const matches = data.matches.filter((m) => m.season_slug === seasonSlug);
   return (
     <section>
-      <SectionTitle eyebrow="Migliori prestazioni in una partita">Record della stagione</SectionTitle>
+      <SectionTitle icon="coppa" eyebrow="Migliori prestazioni in una partita">Record della stagione</SectionTitle>
       <TeamRecords scopes={[{ id: seasonSlug, label: seasonSlug, records: topPerformances(lines, 3) }]} games={{ [seasonSlug]: teamGameRecords(matches) }} />
     </section>
   );

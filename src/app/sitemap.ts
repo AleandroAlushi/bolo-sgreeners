@@ -13,7 +13,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: url("/giocatori") },
     { url: url("/privacy") },
     ...seasons.flatMap((s) =>
-      ["", "/calendario", "/classifica", "/squadra", "/squadra/staff", "/statistiche"].map((sub) => ({ url: url(`/stagioni/${s.slug}${sub}`) })),
+      ["", "/calendario", "/classifica", "/squadra", "/squadra/ruolo", "/squadra/staff", "/statistiche"].map((sub) => ({ url: url(`/stagioni/${s.slug}${sub}`) })),
     ),
     ...players.map((p) => ({ url: url(`/giocatori/${p.slug}`) })),
     ...matchIds.map((id) => ({ url: url(`/partite/${id}`) })),

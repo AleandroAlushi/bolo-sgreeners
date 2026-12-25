@@ -1,7 +1,7 @@
 import type { CompetitionGroup } from "@/lib/data/groups";
 import { buildBracket, zoneOf, type OwnPath, type PlayoffFormat, type SeedTeam } from "@/lib/domain/playoff";
 import { TeamBadge } from "./match";
-import { Badge, SectionTitle, cx } from "./ui";
+import { SectionTitle, cx } from "./ui";
 
 /** "D2" → "2ª girone D" */
 const seedLabel = (seed: string) => `${seed.slice(1)}ª girone ${seed[0]}`;
@@ -12,8 +12,8 @@ function Team({ t, seed, size = 28, compact = false }: { t: SeedTeam | null; see
     <span className="flex min-w-0 items-center gap-2">
       <TeamBadge name={t.name} own={t.isOwn} logo={t.logo} size={size} />
       <span className="min-w-0">
-        <span className={cx("block truncate font-semibold leading-tight", compact ? "text-[0.8rem]" : "text-sm", t.isOwn && "text-primary")}>{t.name}</span>
-        {!compact && <span className="block text-[0.7rem] text-muted">{seedLabel(t.seed)}</span>}
+        <span className={cx("block truncate font-semibold leading-tight", compact ? "text-[1.0625rem]" : "text-lg", t.isOwn && "text-primary")}>{t.name}</span>
+        {!compact && <span className="block text-[0.9375rem] text-muted">{seedLabel(t.seed)}</span>}
       </span>
     </span>
   );
@@ -27,25 +27,25 @@ function PathCard({ path, position, group }: { path: OwnPath; position: number; 
     { label: "Finale", hint: "gara secca", teams: path.finalOpponents, intro: "Una tra" },
   ];
   return (
-    <article className="card relative overflow-hidden border-primary/50 p-4">
-      <div aria-hidden className="absolute inset-x-0 top-0 h-0.5 bg-primary" />
-      <header className="mb-3 flex items-center justify-between gap-2">
-        <p className="display text-2xl leading-none">Il nostro percorso</p>
-        <Badge tone="primary">
-          {position}° nel {group}
-        </Badge>
+    <article className="pannello">
+      <header className="mb-4">
+        <p className="display text-4xl leading-none">Il nostro percorso</p>
+        <p className="font-semibold text-primary">
+          {position === 1 ? "Da primi" : position === 2 ? "Da secondi" : `Da ${position}° posto`} nel {group}
+        </p>
       </header>
-      <ol className="relative space-y-3 border-l border-border pl-4">
+      <ol className="tappe">
         {steps.map((s) => (
           <li key={s.label} className="relative">
-            <span aria-hidden className={cx("absolute -left-[1.3rem] top-1 h-2.5 w-2.5 rounded-full ring-4 ring-surface", s.label === "Finale" ? "bg-gold" : "bg-primary")} />
-            <p className="eyebrow text-[0.62rem] text-muted">
-              {s.label} · {s.hint}
+            <span aria-hidden className={cx("tappa", s.label === "Finale" ? "bg-gold" : "bg-primary")} />
+            <p className="flex flex-wrap items-baseline justify-between gap-x-3">
+              <span className="display text-2xl leading-none">{s.label}</span>
+              <span className="text-[0.9375rem] text-muted">{s.hint}</span>
             </p>
-            {s.intro && <p className="mt-0.5 text-xs text-muted">{s.intro}</p>}
-            <div className={cx("mt-1.5", s.teams.length > 2 ? "grid grid-cols-2 gap-x-3 gap-y-2" : "space-y-1.5")}>
+            {s.intro && <p className="text-[0.9375rem] text-muted">{s.intro}</p>}
+            <div className="mt-2 space-y-2.5">
               {s.teams.map((t, i) => (
-                <Team key={i} t={t} size={s.teams.length > 2 ? 22 : 28} compact={s.teams.length > 2} />
+                <Team key={i} t={t} size={34} />
               ))}
             </div>
           </li>
@@ -57,13 +57,13 @@ function PathCard({ path, position, group }: { path: OwnPath; position: number; 
 
 function MatchSlot({ home, away, homeSeed, awaySeed }: { home: SeedTeam | null; away: SeedTeam | null; homeSeed: string; awaySeed: string }) {
   const row = (t: SeedTeam | null, seed: string) => (
-    <div className={cx("flex items-center gap-2 rounded-lg px-2 py-1.5", t?.isOwn && "bg-primary/10")}>
-      <span className="display w-7 shrink-0 text-center text-sm text-muted">{seed}</span>
-      <Team t={t} seed={seed} size={22} compact />
+    <div className="incrocio-squadra" data-nostra={t?.isOwn ? "" : undefined}>
+      <span className="display">{seed}</span>
+      <Team t={t} seed={seed} size={34} compact />
     </div>
   );
   return (
-    <div className="rounded-xl border border-border bg-surface-2/60 p-1">
+    <div className="incrocio">
       {row(home, homeSeed)}
       {row(away, awaySeed)}
     </div>
@@ -98,12 +98,12 @@ export function PlayoffPath({ format, groups }: { format: PlayoffFormat; groups:
 
       {ownGroup && bracket.own && <PathCard path={bracket.own} position={ownPos!} group={ownGroup.name.replace(/^Girone/, "girone")} />}
 
-      <div className="card mt-4 p-4">
-        <p className="display mb-3 text-2xl leading-none">{format.bracket.name}</p>
+      <div className="pannello mt-4">
+        <p className="display mb-3 text-4xl leading-none">{format.bracket.name}</p>
         <div className="grid gap-4 sm:grid-cols-2">
           {format.bracket.semis.map((semi, i) => (
-            <div key={i} className="space-y-2">
-              <p className="eyebrow text-[0.62rem] text-muted">Semifinale {i + 1}: chi vince questi due quarti</p>
+            <div key={i} className="semifinale">
+              <p className="font-semibold text-muted">Semifinale {i + 1}: chi vince questi due quarti</p>
               {semi.map((q) => (
                 <MatchSlot key={q} {...bracket.quarters[q]} />
               ))}

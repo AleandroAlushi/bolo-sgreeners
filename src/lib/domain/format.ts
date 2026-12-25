@@ -38,7 +38,12 @@ export function formatNumber(value: number | null | undefined, decimals = 0): st
   if (value === null || value === undefined || Number.isNaN(value)) return "–";
   let f = numberFormats.get(decimals);
   if (!f) {
-    f = new Intl.NumberFormat("it-IT", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    f = new Intl.NumberFormat("it-IT", {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals,
+      // sempre "1.221": senza, server e browser non erano d'accordo sui numeri di quattro cifre
+      useGrouping: "always",
+    });
     numberFormats.set(decimals, f);
   }
   return f.format(value);

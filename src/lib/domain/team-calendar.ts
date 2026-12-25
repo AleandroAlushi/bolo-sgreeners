@@ -106,7 +106,7 @@ export function buildTeamCalendar({
       const leap = y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0);
       const day = md === "02-29" && !leap ? `${y}-02-28` : `${y}-${md}`;
       if (day >= setup.start && day <= setup.end) {
-        events.push({ date: day, kind: "birthday", title: `Auguri ${p.short}! 🎂`, detail: p.name });
+        events.push({ date: day, kind: "birthday", title: `Auguri ${p.short}!`, detail: p.name });
       }
     }
   }

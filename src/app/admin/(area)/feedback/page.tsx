@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Field, Input } from "@/components/admin/fields";
 import { ActionForm, ConfirmButton } from "@/components/admin/form";
-import { Badge } from "@/components/ui";
+import { Badge, PageHeader } from "@/components/ui";
 import { deleteFeedback, saveFeedbackNote, setFeedbackStatus } from "@/lib/admin/actions";
 import { requireAdmin } from "@/lib/admin/auth";
 
@@ -21,14 +21,11 @@ export default async function FeedbackAdminPage({ searchParams }: PageProps<"/ad
   const countOf = (i: number) => counts[i].count ?? 0;
   return (
     <>
-      <h1 className="display text-3xl">Feedback</h1>
-      <p className="text-sm text-muted">
-        Idee e segnalazioni inviate dal sito (link «Feedback» in alto e in fondo alle pagine). Li vedono solo gli admin.
-      </p>
-      <div className="flex flex-wrap gap-1">
+      <PageHeader title="Feedback">Li vedono solo gli admin</PageHeader>
+      <div className="linguette">
         {Object.entries(STATUSES).map(([k, label], i) => (
-          <Link key={k} href={`/admin/feedback?stato=${k}`} className={`rounded-full px-3 py-1 text-sm font-semibold ${k === status ? "bg-primary text-primary-ink" : "bg-surface-2 text-muted"}`}>
-            {label} · {countOf(i)}
+          <Link key={k} href={`/admin/feedback?stato=${k}`} aria-current={k === status ? "page" : undefined}>
+            {label} {countOf(i)}
           </Link>
         ))}
       </div>
@@ -49,8 +46,8 @@ export default async function FeedbackAdminPage({ searchParams }: PageProps<"/ad
                 {f.contact && <span className="font-semibold">{f.contact}</span>}
                 {f.user_id && <Badge>con account</Badge>}
               </div>
-              <p className="whitespace-pre-wrap text-sm">{f.message}</p>
-              {f.user_agent && <p className="truncate text-xs text-muted" title={f.user_agent}>{f.user_agent}</p>}
+              <p className="whitespace-pre-wrap">{f.message}</p>
+              {f.user_agent && <p className="truncate text-sm text-muted" title={f.user_agent}>{f.user_agent}</p>}
               <ActionForm action={saveFeedbackNote} submitLabel="Salva nota">
                 <input type="hidden" name="id" value={f.id} />
                 <Field label="Nota (solo admin)">
@@ -62,7 +59,7 @@ export default async function FeedbackAdminPage({ searchParams }: PageProps<"/ad
                   .filter((s) => s !== f.status)
                   .map((s) => (
                     <form key={s} action={setFeedbackStatus.bind(null, f.id, s)}>
-                      <button type="submit" className="rounded-full border border-border px-3 py-1 text-xs font-semibold hover:border-primary/50">
+                      <button type="submit" className="tasto-piccolo">
                         {MARK[s]}
                       </button>
                     </form>

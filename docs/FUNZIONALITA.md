@@ -162,10 +162,7 @@ sfumatura (`--sg-glow`), grana e classi `.glow-panel`, `.accent-serif`, `.eyebro
 `.text-gradient`. Font (in `src/app/layout.tsx`): Bebas Neue per titoli e numeri, Playfair
 Display corsivo per gli accenti, Barlow per il testo.
 
-**Tema chiaro**: il pulsante sole/luna nell'intestazione passa a un tema bianco con azzurro e
-arancione (`:root[data-theme="light"]` in `globals.css`); la scelta resta salvata nel browser e
-uno script nel `<head>` la applica prima del primo disegno (`src/lib/theme.ts`). I pannelli
-"glow", in stile post Instagram, restano scuri anche nel tema chiaro.
+Il sito ha un tema solo, scuro. Colori, caratteri e componenti sono in `docs/DESIGN_SYSTEM.md`.
 
 Il logo ufficiale (dal Livescore CSI) è in `public/brand/` ed è usato per intestazione, squadra
 e icone dell'app (`public/icons/`, `src/app/apple-icon.png`, `src/app/favicon.ico`).

@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { Duel } from "@/components/duel";
 import { LoadingBlock } from "@/components/loading";
-import { MatchRow, TeamBadge } from "@/components/match";
-import { Card, EmptyState, SectionTitle, StatCard, cx } from "@/components/ui";
+import { RowScore, TeamBadge } from "@/components/match";
+import { EmptyState, SectionTitle, StatCard } from "@/components/ui";
 import { resolveSeason } from "@/lib/data/params";
 import { getRoundMatches } from "@/lib/data/rounds";
-import { getSeasonStandings } from "@/lib/data/standings";
+import { getSeasonStandings, teamShortNames } from "@/lib/data/standings";
 import { getSeasonTeamSlugs, getTeamSeason, type TeamGame } from "@/lib/data/teams";
 import { getSeasons } from "@/lib/data/seasons";
 import { formatDate, formatNumber } from "@/lib/domain/format";
@@ -45,9 +46,9 @@ async function Team({ params }: { params: Promise<{ stagione: string; squadra: s
   const { squadra } = await params;
   const season = await resolveSeason(params);
   const [data, standings, roundMatches] = await Promise.all([getTeamSeason(season.id, squadra), getSeasonStandings(season.id), getRoundMatches(season.id, season.slug)]);
-  const matchHref = new Map(roundMatches.map((r) => [r.id, r.href]));
+  const matchHref = new Map(roundMatches.map((r) => [r.id as string, r.href]));
   if (!data) notFound();
-  const { team, games, vsOwn, slugs } = data;
+  const { team, games } = data;
   const done = games.filter(played);
   const n = done.length;
   const pf = done.reduce((s, g) => s + g.scoreFor!, 0);
@@ -69,33 +70,31 @@ async function Team({ params }: { params: Promise<{ stagione: string; squadra: s
       return gs.length ? { q, f: gs.reduce((a, g) => a + g.periodsFor![q], 0) / gs.length, a: gs.reduce((a, g) => a + g.periodsAgainst![q], 0) / gs.length } : null;
     })
     .filter((x): x is { q: number; f: number; a: number } => x !== null);
-  const ownHref = `/stagioni/${season.slug}/squadra`;
-  const teamHref = (id: string | null, isOwn: boolean) => (isOwn ? ownHref : id && slugs[id] ? `/stagioni/${season.slug}/classifica/${slugs[id]}` : null);
+  const names = teamShortNames(standings);
+  const short = names[team.id] ?? team.name;
+  const nameOf = (g: TeamGame) => (g.opponentIsOwn ? "Bolo Sgreeners" : (names[g.opponentId ?? ""] ?? g.opponentName));
 
   return (
     <div className="space-y-10">
-      <div>
-        <Link href={`/stagioni/${season.slug}/classifica`} className="text-sm text-muted hover:text-text">
-          ← Classifica {season.slug}
+      <header className="insegna-squadra">
+        <Link href={`/stagioni/${season.slug}/classifica`} transitionTypes={["indietro"]} className="insegna-torna">
+          ← Classifica
         </Link>
-        <header className="glow-panel mt-3 flex items-center gap-4 rounded-3xl border border-border p-5 sm:p-7">
-          <TeamBadge name={team.name} slug={team.slug} logo={team.logo_path} own={team.is_own_team} size={84} />
-          <div className="min-w-0">
-            <p className="eyebrow text-text/80">Avversari · {season.slug}</p>
-            <h1 className="display text-4xl leading-[0.9] sm:text-6xl">{team.name}</h1>
-            {places.map((p) => (
-              <p key={p.competition} className="mt-1 text-sm text-text/80">
-                <span className="font-semibold text-primary">{p.position}°</span> su {p.total} in {p.competition} · {formatNumber(p.points)} punti
-              </p>
-            ))}
-          </div>
-        </header>
-      </div>
+        <TeamBadge name={team.name} slug={team.slug} logo={team.logo_path} own={team.is_own_team} size={92} />
+        <div>
+          <h1 className="display murale">{short}</h1>
+          {places.map((p) => (
+            <p key={p.competition}>
+              {p.position}° su {p.total} in {p.competition}, {formatNumber(p.points)} punti
+            </p>
+          ))}
+        </div>
+      </header>
 
       {n > 0 ? (
         <section>
-          <SectionTitle eyebrow={`${n} partite giocate`}>I numeri</SectionTitle>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          <SectionTitle>I numeri</SectionTitle>
+          <div className="cifre-giro pannello">
             <StatCard label="Record" value={record(done)} accent="primary" hint={s ? `${s.n} ${s.win ? (s.n === 1 ? "vittoria" : "vittorie") : s.n === 1 ? "sconfitta" : "sconfitte"} di fila` : undefined} />
             <StatCard label="Punti fatti" value={formatNumber(pf / n, 1)} hint={`${pf} in totale`} />
             <StatCard label="Punti subiti" value={formatNumber(pa / n, 1)} hint={`${pa} in totale`} />
@@ -110,104 +109,86 @@ async function Team({ params }: { params: Promise<{ stagione: string; squadra: s
 
       {form.length > 0 && (
         <section>
-          <SectionTitle eyebrow="Ultime partite">Stato di forma</SectionTitle>
-          <div className="flex flex-wrap gap-2">
-            {form.map((g) => (
-              <span
-                key={g.id}
-                title={`${g.home ? "vs" : "@"} ${g.opponentName} ${g.scoreFor}-${g.scoreAgainst}`}
-                className={cx("flex flex-col items-center rounded-xl px-3 py-2 ring-1", won(g) ? "bg-win/15 text-win ring-win/40" : "bg-loss/15 text-loss ring-loss/40")}
-              >
-                <span className="display text-2xl leading-none">{won(g) ? "V" : "S"}</span>
-                <span className="mt-0.5 text-[0.65rem] tabular-nums text-text/80">
-                  {g.scoreFor}-{g.scoreAgainst}
-                </span>
-              </span>
-            ))}
+          <SectionTitle>{form.length === 5 ? "Ultime cinque" : "Ultime partite"}</SectionTitle>
+          <div className="pannello">
+            <ol className="cinque">
+              {form.map((g) => {
+                const label = `${nameOf(g)}, ${won(g) ? "vinta" : "persa"} ${g.scoreFor} a ${g.scoreAgainst}`;
+                const body = (
+                  <>
+                    <TeamBadge name={g.opponentName} own={g.opponentIsOwn} logo={g.opponentLogo} size={44} />
+                    <strong className="display tabular-nums">{g.scoreFor}</strong>
+                    <span className="display tabular-nums">{g.scoreAgainst}</span>
+                  </>
+                );
+                const href = matchHref.get(g.id);
+                return (
+                  <li key={g.id} data-esito={won(g) ? "W" : "L"}>
+                    {href ? (
+                      <Link href={href} className="press" aria-label={label}>
+                        {body}
+                      </Link>
+                    ) : (
+                      <div role="img" aria-label={label}>
+                        {body}
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
           </div>
         </section>
       )}
 
       {quarters.length === 4 && (
         <section>
-          <SectionTitle eyebrow={`media su ${withPeriods.length} partite`}>Quarto per quarto</SectionTitle>
-          <div className="grid grid-cols-4 gap-2">
-            {quarters.map((q) => (
-              <Card key={q.q} as="div" className="p-3 text-center">
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted">{q.q + 1}° quarto</p>
-                <p className="display mt-1 text-2xl tabular-nums">
-                  {formatNumber(q.f, 1)}
-                  <span className="text-muted">–</span>
-                  {formatNumber(q.a, 1)}
-                </p>
-                <p className={cx("text-xs tabular-nums", q.f >= q.a ? "text-win" : "text-loss")}>
-                  {q.f >= q.a ? "+" : ""}
-                  {formatNumber(q.f - q.a, 1)}
-                </p>
-              </Card>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {vsOwn.length > 0 && (
-        <section>
-          <SectionTitle eyebrow="Con box score">Contro i Bolo Sgreeners</SectionTitle>
-          <div className="card divide-y divide-border/60 p-1">
-            {vsOwn.map((m) => (
-              <MatchRow key={m.id} match={m} />
-            ))}
-          </div>
+          <SectionTitle eyebrow="Punti in media">Quarto per quarto</SectionTitle>
+          <Duel left={{ name: short }} right={{ name: "Avversari" }} rows={quarters.map((q) => ({ label: `${q.q + 1}° quarto`, a: q.f, b: q.a, digits: 1 }))} />
         </section>
       )}
 
       <section>
-        <SectionTitle eyebrow={`${games.length} partite in calendario`}>Risultati</SectionTitle>
-        <ul className="card divide-y divide-border/60 p-1">
+        <SectionTitle>Tutte le partite</SectionTitle>
+        <div className="pannello">
           {games.map((g) => {
-            const href = teamHref(g.opponentId, g.opponentIsOwn);
-            return (
-              <li key={g.id} className="flex items-center gap-3 px-3 py-2.5">
-                <span className="w-14 shrink-0 text-[0.7rem] leading-tight text-muted">
-                  {g.date ? formatDate(g.date, "day-month") : "–"}
-                  <span className="block truncate">{g.roundLabel?.replace(" giornata", "")}</span>
+            const [day, month] = g.date ? formatDate(g.date, "day-month").split(" ") : ["—", ""];
+            const row = (
+              <>
+                <span className="riga-data">
+                  <b className="display">{day}</b>
+                  {month}
                 </span>
-                <span className="w-5 shrink-0 text-xs text-muted">{g.home ? "vs" : "@"}</span>
-                <TeamBadge name={g.opponentName} own={g.opponentIsOwn} logo={g.opponentLogo} size={26} />
-                {href ? (
-                  <Link href={href} className={cx("min-w-0 flex-1 truncate text-sm font-semibold hover:text-primary", g.opponentIsOwn && "text-primary")}>
-                    {g.opponentName}
-                  </Link>
-                ) : (
-                  <span className="min-w-0 flex-1 truncate text-sm font-semibold">{g.opponentName}</span>
-                )}
-                {(() => {
-                  const result = played(g) ? (
+                <TeamBadge name={g.opponentName} own={g.opponentIsOwn} logo={g.opponentLogo} size={40} />
+                <span className="riga-chi">
+                  <b>{nameOf(g)}</b>
+                  {g.home ? "in casa" : "in trasferta"}
+                </span>
+                <span className="riga-esito">
+                  {played(g) ? (
                     <>
-                      <span className="text-sm font-semibold">
-                        {g.scoreFor}-{g.scoreAgainst}
-                      </span>
-                      <span className={cx("grid size-6 place-items-center rounded-full text-[0.65rem] font-bold", won(g) ? "bg-win text-on-accent" : "bg-loss text-white")}>
-                        {won(g) ? "V" : "S"}
-                      </span>
+                      <RowScore a={g.scoreFor} b={g.scoreAgainst} />
+                      <span>{won(g) ? "vinta" : "persa"}</span>
                     </>
                   ) : (
-                    <span className="text-xs text-muted">da giocare</span>
-                  );
-                  const matchLink = matchHref.get(g.id);
-                  return matchLink ? (
-                    <Link href={matchLink} aria-label={`Partita contro ${g.opponentName}`} className="press -my-1 flex shrink-0 items-center gap-2 rounded-full py-1 pl-2 tabular-nums hover:bg-surface-2">
-                      {result}
-                      <span className="text-primary">›</span>
-                    </Link>
-                  ) : (
-                    <span className="flex shrink-0 items-center gap-2 tabular-nums">{result}</span>
-                  );
-                })()}
-              </li>
+                    "da giocare"
+                  )}
+                </span>
+              </>
+            );
+            const attrs = { className: "riga-partita", "data-nostra": "", "data-esito": played(g) ? (won(g) ? "W" : "L") : undefined };
+            const href = matchHref.get(g.id);
+            return href ? (
+              <Link key={g.id} href={href} {...attrs} className="riga-partita press">
+                {row}
+              </Link>
+            ) : (
+              <div key={g.id} {...attrs}>
+                {row}
+              </div>
             );
           })}
-        </ul>
+        </div>
       </section>
     </div>
   );

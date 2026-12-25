@@ -1,6 +1,6 @@
 import { AdminSection, Checkbox, Field, Grid, Input, Select, Textarea } from "@/components/admin/fields";
 import { ActionForm, ConfirmButton } from "@/components/admin/form";
-import { Badge } from "@/components/ui";
+import { Badge, PageHeader } from "@/components/ui";
 import {
   deleteAdjustment,
   removeCompetitionTeam,
@@ -91,7 +91,7 @@ export default async function SeasonsAdminPage() {
   const teamName = (id: string) => (teams.data ?? []).find((t) => t.id === id)?.name ?? "?";
   return (
     <>
-      <h1 className="display text-3xl">Stagioni, competizioni e classifiche</h1>
+      <PageHeader title="Stagioni">Competizioni e classifiche</PageHeader>
       <AdminSection title="Nuova stagione">
         <ActionForm action={saveSeason} submitLabel="Crea stagione">
           <SeasonFields />
@@ -114,9 +114,9 @@ export default async function SeasonsAdminPage() {
               const compEntries = (entries.data ?? []).filter((e) => e.competition_id === c.id);
               const adj = (adjustments.data ?? []).filter((a) => a.competition_id === c.id);
               return (
-                <details key={c.id} className="rounded-xl border border-border p-3">
+                <details key={c.id} className="voce">
                   <summary className="cursor-pointer font-semibold">
-                    {c.name} <span className="text-xs text-muted">· {KINDS[c.kind]} · {compEntries.length} squadre</span>{" "}
+                    {c.name} <span className="text-sm text-muted">· {KINDS[c.kind]} · {compEntries.length} squadre</span>{" "}
                     {rule ? <Badge tone={rule.is_verified ? "win" : "warning"}>regole {rule.is_verified ? "verificate" : "da verificare"}</Badge> : <Badge>senza regole</Badge>}
                   </summary>
                   <div className="mt-3 space-y-5">
@@ -125,7 +125,7 @@ export default async function SeasonsAdminPage() {
                     </ActionForm>
 
                     <div>
-                      <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">Regole di classifica</h3>
+                      <h3 className="mb-2 text-sm font-semibold text-muted">Regole di classifica</h3>
                       <ActionForm action={saveStandingsRule} submitLabel="Salva regole">
                         <input type="hidden" name="competition_id" value={c.id} />
                         <Grid cols={3}>
@@ -159,7 +159,7 @@ export default async function SeasonsAdminPage() {
                     </div>
 
                     <div>
-                      <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">Squadre partecipanti (nome ufficiale)</h3>
+                      <h3 className="mb-2 text-sm font-semibold text-muted">Squadre partecipanti (nome ufficiale)</h3>
                       <ul className="mb-3 space-y-1 text-sm">
                         {compEntries.map((e) => (
                           <li key={e.team_id} className="flex items-center justify-between gap-2">
@@ -196,7 +196,7 @@ export default async function SeasonsAdminPage() {
                     </div>
 
                     <div>
-                      <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">Penalizzazioni e correzioni</h3>
+                      <h3 className="mb-2 text-sm font-semibold text-muted">Penalizzazioni e correzioni</h3>
                       <ul className="mb-3 space-y-1 text-sm">
                         {adj.map((a) => (
                           <li key={a.id} className="flex items-center justify-between gap-2">
@@ -235,7 +235,7 @@ export default async function SeasonsAdminPage() {
                 </details>
               );
             })}
-          <details className="rounded-xl border border-dashed border-border p-3">
+          <details className="voce">
             <summary className="cursor-pointer text-sm font-semibold">+ Nuova competizione / fase</summary>
             <div className="mt-3">
               <ActionForm action={saveCompetition} submitLabel="Crea competizione">

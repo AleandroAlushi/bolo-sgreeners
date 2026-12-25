@@ -3,6 +3,7 @@ import { CutoutManager, type CutoutPlayer } from "@/components/admin/cutout-mana
 import { GraphicsStudio, type GalleryPlayer, type StudioMatch } from "@/components/admin/graphics-studio";
 import { requireStaff } from "@/lib/admin/auth";
 import { publicMediaUrl } from "@/lib/media";
+import { PageHeader } from "@/components/ui";
 import { romeNow } from "@/lib/push";
 
 const fmtDay = new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "short", timeZone: "UTC" });
@@ -78,9 +79,9 @@ export default async function GraphicsPage({ searchParams }: PageProps<"/admin/g
     .map((v) => ({ value: v, label: fmtMonth.format(new Date(`${v}-01T12:00:00Z`)) }));
   return (
     <>
-      <h1 className="display text-3xl">Grafiche</h1>
-      <p className="text-sm text-muted">
-        Post e storie per Instagram con i dati del sito. La mattina della partita trovi la presentazione pronta; dopo la partita
+      <PageHeader title="Grafiche">Post e storie per Instagram</PageHeader>
+      <p className="pannello text-muted">
+        La mattina della partita trovi la presentazione pronta; dopo la partita
         importa il box score (Importa partita) per finale, MVP, box score, leader e didascalia. Loghi e sigle degli avversari si
         impostano in Squadre, i profili Instagram dei giocatori nei loro dati riservati.
       </p>

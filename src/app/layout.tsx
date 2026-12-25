@@ -2,30 +2,44 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
-import { THEME_COLORS, themeBootScript } from "@/lib/theme";
+import { THEME_COLOR, bootScript } from "@/lib/theme";
 import { env } from "@/lib/env";
 import { RotateHint } from "@/components/rotate-hint";
+import { Intro } from "@/components/scene/intro";
 import "./globals.css";
+import "./scene.css";
 
 // Font dentro il sito (src/app/fonts, set latino, licenza OFL): la build non dipende più dal
 // download da Google Fonts, che a volte falliva e bloccava il deploy.
-const body = localFont({
-  variable: "--font-body",
+const body = localFont({ variable: "--font-body", display: "swap", src: "./fonts/SofiaSans-variabile.woff2", weight: "300 800" });
+// Titoli: Printoni, disegnato da Tommaso Pedretti (fonts/LICENSE-Printoni.txt), solo le lettere maiuscole. Numeri, accenti e segni restano nel carattere della divisa
+// (Teko): lì lo zero di Printoni è larghissimo e i numeri non si incolonnano. I due stanno insieme in
+// --font-display (@theme in globals.css); size-adjust porta le maiuscole alla stessa altezza di quelle di Teko.
+const titles = localFont({
+  variable: "--font-titoli",
   display: "swap",
-  src: [
-    { path: "./fonts/Barlow-400.woff2", weight: "400", style: "normal" },
-    { path: "./fonts/Barlow-500.woff2", weight: "500", style: "normal" },
-    { path: "./fonts/Barlow-600.woff2", weight: "600", style: "normal" },
-    { path: "./fonts/Barlow-700.woff2", weight: "700", style: "normal" },
+  src: "./fonts/Printoni-Regular.otf",
+  // un peso solo, dichiarato per tutti: il browser non deve ingrossarlo da sé
+  weight: "300 800",
+  adjustFontFallback: false,
+  declarations: [
+    { prop: "unicode-range", value: "U+0021, U+003F, U+0041-005A" },
+    { prop: "size-adjust", value: "88.6%" },
+    { prop: "ascent-override", value: "97.1%" },
+    { prop: "descent-override", value: "31.6%" },
+    { prop: "line-gap-override", value: "0%" },
   ],
 });
-const display = localFont({ variable: "--font-display", display: "swap", src: [{ path: "./fonts/BebasNeue-400.woff2", weight: "400", style: "normal" }] });
-const accent = localFont({
-  variable: "--font-accent",
+// Teko ha molto spazio sotto le lettere: con queste misure titoli e numeri restano centrati nella riga
+const kit = localFont({
+  variable: "--font-maglia",
   display: "swap",
-  src: [
-    { path: "./fonts/PlayfairDisplay-500-italic.woff2", weight: "500", style: "italic" },
-    { path: "./fonts/PlayfairDisplay-700-italic.woff2", weight: "700", style: "italic" },
+  src: "./fonts/Teko-variabile.woff2",
+  weight: "300 700",
+  declarations: [
+    { prop: "ascent-override", value: "86%" },
+    { prop: "descent-override", value: "28%" },
+    { prop: "line-gap-override", value: "0%" },
   ],
 });
 
@@ -47,47 +61,25 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: THEME_COLORS.dark,
+  themeColor: THEME_COLOR,
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  colorScheme: "dark light",
+  colorScheme: "dark",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    // data-theme lo imposta lo script qui sotto prima del primo disegno: per React non è un errore
-    <html lang="it" suppressHydrationWarning className={`${body.variable} ${display.variable} ${accent.variable} h-full antialiased`}>
+    // data-intro lo imposta lo script qui sotto prima del primo disegno: per React non è un errore
+    <html lang="it" suppressHydrationWarning className={`${body.variable} ${titles.variable} ${kit.variable} h-full antialiased`}>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
+        <script dangerouslySetInnerHTML={{ __html: bootScript }} />
         {/* il logo dell'apertura arriva insieme alla pagina, non dopo */}
         <link rel="preload" href="/brand/logo-160.png" as="image" fetchPriority="high" />
       </head>
       <body className="flex min-h-dvh flex-col">
-        {/* solo nell'app installata (display-mode: standalone), vedi .app-splash in globals.css */}
-        <div className="app-splash" aria-hidden>
-          <div className="app-splash__stage">
-            <span className="app-splash__glow" />
-            <span className="app-splash__mark">
-              {/* l'arco del tiro che si disegna attorno al logo */}
-              <svg className="app-splash__arc" viewBox="0 0 100 100">
-                <defs>
-                  <linearGradient id="sg-splash-arc" x1="0" y1="1" x2="1" y2="0">
-                    <stop offset="0" stopColor="#19d35e" />
-                    <stop offset="0.5" stopColor="#d9d21c" />
-                    <stop offset="1" stopColor="#f2a20c" />
-                  </linearGradient>
-                </defs>
-                <circle cx="50" cy="50" r="47" pathLength={1} stroke="url(#sg-splash-arc)" transform="rotate(130 50 50)" />
-              </svg>
-              {/* eslint-disable-next-line @next/next/no-img-element -- splash statico, prima di tutto il resto */}
-              <img src="/brand/logo-160.png" alt="" width={160} height={118} decoding="sync" />
-            </span>
-            <p className="app-splash__name">
-              Bolo <span>Sgreeners</span>
-            </p>
-          </div>
-        </div>
+        {/* i palloni che rimbalzano all'apertura: solo CSS, una volta per visita (bootScript) */}
+        <Intro />
         {/* telefono in orizzontale: il sito è fatto per il verticale, tranne la diretta (data-allow-landscape) */}
         <RotateHint />
         {children}

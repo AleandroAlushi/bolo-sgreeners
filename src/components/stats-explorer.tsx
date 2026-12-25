@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { PER_30_MIN_MINUTES, per30, per30Minutes, type StatDefinition, type TotalsRow } from "@/lib/domain/stats";
-import { Leaderboard, TotalsTable, type PlayerRef, type TotalsMode } from "./stats";
+import { buildLeaderboard, PER_30_MIN_MINUTES, per30, per30Minutes, type StatDefinition, type TotalsRow } from "@/lib/domain/stats";
+import { LeaderList, TotalsTable, type PlayerRef, type TotalsMode } from "./stats";
 import { SectionTitle, cx } from "./ui";
 
 const per30Rank = (r: TotalsRow) => {
@@ -23,6 +23,17 @@ interface Props {
   records?: ReactNode;
 }
 
+/** I leader divisi per argomento; `lead` è la statistica che apre il gruppo. */
+const GROUPS = [
+  { label: "Punti", categories: ["scoring"], lead: "ppg" },
+  { label: "Rimbalzi", categories: ["rebounding"], lead: "rpg" },
+  { label: "Assist", categories: ["playmaking"], lead: "apg" },
+  { label: "Difesa", categories: ["defense"], lead: "spg" },
+  { label: "Al tiro", categories: ["shooting"], lead: "fg3m" },
+  { label: "Presenze e minuti", categories: ["presence"], lead: "mpg" },
+  { label: "Impatto", categories: ["impact"], lead: "plus_minus" },
+];
+
 type View = "leader" | "totali" | "record";
 
 const MODES: { id: TotalsMode; label: string }[] = [
@@ -33,7 +44,7 @@ const MODES: { id: TotalsMode; label: string }[] = [
 /** Scelta tra totali/medie a partita e valori per 30 minuti. */
 export function ModeToggle({ mode, onChange }: { mode: TotalsMode; onChange: (m: TotalsMode) => void }) {
   return (
-    <div role="group" aria-label="Tipo di statistiche" className="inline-flex rounded-full border border-border bg-surface p-1">
+    <div role="group" aria-label="Tipo di statistiche" className="linguette">
       {MODES.map((m) => (
         <button
           key={m.id}
@@ -76,7 +87,7 @@ export function StatsExplorer({ defs, seasonRows, competitionRows, competitions,
   return (
     <div className="space-y-6">
       <div className="space-y-3">
-        <div role="group" aria-label="Sezioni delle statistiche" className="grid grid-flow-col auto-cols-fr rounded-2xl border border-border bg-surface p-1">
+        <div role="group" aria-label="Sezioni delle statistiche" className="linguette">
           {views.map((v) => (
             <button
               key={v.id}
@@ -91,7 +102,7 @@ export function StatsExplorer({ defs, seasonRows, competitionRows, competitions,
         </div>
         {view !== "record" && competitions.length > 1 && (
           <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-            <div className="inline-flex min-w-max rounded-full border border-border bg-surface p-1">
+            <div className="linguette">
               {[{ id: "all", name: allLabel }, ...competitions].map((c) => (
                 <button
                   key={c.id}
@@ -109,11 +120,18 @@ export function StatsExplorer({ defs, seasonRows, competitionRows, competitions,
 
       {view === "leader" && (
         <section>
-          <SectionTitle eyebrow="Classifiche">Leader</SectionTitle>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {boards.map((d) => (
-              <Leaderboard key={d.key} def={d} rows={rows} players={players} />
-            ))}
+          <div className="capi-gruppi">
+            {GROUPS.map((g) => {
+              const inGroup = boards.filter((d) => (GROUPS.find((x) => x.categories.includes(d.category)) ?? GROUPS.at(-1)) === g).sort((a, b) => Number(b.key === g.lead) - Number(a.key === g.lead));
+              // un gruppo senza nessuno in classifica (es. le percentuali a inizio stagione) non si mostra
+              if (!inGroup.some((d) => buildLeaderboard(d, rows, 1).length > 0)) return null;
+              return (
+                <section key={g.label}>
+                  <h2 className="display">{g.label}</h2>
+                  <LeaderList defs={inGroup} rows={rows} players={players} busts={1} />
+                </section>
+              );
+            })}
           </div>
         </section>
       )}

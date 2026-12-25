@@ -1,7 +1,9 @@
 import { Suspense, type ReactNode } from "react";
-import { AdminNav } from "@/components/admin/admin-nav";
+import { AdminBar, AdminMenu, AdminNav } from "@/components/admin/admin-nav";
+import { AdminShell } from "@/components/admin/admin-shell";
 import { AdminSearch } from "@/components/admin/admin-search";
 import { LoadingBlock } from "@/components/loading";
+import { PageHeader } from "@/components/ui";
 import { signOut } from "@/lib/admin/actions";
 import { requireStaff } from "@/lib/admin/auth";
 
@@ -12,7 +14,7 @@ function Account({ email, role, className }: { email: string | undefined; role: 
         {email} {role === "stats" && <span className="text-loss">· Statistiche</span>}
       </p>
       <form action={signOut}>
-        <button className="mt-1 text-loss hover:underline">Esci</button>
+        <button className="min-h-11 font-semibold text-loss hover:underline">Esci</button>
       </form>
     </div>
   );
@@ -22,11 +24,12 @@ async function Guard({ children }: { children: ReactNode }) {
   // admin e "Statistiche"; le pagine riservate all'admin controllano di nuovo con requireAdmin
   const { user, role, isAdmin } = await requireStaff();
   return (
-    <div className="grid grid-cols-1 gap-6 pb-24 md:grid-cols-[14rem_1fr] md:pb-0">
-      <aside className="space-y-4">
-        {isAdmin && <AdminSearch id="cerca-menu" className="hidden md:block" />}
+    <AdminShell menu={<AdminMenu isAdmin={isAdmin} />}>
+    <div className="grid grid-cols-1 gap-8 pb-24 md:grid-cols-[14rem_minmax(0,1fr)] md:pb-0">
+      <aside className="pannello hidden self-start md:block md:space-y-4">
+        {isAdmin && <AdminSearch id="cerca-menu" />}
         <AdminNav isAdmin={isAdmin} />
-        <Account email={user.email} role={role} className="hidden text-xs text-muted md:block" />
+        <Account email={user.email} role={role} className="text-sm text-muted" />
       </aside>
       <div className="min-w-0 space-y-6">
         {/* sito di prova di una PR (Vercel "preview"): stessi dati del sito vero */}
@@ -37,15 +40,24 @@ async function Guard({ children }: { children: ReactNode }) {
         )}
         {children}
         {/* sul telefono il menu è la barra in basso: l'uscita sta in fondo alla pagina */}
-        <Account email={user.email} role={role} className="border-t border-border pt-4 text-xs text-muted md:hidden" />
+        <Account email={user.email} role={role} className="border-t border-border pt-4 text-sm text-muted md:hidden" />
       </div>
     </div>
+    <AdminBar isAdmin={isAdmin} />
+    </AdminShell>
   );
 }
 
 export default function AdminAreaLayout({ children }: { children: ReactNode }) {
   return (
-    <Suspense fallback={<LoadingBlock rows={5} />}>
+    <Suspense
+      fallback={
+        <AdminShell>
+          <PageHeader title="Admin" />
+          <LoadingBlock rows={5} />
+        </AdminShell>
+      }
+    >
       <Guard>{children}</Guard>
     </Suspense>
   );

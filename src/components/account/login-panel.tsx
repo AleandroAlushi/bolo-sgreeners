@@ -54,7 +54,7 @@ export function LoginPanel({ next, error }: { next: string; error?: string }) {
         </p>
       )}
       <GoogleSignIn next={next} fallback={<GoogleButton next={next} />} />
-      <div className="my-4 flex items-center gap-3 text-xs uppercase tracking-wide text-muted">
+      <div className="my-4 flex items-center gap-3 text-xs text-muted">
         <span className="h-px flex-1 bg-border" /> oppure con l&apos;email <span className="h-px flex-1 bg-border" />
       </div>
       {tab !== "password" && (

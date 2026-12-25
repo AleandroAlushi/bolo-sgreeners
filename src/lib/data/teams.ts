@@ -1,7 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { DATA_TAG, db, dbReady, unwrap, unwrapMaybe } from "./core";
-import { getLeagueResults, getSeasonMatches, type LeagueResult, type MatchView } from "./matches";
+import { getLeagueResults, type LeagueResult } from "./matches";
 
 export interface TeamGame {
   id: string;
@@ -23,10 +23,6 @@ export interface TeamGame {
 export interface TeamSeason {
   team: { id: string; slug: string; name: string; short_name: string | null; logo_path: string | null; is_own_team: boolean };
   games: TeamGame[];
-  /** partite contro i Bolo Sgreeners, con box score e pagina partita */
-  vsOwn: MatchView[];
-  /** slug delle squadre del girone, per i link tra le schede */
-  slugs: Record<string, string>;
 }
 
 const asGame = (r: LeagueResult, teamId: string): TeamGame => {
@@ -48,7 +44,7 @@ const asGame = (r: LeagueResult, teamId: string): TeamGame => {
   };
 };
 
-/** Scheda di una squadra del girone in una stagione: partite dal Livescore CSI e scontri con i Bolo Sgreeners. */
+/** Scheda di una squadra del girone in una stagione: tutte le sue partite dal Livescore CSI. */
 export async function getTeamSeason(seasonId: string, teamSlug: string): Promise<TeamSeason | null> {
   "use cache";
   cacheLife("hours");
@@ -59,19 +55,13 @@ export async function getTeamSeason(seasonId: string, teamSlug: string): Promise
     "la squadra",
   );
   if (!team) return null;
-  const [league, matches, teams] = await Promise.all([
-    getLeagueResults(seasonId),
-    getSeasonMatches(seasonId),
-    db().from("teams").select("id, slug"),
-  ]);
+  const league = await getLeagueResults(seasonId);
   const mine = league.filter((r) => r.home_team_id === team.id || r.away_team_id === team.id);
   if (mine.length === 0) return null;
   return {
     team,
     // in ordine di data (le gare dei playoff non hanno il numero di giornata)
     games: mine.map((r) => asGame(r, team.id)).sort((a, b) => (a.date ?? "9999").localeCompare(b.date ?? "9999")),
-    vsOwn: matches.filter((m) => m.opponent_id === team.id),
-    slugs: Object.fromEntries(unwrap(teams, "le squadre").map((t) => [t.id, t.slug])),
   };
 }
 

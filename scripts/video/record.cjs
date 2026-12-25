@@ -210,19 +210,6 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await scroll(1500, 3600);
   await sleep(600);
 
-  // 7. tema chiaro / scuro
-  await scroll(-1500, 1200);
-  const theme = await page.$('button[aria-label="Cambia tema chiaro o scuro"]');
-  caption("Tema chiaro", "o scuro");
-  await sleep(500);
-  await tap(theme);
-  await sleep(1100);
-  await scroll(700, 1800);
-  await sleep(600);
-  await scroll(-700, 1200);
-  await sleep(300);
-  await tap(theme);
-  await sleep(1300);
   mark("end");
 
   await client.send("Page.stopScreencast");

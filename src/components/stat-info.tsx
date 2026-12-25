@@ -21,7 +21,7 @@ export function StatInfo({ info, label }: { info: { title: string; text: string 
         type="button"
         onClick={() => setOpen((o) => !o)}
         className={cx(
-          "relative inline-flex h-4 w-4 items-center justify-center rounded-full border text-[0.6rem] after:absolute after:-inset-1.5 after:content-[''] font-bold leading-none",
+          "relative inline-flex h-5 w-5 items-center justify-center rounded-full border text-[0.8125rem] after:absolute after:-inset-1.5 after:content-[''] font-bold leading-none",
           open ? "border-primary bg-primary text-primary-ink" : "border-muted/60 text-muted hover:border-primary hover:text-primary",
         )}
         aria-label={`Cos'è ${label}?`}

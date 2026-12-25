@@ -3,12 +3,15 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { PlayerGameLine, TeamMatchStats } from "@/lib/data/matches";
 import { formatMadeAttempted, formatMinutes, formatNumber, formatPct, formatSigned, ratio } from "@/lib/domain/format";
+import { publicMediaUrl } from "@/lib/media";
 import { STAT_INFO, STAT_INFO_BY_KEY, gameScore, lineEff } from "@/lib/domain/advanced";
 import { buildLeaderboard, PER_30_MIN_MINUTES, per30, per30Minutes, thresholdLabel, type StatDefinition, type TotalsRow } from "@/lib/domain/stats";
 import { PlayerAvatar } from "./player";
 import { SortableTable, type SortColumn, type SortRow } from "./sortable-table";
+import { Figure } from "./scene/figure";
+import { Roll } from "./scene/roll";
 import { StatInfo } from "./stat-info";
-import { Card, cx } from "./ui";
+import { cx } from "./ui";
 
 type NumLike = number | null | undefined;
 type LineLike = Pick<PlayerGameLine, "minutes" | "points" | "fgm" | "fga" | "fg2m" | "fg2a" | "fg3m" | "fg3a" | "ftm" | "fta" | "oreb" | "dreb" | "reb" | "ast" | "stl" | "tov" | "blk" | "pf" | "plus_minus">;
@@ -206,25 +209,23 @@ export function TeamComparison({ own, opponent, ownName, opponentName }: { own: 
   if (rows.length === 0) return null;
   return (
     <div>
-      <div className="mb-3 flex justify-between text-xs font-semibold uppercase tracking-wide">
-        <span className="text-primary">{ownName}</span>
-        <span className="text-muted">{opponentName}</span>
+      <div className="duello-nomi">
+        <span>{ownName}</span>
+        <span>{opponentName}</span>
       </div>
-      <ul className="space-y-3">
+      <ul className="duello">
         {rows.map((r) => {
           const a = r.a ?? 0;
           const b = r.b ?? 0;
-          const share = a + b === 0 ? 50 : ((r.lower ? b : a) / (a + b)) * 100;
+          const top = Math.max(a, b, 0.0001);
+          const better = a === b ? "pari" : (r.lower ? a < b : a > b) ? "a" : "b";
           return (
-            <li key={r.label}>
-              <div className="mb-1 flex justify-between gap-2 text-sm tabular-nums">
-                <span className="font-semibold">{r.text ? r.text(own) : formatNumber(r.a)}</span>
-                <span className="text-xs text-muted">{r.label}</span>
-                <span className="text-muted">{r.text ? r.text(opponent) : formatNumber(r.b)}</span>
-              </div>
-              <div className="flex h-1.5 overflow-hidden rounded-full bg-surface-3">
-                <div className="bg-primary" style={{ width: `${share}%` }} />
-              </div>
+            <li key={r.label} data-meglio={better}>
+              <strong className="display tabular-nums">{r.text ? r.text(own) : formatNumber(r.a)}</strong>
+              <span>{r.label}</span>
+              <strong className="display tabular-nums">{r.text ? r.text(opponent) : formatNumber(r.b)}</strong>
+              <i aria-hidden style={{ ["--q" as string]: (a / top).toFixed(3) }} />
+              <i aria-hidden style={{ ["--q" as string]: (b / top).toFixed(3) }} />
             </li>
           );
         })}
@@ -244,63 +245,60 @@ export interface PlayerRef {
 /** Cognome (o nome intero se è una parola sola): per le schede strette. */
 const surname = (name: string) => name.split(" ").slice(1).join(" ") || name;
 
-export function Leaderboard({
-  def,
-  rows,
-  players,
-  limit = 5,
-  compact,
-}: {
-  def: StatDefinition;
-  rows: TotalsRow[];
-  players: PlayerRef[];
-  limit?: number;
-  /** schede strette (cinque in una riga): solo i cognomi, sul desktop */
-  compact?: boolean;
-}) {
-  const entries = buildLeaderboard(def, rows, limit);
-  const threshold = thresholdLabel(def);
+/** Un elenco di voci: chi è primo e con quanto; toccando la riga si aprono gli altri. */
+export function LeaderList({ defs, rows, players, limit = 5, name = "voci", busts = 0 }: { defs: StatDefinition[]; rows: TotalsRow[]; players: PlayerRef[]; limit?: number; name?: string; /** quante righe, dalla prima, mostrano il mezzo busto invece della caricatura */ busts?: number }) {
   return (
-    <Card className={compact ? "p-3.5" : "p-4"}>
-      <div className="mb-3 flex items-baseline justify-between gap-2">
-        <h3 className="display text-lg">{def.label}</h3>
-        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted">
-          {def.short_label}
-          {STAT_INFO_BY_KEY[def.key] && <StatInfo info={STAT_INFO[STAT_INFO_BY_KEY[def.key]]} label={def.short_label} />}
-        </span>
-      </div>
-      {entries.length === 0 ? (
-        <p className="text-sm text-muted">Dati non sufficienti.</p>
-      ) : (
-        <ol className="space-y-2">
-          {entries.map((e) => {
-            const p = players.find((x) => x.id === e.playerId);
-            if (!p) return null;
-            return (
-              <li key={e.playerId} className="flex items-center gap-3">
-                <span className={cx("display w-5 text-center text-lg", e.rank === 1 ? "text-primary" : "text-muted")}>{e.rank}</span>
-                <PlayerAvatar name={p.display_name} photoPath={p.photo_path} crop={p.avatar_crop} size={30} decorative />
-                <Link href={`/giocatori/${p.slug}`} className="min-w-0 flex-1 truncate text-sm font-semibold hover:text-primary" title={p.display_name}>
-                  {compact ? (
-                    <>
-                      <span className="lg:hidden">{p.display_name}</span>
-                      <span className="hidden lg:inline">{surname(p.display_name)}</span>
-                    </>
-                  ) : (
-                    p.display_name
-                  )}
-                </Link>
-                <span className="text-right">
-                  <span className={cx("display text-xl tabular-nums", e.rank === 1 && "text-primary")}>{e.display}</span>
-                  {e.detail && <span className="block text-[0.65rem] leading-none text-muted">{e.detail}</span>}
+    <div className="capi pannello">
+      {defs.map((def, at) => {
+        const entries = buildLeaderboard(def, rows, limit).flatMap((e) => {
+          const p = players.find((x) => x.id === e.playerId);
+          return p ? [{ ...e, p }] : [];
+        });
+        const top = entries[0];
+        if (!top) return null;
+        const threshold = thresholdLabel(def);
+        const peers = entries.filter((e) => e.rank === 1);
+        const best = Math.max(...entries.map((e) => Math.abs(e.value)), 0.0001);
+        return (
+          <details key={def.key} name={name} data-busto={at < busts ? "" : undefined} data-solo={busts > 0 && at >= busts ? "" : undefined}>
+            <summary>
+              {at < busts ? (
+                <span className="capi-busto">
+                  <Figure key={top.p.slug} slug={top.p.slug} name={top.p.display_name} photo={publicMediaUrl(top.p.photo_path)} />
                 </span>
-              </li>
-            );
-          })}
-        </ol>
-      )}
-      {threshold && <p className="mt-3 text-[0.7rem] text-muted">{threshold}</p>}
-    </Card>
+              ) : busts > 0 ? null : (
+                <PlayerAvatar name={top.p.display_name} photoPath={top.p.photo_path} crop={top.p.avatar_crop} size={52} decorative />
+              )}
+              <span className="capi-chi">
+                <span>{def.label}</span>
+                <b>{peers.length > 1 ? peers.map((e) => surname(e.p.display_name)).join(", ") : top.p.display_name}</b>
+              </span>
+              <strong className="display">
+                <Roll text={top.display} />
+              </strong>
+            </summary>
+            <ol>
+              {entries.map((e, i) => (
+                <li key={e.playerId} style={{ ["--q" as string]: Math.max(0.03, Math.abs(e.value) / best).toFixed(3), ["--i" as string]: i }}>
+                  <Link href={`/giocatori/${e.p.slug}`}>
+                    <span className="tabular-nums">{e.rank}</span>
+                    <b>{e.p.display_name}</b>
+                    {e.detail && <small>{e.detail}</small>}
+                    <strong className="display tabular-nums">{e.display}</strong>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+            {(threshold || STAT_INFO_BY_KEY[def.key]) && (
+              <p className="capi-nota">
+                {threshold}
+                {STAT_INFO_BY_KEY[def.key] && <StatInfo info={STAT_INFO[STAT_INFO_BY_KEY[def.key]]} label={def.short_label} />}
+              </p>
+            )}
+          </details>
+        );
+      })}
+    </div>
   );
 }
 
@@ -456,7 +454,7 @@ export function TotalsTable({
             ) : (
               <span className="block truncate font-semibold">{r.label}</span>
             )}
-            {r.sublabel && <span className="block truncate text-[0.7rem] text-muted">{r.sublabel}</span>}
+            {r.sublabel && <span className="block truncate text-[0.8125rem] text-muted">{r.sublabel}</span>}
           </>
         ),
         cells: visible.map((c) => c.render(r)),
@@ -472,13 +470,16 @@ export function TotalsTable({
 }
 
 /** Log partita per partita di un giocatore. */
-export function GameLog({ lines }: { lines: PlayerGameLine[] }) {
+/** Tutte le partite, dalla più recente: prima le ultime dieci, le altre con un tocco. */
+export function GameLog({ lines, names = {} }: { lines: PlayerGameLine[]; names?: Record<string, string> }) {
   const played = lines.filter((l) => l.participation === "played");
   const columns = presentColumns(played);
   return (
     <SortableTable
       columns={sortColumns(columns)}
       firstHeader="Partita"
+      first={10}
+      moreLabel={`Tutte le ${played.length} partite`}
       rows={played.map((l, i) =>
         lineRow(
           columns,
@@ -486,9 +487,9 @@ export function GameLog({ lines }: { lines: PlayerGameLine[] }) {
           <Link href={`/partite/${l.match_id}`} className="block hover:text-primary">
             <span className="block truncate font-semibold">
               {l.own_side === "away" ? "@ " : "vs "}
-              {l.opponent_name}
+              {names[l.opponent_id ?? ""] ?? l.opponent_name}
             </span>
-            <span className="block text-[0.7rem] text-muted">
+            <span className="block text-[0.8125rem] text-muted">
               {l.match_date ? l.match_date.split("-").reverse().join("/") : "data n.d."} ·{" "}
               <span className={l.own_result === "W" ? "text-win" : l.own_result === "L" ? "text-loss" : ""}>
                 {l.own_result === "W" ? "V" : l.own_result === "L" ? "S" : ""} {l.own_score}-{l.opponent_score}

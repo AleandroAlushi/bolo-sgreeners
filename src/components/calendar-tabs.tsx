@@ -8,7 +8,7 @@ export function CalendarTabs({ season, active }: { season: string; active: "cale
     { key: "giornate", label: "Giornate del girone", href: `/stagioni/${season}/giornate` },
   ] as const;
   return (
-    <nav aria-label="Calendario" className="inline-flex rounded-full border border-border bg-surface p-1">
+    <nav aria-label="Calendario" className="linguette">
       {tabs.map((t) => (
         <Link
           key={t.key}

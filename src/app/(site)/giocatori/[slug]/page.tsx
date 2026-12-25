@@ -1,19 +1,22 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, ViewTransition } from "react";
 import { LoadingBlock } from "@/components/loading";
 import { PlayerAvatar } from "@/components/player";
 import { PhotoButton, PhotoViewer } from "@/components/photo-viewer";
 import { ContextSplits, MvpList, PointsTrend, RecentForm } from "@/components/player-insights";
 import { PersonalRecords } from "@/components/records";
 import { TeamOnlyBirthday } from "@/components/team-only";
+import { jerseyName } from "@/components/scene/jersey";
+import { JerseyFlip } from "@/components/scene/jersey-flip";
 import { GameLog } from "@/components/stats";
 import { StatsGate } from "@/components/stats-lock";
 import { PlayerTotals } from "@/components/stats-explorer";
 import { Badge, EmptyState, SectionTitle, StatCard, cx } from "@/components/ui";
 import { getPlayerProfile, getPlayers } from "@/lib/data/players";
 import { getFeaturedSeason, getSeasons } from "@/lib/data/seasons";
+import { getSeasonStandings, teamShortNames } from "@/lib/data/standings";
 import { formatNumber } from "@/lib/domain/format";
 import { recordScopes, type RecordLine } from "@/lib/domain/records";
 import type { TotalsRow } from "@/lib/domain/stats";
@@ -91,6 +94,9 @@ async function Profile({ params }: { params: Promise<{ slug: string }> }) {
     .sort((a, b) => (competitionNames.get(a.competition_id!) ?? "").localeCompare(competitionNames.get(b.competition_id!) ?? ""))
     .map((t) => ({ ...(t as TotalsRow), label: competitionNames.get(t.competition_id!) ?? "?" }));
 
+  // nomi brevi delle avversarie, dalla stagione più vecchia alla più recente (vale l'ultimo)
+  const ordered = [...seasons].sort((a, b) => a.slug.localeCompare(b.slug));
+  const names = teamShortNames((await Promise.all(ordered.map((s) => getSeasonStandings(s.id)))).flat());
   const played = gameLog.filter((l) => l.participation === "played");
   // stagione più recente con almeno 3 partite con i punti registrati
   const trendSeason = [...new Set(played.filter((l) => l.points !== null).map((l) => l.season_slug!))]
@@ -103,34 +109,56 @@ async function Profile({ params }: { params: Promise<{ slug: string }> }) {
   return (
     <div className="space-y-10">
       <PhotoViewer photos={viewerPhotos}>
-      <header className="glow-panel rounded-3xl border border-border px-5 pb-6 pt-6 sm:px-8 sm:pt-8">
-        {latestRoster?.jersey_number && (
-          <span aria-hidden className="display pointer-events-none absolute right-4 top-0 text-[9rem] leading-none text-white/90 drop-shadow-[0_6px_24px_rgba(0,0,0,0.5)] sm:right-8 sm:text-[13rem]">
-            {latestRoster.jersey_number}
-          </span>
-        )}
-        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-end">
+      <div className="giocatore-testa">
+      <JerseyFlip
+        surname={jerseyName(player.slug, player.last_name)}
+        number={latestRoster?.jersey_number ?? null}
+        since={seasonItems.length ? `Sgreener dal ${seasonItems[0].season_slug}` : null}
+        front={
+          photos.length > 0 ? (
+            <ViewTransition name={`giocatore-${player.slug}`} share="via-foto" default="none">
+            <PhotoButton index={photos.length - 1} label={`Apri in grande ${fullName}`} className="gira-foto">
+              {photos.at(-1)!.season_video_path ? (
+                <LoopVideo src={mediaOf(photos.at(-1)!).url} poster={videoPosterUrl(photos.at(-1)!.season_video_path) ?? undefined} />
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element -- foto su Supabase Storage
+                <img src={mediaOf(photos.at(-1)!).url} alt={fullName} draggable={false} />
+              )}
+            </PhotoButton>
+            </ViewTransition>
+          ) : (
+            <span className="gira-foto gira-vuota">
+              <PlayerAvatar name={fullName} photoPath={avatarPath} crop={avatarCrop} size={220} />
+            </span>
+          )
+        }
+      />
+      <header className="pannello">
+        <div className="flex items-start gap-4">
           {/* la foto predefinita (la caricatura), altrimenti l'ultima foto di stagione; un tocco la apre in grande */}
           {avatarPath ? (
             <PhotoButton index={avatarIndex} label={`Apri la foto di ${fullName}`} className="shrink-0 self-start cursor-zoom-in">
-              <PlayerAvatar name={fullName} photoPath={avatarPath} crop={avatarCrop} size={112} />
+              <PlayerAvatar name={fullName} photoPath={avatarPath} crop={avatarCrop} size={84} />
             </PhotoButton>
           ) : (
-            <PlayerAvatar name={fullName} photoPath={null} size={112} />
+            <PlayerAvatar name={fullName} photoPath={null} size={84} />
           )}
           <div className="min-w-0">
-            <p className="eyebrow text-text/80">{player.first_name}</p>
-            <h1 className="display text-6xl leading-[0.85] sm:text-8xl">{player.last_name}</h1>
-            {player.nickname && <p className="accent-serif mt-2 text-2xl text-text/90">{player.nickname}</p>}
-            <div className="mt-3 flex flex-wrap items-center gap-1.5">
+            <h1 className="display text-[clamp(2rem,11.2vw,3rem)] leading-[0.85] lg:text-7xl">
+              {player.first_name}
+              <br />
+              {player.last_name}
+            </h1>
+            {player.nickname && <p className="accent-serif mt-1 text-3xl leading-none text-accent">{player.nickname}</p>}
+            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
               {latestRoster?.role && <span className="eyebrow mr-1 text-secondary">{latestRoster.role}</span>}
               {(player.height_cm || player.hand) && (
                 <span className="eyebrow mr-1 text-text/80">{[player.height_cm && `${player.height_cm} cm`, player.hand].filter(Boolean).join(" · ")}</span>
               )}
-              {latestRoster?.is_captain && <span className="rounded-full bg-gold px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-wider text-on-accent">Capitano</span>}
-              {latestRoster?.is_vice_captain && <span className="rounded-full bg-gold px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-wider text-on-accent">Vice capitano</span>}
+              {latestRoster?.is_captain && <span className="text-[0.9375rem] font-bold text-gold">Capitano</span>}
+              {latestRoster?.is_vice_captain && <span className="text-[0.9375rem] font-bold text-gold">Vice capitano</span>}
               {mvps.length > 0 && (
-                <span className="rounded-full bg-black/50 px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-wider text-gold ring-1 ring-gold/50">
+                <span className="text-[0.9375rem] font-bold text-gold">
                   {mvps.length}× MVP
                 </span>
               )}
@@ -138,7 +166,7 @@ async function Profile({ params }: { params: Promise<{ slug: string }> }) {
                 <TeamOnlyBirthday playerId={player.id} />
               </Suspense>
               {[...new Set(staffRoles.map((r) => r.role))].map((role) => (
-                <span key={role} className="rounded-full bg-black/50 px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-wider text-sky ring-1 ring-sky/40">
+                <span key={role} className="text-[0.9375rem] font-bold text-sky">
                   Staff · {role}
                 </span>
               ))}
@@ -146,7 +174,7 @@ async function Profile({ params }: { params: Promise<{ slug: string }> }) {
           </div>
         </div>
         {seasonItems.length > 0 && (
-          <div className="relative mt-5 border-t border-white/10 pt-4">
+          <div className="relative mt-5 border-t border-border pt-4">
             <p className="text-sm text-text/80">
               Sgreener dal <span className="font-semibold text-text">{seasonItems[0].season_slug}</span> · {seasonItems.length}{" "}
               {seasonItems.length === 1 ? "stagione" : "stagioni"}
@@ -201,7 +229,7 @@ async function Profile({ params }: { params: Promise<{ slug: string }> }) {
                           </span>
                         )}
                       </span>
-                      <span className={cx("mt-1.5 block text-balance text-[0.65rem] leading-tight tabular-nums", latest ? "font-semibold text-primary" : "text-text/70")}>
+                      <span className={cx("mt-1.5 block text-balance text-[0.8125rem] leading-tight tabular-nums", latest ? "font-semibold text-primary" : "text-text/70")}>
                         {r.label}
                       </span>
                     </PhotoButton>
@@ -212,6 +240,7 @@ async function Profile({ params }: { params: Promise<{ slug: string }> }) {
           </div>
         )}
       </header>
+      </div>
       </PhotoViewer>
 
       {/* statistiche bloccate dopo la partita finché non si sbloccano per tutti (components/stats-lock.tsx) */}
@@ -220,7 +249,7 @@ async function Profile({ params }: { params: Promise<{ slug: string }> }) {
         {career ? (
           <section>
             <SectionTitle eyebrow="Carriera con i Bolo Sgreeners">I numeri</SectionTitle>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            <div className="cifre-giro pannello">
               <StatCard label="Presenze" value={career.games ?? 0} hint={`${career.seasons_with_stats} stagioni`} />
               <StatCard label="Punti" value={career.points ?? 0} accent="primary" hint={`${formatNumber(avg(career.points, career.points_games), 1)} a partita`} />
               <StatCard label="Rimbalzi" value={career.reb ?? "–"} hint={`${formatNumber(avg(career.reb, career.reb_games), 1)} a partita`} />
@@ -243,7 +272,7 @@ async function Profile({ params }: { params: Promise<{ slug: string }> }) {
         {played.length > 0 && (
           <section className="space-y-4">
             <SectionTitle eyebrow="Forma">Andamento</SectionTitle>
-            <RecentForm lines={gameLog} />
+            <RecentForm lines={gameLog} names={names} />
             {trendSeason && <PointsTrend lines={gameLog} season={trendSeason} />}
           </section>
         )}
@@ -263,7 +292,7 @@ async function Profile({ params }: { params: Promise<{ slug: string }> }) {
 
         {played.length > 0 && (
           <section>
-            <SectionTitle eyebrow="Career high in una partita">Record personali</SectionTitle>
+            <SectionTitle icon="coppa" eyebrow="Le sue partite migliori">Record personali</SectionTitle>
             <PersonalRecords scopes={records} />
           </section>
         )}
@@ -271,7 +300,7 @@ async function Profile({ params }: { params: Promise<{ slug: string }> }) {
         {played.length > 0 && (
           <section>
             <SectionTitle eyebrow={`${played.length} partite`}>Partita per partita</SectionTitle>
-            <GameLog lines={gameLog} />
+            <GameLog lines={gameLog} names={names} />
           </section>
         )}
         </div>

@@ -129,7 +129,7 @@ function Shot({ src, file, label, story = false }: { src: string; file: string; 
       <img src={src} alt={label} loading="lazy" className={cx("w-full rounded-xl border border-border bg-surface-2", story ? "aspect-[9/16]" : "aspect-[4/5]")} />
       <figcaption className="flex items-center justify-between gap-2 text-sm">
         <span className="font-semibold">{label}</span>
-        <a href={src} download={file} className="rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-ink">
+        <a href={src} download={file} className="bottone !mx-0">
           Scarica
         </a>
       </figcaption>
@@ -155,7 +155,7 @@ function CaptionBox({ text }: { text: string }) {
           setCopied(true);
           setTimeout(() => setCopied(false), 1500);
         }}
-        className="rounded-full border border-border px-4 py-1.5 text-sm font-semibold"
+        className="tasto-piccolo"
       >
         {copied ? "Copiata ✓" : "Copia didascalia"}
       </button>
@@ -309,7 +309,7 @@ export function GraphicsStudio({
               {label}
             </button>
           ))}
-          <div className="inline-flex rounded-full border border-border bg-surface p-1">
+          <div className="linguette">
             {(["post", "storia"] as const).map((f) => (
               <button key={f} type="button" onClick={() => setExtraFormat(f)} className={cx("rounded-full px-3 py-0.5 text-sm font-semibold", extraFormat === f ? "bg-primary text-primary-ink" : "text-muted")}>
                 {f === "post" ? "Post" : "Storia"}

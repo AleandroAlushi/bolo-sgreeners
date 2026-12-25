@@ -1,5 +1,6 @@
 "use client";
 
+import { Icona } from "./scene/icona";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useTransition, useState } from "react";
 import { releaseStatsForAll, unlockStats, type UnlockState } from "@/lib/live/stats-lock-actions";
@@ -22,9 +23,7 @@ export function StatsUnlockCard({ onUnlocked }: { onUnlocked?: () => void }) {
   }, [router]);
   return (
     <div className="glow-panel rounded-3xl border border-border p-5 text-center sm:p-6">
-      <p className="text-4xl" aria-hidden>
-        🔒
-      </p>
+      <Icona name="lucchetto" size={76} className="mx-auto" />
       <p className="display mt-2 text-3xl leading-tight">Statistiche bloccate</p>
       <p className="mt-1 text-sm text-text/75">Prima si indovina, poi si guarda. 🍔</p>
       <form action={action} className="mx-auto mt-4 flex max-w-sm gap-2">
@@ -58,7 +57,7 @@ export function ReleaseStatsButton({ onReleased }: { onReleased?: () => void }) 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gold/50 bg-gold/10 px-4 py-3">
       <p className="text-sm">
-        <span aria-hidden>🔓 </span>Le vedi solo tu: per gli altri sono ancora bloccate.
+        Le vedi solo tu: per gli altri sono ancora bloccate.
       </p>
       <button
         type="button"

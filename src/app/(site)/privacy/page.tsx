@@ -105,7 +105,7 @@ export default function PrivacyPage() {
           <li>i cookie dell&apos;accesso, se entri nel tuo profilo o nell&apos;area riservata;</li>
           <li>un cookie che ricorda per qualche ora lo sblocco delle statistiche a fine partita;</li>
           <li>
-            la memoria del browser (localStorage) per ricordare tema chiaro o scuro, le novità già viste, il nome e il codice della chat, i
+            la memoria del browser (localStorage) per ricordare le novità già viste, il nome e il codice della chat, i
             minigiochi sbloccati e la tua scelta sui cookie.
           </li>
         </ul>

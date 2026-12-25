@@ -3,14 +3,14 @@ import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTML
 import { cx } from "../ui";
 
 const inputClass =
-  "w-full rounded-lg border border-border bg-surface-2 px-3 py-2 text-sm text-text placeholder:text-muted/60 focus:border-primary focus:outline-none disabled:opacity-60";
+  "w-full min-h-12 rounded-[0.625rem] border border-border bg-surface-2 px-3 py-2 text-base text-text placeholder:text-muted/60 focus:border-primary focus:outline-none disabled:opacity-60";
 
 export function Field({ label, hint, children, className }: { label: string; hint?: string; children: ReactNode; className?: string }) {
   return (
-    <label className={cx("block space-y-1", className)}>
-      <span className="text-xs font-semibold uppercase tracking-wide text-muted">{label}</span>
+    <label className={cx("block space-y-1.5", className)}>
+      <span className="text-[0.9375rem] font-semibold">{label}</span>
       {children}
-      {hint && <span className="block text-xs text-muted">{hint}</span>}
+      {hint && <span className="block text-sm text-muted">{hint}</span>}
     </label>
   );
 }
@@ -25,8 +25,8 @@ export const Select = ({ children, ...props }: SelectHTMLAttributes<HTMLSelectEl
 
 export function Checkbox({ label, ...props }: InputHTMLAttributes<HTMLInputElement> & { label: string }) {
   return (
-    <label className="inline-flex items-center gap-2 text-sm">
-      <input type="checkbox" {...props} className="h-4 w-4 accent-[var(--sg-primary)]" />
+    <label className="inline-flex min-h-11 items-center gap-2.5">
+      <input type="checkbox" {...props} className="size-5 accent-[var(--campo-arancio)]" />
       {label}
     </label>
   );
@@ -39,10 +39,10 @@ export function Grid({ children, cols = 2 }: { children: ReactNode; cols?: 2 | 3
 
 export function AdminSection({ title, children, description }: { title: string; children: ReactNode; description?: ReactNode }) {
   return (
-    <section className="card space-y-4 p-4 sm:p-5">
+    <section className="pannello space-y-4">
       <div>
-        <h2 className="display text-xl">{title}</h2>
-        {description && <p className="text-sm text-muted">{description}</p>}
+        <h2 className="display text-[2rem] leading-none">{title}</h2>
+        {description && <p className="mt-1 text-muted">{description}</p>}
       </div>
       {children}
     </section>

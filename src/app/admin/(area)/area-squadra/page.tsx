@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { AdminSection, Checkbox, Field, Grid, Input, Select } from "@/components/admin/fields";
 import { ActionForm, ConfirmButton } from "@/components/admin/form";
-import { Badge } from "@/components/ui";
+import { Badge, PageHeader } from "@/components/ui";
 import { addPasteExtra, addTrainingBreak, deletePasteExtra, deleteTrainingBreak, savePasteTurns, updatePasteExtra, saveTrainingSchedule, setAccessRole, setStatsPassword } from "@/lib/admin/actions";
 import { requireAdmin } from "@/lib/admin/auth";
 import { formatDate } from "@/lib/domain/format";
@@ -25,12 +25,11 @@ export default async function AdminTeamAreaPage() {
   const year = Number(season?.slug.slice(0, 4));
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="display text-3xl">Area squadra</h1>
-        <Link href="/area-squadra" className="text-sm text-primary hover:underline">
-          Apri l&apos;area squadra →
+      <PageHeader title="Area squadra" icon="fischietto">
+        <Link href="/area-squadra" className="inline-flex min-h-11 items-center font-semibold hover:underline">
+          Apri l&apos;area squadra
         </Link>
-      </div>
+      </PageHeader>
 
       <AdminSection
         title="Accessi"
@@ -50,7 +49,7 @@ export default async function AdminTeamAreaPage() {
               <li key={u.user_id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
                 <span>
                   <strong>{u.email}</strong>{" "}
-                  {u.last_sign_in_at && <span className="text-xs text-muted">· ultimo accesso {formatDate(u.last_sign_in_at.slice(0, 10))}</span>}
+                  {u.last_sign_in_at && <span className="text-sm text-muted">· ultimo accesso {formatDate(u.last_sign_in_at.slice(0, 10))}</span>}
                 </span>
                 <Badge tone={u.role === "admin" ? "primary" : u.role === "stats" ? "loss" : u.role === "team" ? "secondary" : "neutral"}>
                   {u.role === "admin" ? "admin" : u.role === "stats" ? "statistiche" : u.role === "team" ? "squadra" : "nessun accesso"}
@@ -198,7 +197,7 @@ function PasteTurns({ team }: { team: NonNullable<Awaited<ReturnType<typeof getT
                 <div className="min-w-0 text-sm">
                   <strong>{p.name}</strong>
                   {p.role && <span className="text-muted"> · {p.role}</span>}
-                  <span className="block text-xs text-muted">
+                  <span className="block text-sm text-muted">
                     {p.exempt ? (
                       "Esente"
                     ) : slot ? (
@@ -288,7 +287,7 @@ function PasteExtras({ team }: { team: NonNullable<Awaited<ReturnType<typeof get
           </Field>
         </Grid>
         <fieldset>
-          <legend className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted">Chi le porta</legend>
+          <legend className="mb-1.5 text-sm font-semibold text-muted">Chi le porta</legend>
           <div className="flex flex-wrap gap-x-5 gap-y-2">
             {people.map((p) => (
               <Checkbox key={p.id} name="people" value={p.id} label={p.short || p.name} />

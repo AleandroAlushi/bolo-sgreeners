@@ -32,6 +32,9 @@ export interface CompetitionStandings {
   pointsFromResults: boolean;
 }
 
+/** Nomi brevi di tutte le squadre della stagione, senza sponsor: gli stessi in ogni pagina. */
+export const teamShortNames = (standings: CompetitionStandings[]): Record<string, string> => Object.assign({}, ...standings.map((s) => s.shortNames));
+
 export async function getSeasonStandings(seasonId: string): Promise<CompetitionStandings[]> {
   "use cache";
   cacheLife("hours");

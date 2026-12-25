@@ -4,6 +4,8 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  // in sviluppo l'icona di Next copriva il pulsante del menu
+  devIndicators: false,
   // solo per `next dev`: il sito in sviluppo sull'home server si apre dal telefono via Tailscale
   allowedDevOrigins: ["100.111.155.39"],
   experimental: {
@@ -30,15 +32,15 @@ const nextConfig: NextConfig = {
       { source: "/:path*", headers: security },
       { source: "/brand/:file*", headers: cache },
       { source: "/icons/:file*", headers: cache },
+      { source: "/scene/:file*", headers: cache },
     ];
   },
   async redirects() {
     // la sezione "Roster" è diventata "Squadra" (roster + staff)
     return [
       { source: "/stagioni/:stagione/roster", destination: "/stagioni/:stagione/squadra", permanent: true },
-      // il gioco vecchio (pagina statica) è stato sostituito: il link di sfida (#sfida=…) e l'app
-      // aggiunta alla schermata Home arrivano alla pagina nuova
-      { source: "/head-basket/index.html", destination: "/head-basket", permanent: false },
+      // il gioco Head Basket è stato tolto (docs/note/gioco.md): chi ha ancora il link torna alla home
+      { source: "/head-basket/:resto*", destination: "/", permanent: false },
     ];
   },
   turbopack: {

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { AdminSection } from "@/components/admin/fields";
-import { Badge } from "@/components/ui";
+import { Badge, PageHeader } from "@/components/ui";
 import { requireAdmin } from "@/lib/admin/auth";
 
 /**
@@ -16,9 +16,9 @@ export default async function ArchivePage() {
   const open = openConflicts.count ?? 0;
   return (
     <>
-      <div>
-        <h1 className="display text-3xl">Archivio</h1>
-        <p className="text-sm text-muted">
+      <PageHeader title="Archivio" />
+      <div className="pannello">
+        <p className="text-muted">
           Strumenti dell&apos;import storico. Le statistiche ora si prendono in diretta, quindi qui non serve più passare; restano per
           i casi particolari.
         </p>

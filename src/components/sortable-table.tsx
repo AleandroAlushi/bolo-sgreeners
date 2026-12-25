@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { ScrollX } from "./scroll-x";
 import { cx } from "./ui";
 
 export interface SortColumn {
@@ -42,6 +43,8 @@ export function SortableTable({
   footer,
   headClassName = "max-w-[12rem]",
   inCard = false,
+  first,
+  moreLabel = "Mostra tutto",
 }: {
   columns: SortColumn[];
   rows: SortRow[];
@@ -50,11 +53,16 @@ export function SortableTable({
   headClassName?: string;
   /** dentro un riquadro arrotondato: niente margini negativi, la tabella resta dentro i bordi */
   inCard?: boolean;
+  /** quante righe mostrare all'inizio: le altre compaiono con il pulsante sotto (l'ordinamento vale su tutte) */
+  first?: number;
+  moreLabel?: string;
 }) {
   // ordinamento legato al nome della colonna: resta giusto anche se le colonne cambiano (totali / per 30')
   const [sortState, setSort] = useState<{ key: string; best: boolean } | null>(
     null,
   );
+  const [all, setAll] = useState(false);
+  const cut = first !== undefined && !all && rows.length > first + 3;
   const [infoKey, setInfoKey] = useState<string | null>(null);
   const info = columns.find((c) => c.key === infoKey)?.info ?? null;
   const sortCol = sortState
@@ -98,13 +106,8 @@ export function SortableTable({
           </button>
         </div>
       )}
-      {/* overscroll-x-none: su iPhone, a fine corsa, la tabella non "rimbalza" lasciando una banda vuota ai lati */}
-      <div
-        className={cx(
-          "overflow-x-auto overscroll-x-none",
-          inCard ? "rounded-[inherit]" : "-mx-4 sm:mx-0",
-        )}
-      >
+      <div className={inCard ? undefined : "pannello"}>
+        <ScrollX>
         <table className="stat-table">
           <thead>
             <tr>
@@ -135,7 +138,7 @@ export function SortableTable({
                         )
                       }
                       className={cx(
-                        "relative inline-flex items-center whitespace-nowrap uppercase hover:text-primary",
+                        "relative inline-flex items-center whitespace-nowrap hover:text-primary",
                         active && "text-primary",
                       )}
                       title={`Ordina per ${c.title.toLowerCase()}`}
@@ -158,7 +161,7 @@ export function SortableTable({
                           setInfoKey(infoKey === c.key ? null : c.key)
                         }
                         className={cx(
-                          "relative ml-1 inline-flex h-4 w-4 items-center justify-center rounded-full border align-middle after:absolute after:-inset-1.5 after:content-[''] text-[0.6rem] font-bold normal-case leading-none",
+                          "relative ml-1 inline-flex h-5 w-5 items-center justify-center rounded-full border align-middle after:absolute after:-inset-1.5 after:content-[''] text-[0.8125rem] font-bold normal-case leading-none",
                           infoKey === c.key
                             ? "border-primary bg-primary text-primary-ink"
                             : "border-muted/60 text-muted hover:border-primary hover:text-primary",
@@ -176,7 +179,7 @@ export function SortableTable({
             </tr>
           </thead>
           <tbody>
-            {sorted.map((r) => (
+            {(cut ? sorted.slice(0, first) : sorted).map((r) => (
               <tr key={r.key} className={r.className} title={r.title}>
                 <td className={headClassName}>{r.head}</td>
                 {r.cells.map((cell, i) => (
@@ -209,7 +212,13 @@ export function SortableTable({
             </tfoot>
           )}
         </table>
+        </ScrollX>
       </div>
+      {cut && (
+        <button type="button" onClick={() => setAll(true)} className="tasto-piccolo mx-auto mt-3 block">
+          {moreLabel}
+        </button>
+      )}
     </>
   );
 }

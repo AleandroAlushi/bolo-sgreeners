@@ -1,172 +1,123 @@
 # Design system — Bolo Sgreeners
 
-> **⚠️ Aspetto in rifacimento (dal 25/12/2026).** Questa guida descrive il sito com'è oggi e serve per
-> le piccole correzioni. **Per il nuovo stile non vale** ciò che riguarda l'aspetto: colori di fondo,
-> sfumature e bagliori, font, sopratitoli `.eyebrow`, forme e card. Restano validi l'accessibilità, i
-> due temi, l'uso dei nomi al posto dei colori scritti a mano e la checklist. Verrà riscritta quando
-> il nuovo stile sarà scelto (vedi "Restyling" in [NOTE.md](../NOTE.md)).
-
 Come è fatta la grafica del sito e come usarla quando aggiungi una pagina o un componente.
-Lo stile nasce dalle grafiche Instagram della squadra e dal logo: fondo nero, sfumature luminose
-verde → giallo → arancio con la grana, numeri condensati enormi, corsivo serif per gli accenti.
 
-Tutto parte da un unico file: [`src/app/globals.css`](../src/app/globals.css). I componenti di base
-sono in [`src/components/ui.tsx`](../src/components/ui.tsx), le icone in
-[`src/components/icons.tsx`](../src/components/icons.tsx).
+**L'idea:** tutto il sito è un luogo solo, il palazzetto degli Sgreeners. Sul muro di mattoni c'è
+scritto dove sei, sul parquet succede qualcosa di basket, sotto ci sono i pannelli con i contenuti.
+Materiali veri (mattoni, parquet, cuoio, tessuto), mai disegni piatti, e niente metafore fuori dal
+basket. Fa eccezione il ponte su Bologna: è l'ingresso e il simbolo di ogni stagione.
 
-> **Regola d'oro:** non scrivere mai un colore a mano (`#19d35e`, `text-green-500`…). Usa sempre i
-> nomi qui sotto (`text-primary`, `bg-surface`…): così il tema chiaro e quello scuro funzionano da
-> soli.
+| File | Cosa contiene |
+| --- | --- |
+| [`src/app/globals.css`](../src/app/globals.css) | colori, font, tabelle, animazioni di base |
+| [`src/app/scene.css`](../src/app/scene.css) | stanza, pannelli, scene, tasti, movimento |
+| [`src/components/ui.tsx`](../src/components/ui.tsx) | titoli, avvisi, stati vuoti, numeri |
+| [`src/components/scene/`](../src/components/scene) | stanza, ponte, campo, maglie, icone, menu |
+
+> **Regola d'oro:** nei componenti non scrivere un colore a mano (`#19d35e`, `text-green-500`…). Usa i
+> nomi qui sotto (`text-primary`, `bg-surface`…). Fanno eccezione i materiali e le scritte sopra le
+> scene, che stanno in `scene.css`.
 
 ## Colori
 
-I colori sono variabili CSS (`--sg-*`) che Tailwind espone come classi (`bg-*`, `text-*`,
-`border-*`). Il valore cambia con il tema: scuro di default, chiaro con il pulsante sole/luna
-(`<html data-theme="light">`).
+Variabili CSS (`--sg-*`) che Tailwind espone come classi (`bg-*`, `text-*`, `border-*`). Il sito ha
+**un tema solo, scuro**: quello chiaro è stato tolto (scelta della squadra).
 
-| Nome Tailwind | A cosa serve | Scuro | Chiaro |
-| --- | --- | --- | --- |
-| `bg` | sfondo della pagina | `#070907` | `#f4f7fb` |
-| `surface` | card e pannelli | `#0e120f` | `#ffffff` |
-| `surface-2` | righe evidenziate, hover | `#151a16` | `#ecf1f7` |
-| `surface-3` | badge neutri, segnaposto | `#1d241e` | `#e0e7f0` |
-| `border` | bordi e linee | `#232c25` | `#d2dbe6` |
-| `text` | testo principale | `#f3f5ef` | `#0c1a2b` |
-| `muted` | testo secondario, etichette | `#8e998f` | `#56677a` |
-| `primary` | azione principale, link, "noi" | `#19d35e` verde neon | `#0a6c8a` celeste scuro |
-| `primary-ink` | testo **sopra** `bg-primary` | `#03120a` | `#ffffff` |
-| `on-accent` | testo sopra `bg-secondary`, `bg-gold`, `bg-win` | `#000000` | `#ffffff` |
-| `secondary` | sopratitoli, accenti | `#d9d21c` giallo-lime | `#a8490a` arancione scuro |
-| `accent` | terzo accento | `#f2a20c` ambra | `#b45309` |
-| `gold` | finali, premi, record | `#d6a840` | `#7a5810` |
-| `sky` | azzurro del logo | `#7ec8d9` | `#146e8a` |
-| `win` / `loss` | vittoria / sconfitta | `#2fdc6c` / `#ff4d4f` | `#0f7a3b` / `#b91c1c` |
-| `warning` | avvisi | `#f2c20c` | `#92400e` |
-
-Regole d'uso:
-- Il testo sopra un fondo `bg-primary` è sempre `text-primary-ink`; sopra `bg-secondary`, `bg-gold` o
-  `bg-win` è `text-on-accent`. Mai `text-black` o `text-white` scritti a mano: nel tema scuro il testo
-  sopra i colori va nero, in quello chiaro bianco.
-- Nel tema chiaro i colori sono scuriti apposta (dicembre 2026) per leggersi sul bianco: non
-  schiarirli.
-- Per un fondo colorato leggero si usa l'opacità: `bg-primary/15 text-primary` (vedi `Badge`).
-- `muted` è per etichette e note, non per testo lungo da leggere. Non abbassarlo ancora con
-  l'opacità (`text-muted/70`): sotto il contrasto minimo diventa illeggibile (vedi
-  [Accessibilità](#accessibilità)).
-- I colori dei nomi nella chat della diretta sono `--chat-1…4` (un colore per persona).
-- **Pannello "glow"** (`.glow-panel`): ha i suoi colori, sempre scuri anche nel tema chiaro, come le
-  grafiche Instagram. Si usa per i riquadri "da copertina" (prossima partita, risultato).
-
-### Sfumature ed effetti
-
-| Classe | Effetto |
+| Nome Tailwind | A cosa serve |
 | --- | --- |
-| `.neon-line` | linea verde → giallo → arancio (sotto i titoli di pagina, `h-[3px] w-24`) |
-| `.text-gradient` | testo con la stessa sfumatura |
-| `.text-gold-gradient` | testo oro (finali, titoli vinti) |
-| `.glow-panel` | pannello scuro con luci colorate sfocate e grana |
-| `.logo-chip` | dà al logo al neon il suo fondo nero nel tema chiaro |
+| `bg`, `surface`, `surface-2`, `surface-3` | fondo della pagina, pannelli, campi e tasti, passaggio del mouse |
+| `text`, `muted` | testo principale e secondario |
+| `border` | linee sottili tra le righe |
+| `primary` | verde Sgreeners: link, conferme |
+| `accent` | arancio: numeri importanti, voce scelta |
+| `secondary`, `sky` | azzurro del ponte: avversari nei grafici, dettagli |
+| `gold` | finali e premi |
+| `win`, `loss`, `warning` | vittoria, sconfitta o errore, attenzione |
 
-La grana "pellicola" su tutta la pagina è automatica (`body::after`), non serve aggiungerla.
+Nelle scene ci sono i colori pieni della divisa: `--campo-verde`,
+`--campo-arancio`, `--campo-azzurro`.
 
-## Caratteri (font)
+## Caratteri
 
-I font sono dentro il sito (`src/app/fonts/`, caricati in `src/app/layout.tsx`): nessuna richiesta
-a Google.
-
-| Classe | Font | Quando |
-| --- | --- | --- |
-| *(default)* | **Barlow** 400–700 | tutto il testo |
-| `.display` | **Bebas Neue** (un solo peso) | titoli, punteggi, numeri grandi; sempre maiuscolo |
-| `.accent-serif` | **Playfair Display** corsivo | una parola di accento ("*Final*", "*MVP*") |
-| `.eyebrow` | Barlow piccolo, spaziato, maiuscolo | sopratitolo sopra un titolo |
-
-- Con `.display` non usare `font-bold` o `italic`: Bebas ha un solo peso e il browser inventerebbe
-  un grassetto brutto.
-- I numeri hanno tutti la stessa larghezza (`tnum`, già attivo sul `body`): le colonne delle
-  tabelle restano allineate.
-- Misure tipiche: titolo di pagina `text-5xl sm:text-6xl`, titolo di sezione
-  `text-3xl sm:text-4xl`, numero di una statistica `text-[2.6rem]`.
-
-## Spazi e forme
-
-- **Larghezza:** il contenuto sta in `mx-auto max-w-6xl px-4` (già nel layout del sito).
-- **Card:** classe `.card` (fondo `surface`, bordo, angoli `rounded-2xl`). Dentro, di solito
-  `px-4 py-3`.
-- **Pulsanti e schede:** sempre arrotondati del tutto (`rounded-full`).
-- **Tra le sezioni:** `space-y-8` o `mt-8`; tra titolo e contenuto `mb-3`.
-- **iPhone:** `.pt-safe` e `.pb-safe` tengono il contenuto lontano da notch e barra in basso
-  nell'app installata.
+- **Printoni** (`.display`): i titoli, solo le lettere maiuscole. L'ha disegnato Tommaso Pedretti (credito nel piè di pagina: non toglierlo); il file ha solo
+  maiuscole, senza accenti: quello che manca lo mette Teko (`--font-display` li tiene insieme).
+- **Teko** (`.display` per i numeri, `--font-maglia`): numeri, soprannomi e maglie, come sulla divisa.
+- **Sofia Sans**: tutto il resto. Testo da 15 px in su, mai sotto i 13; niente etichette minuscole in maiuscolo spaziato.
 
 ## Componenti
 
-### In `src/components/ui.tsx`
-
-| Componente | Uso |
+| Componente o classe | Quando |
 | --- | --- |
-| `PageHeader` | titolo della pagina: sopratitolo, titolo `.display`, linea neon, sottotitolo |
-| `SectionTitle` | titolo di una sezione, con un'azione a destra (es. `MoreLink`) |
-| `Card` | riquadro base (`section`, `div` o `article`) |
-| `StatCard` | numero grande con etichetta ("PPG 14.2") |
-| `Badge` | etichetta piccola: `neutral`, `primary`, `secondary`, `win`, `loss`, `warning` |
-| `ButtonLink` | link a forma di pulsante: `primary` (pieno) o `outline` |
-| `MoreLink` | "Vedi tutte ›" |
-| `Notice` | riquadro informativo o di avviso |
-| `EmptyState` | pagina o sezione senza dati, con icona e pulsanti |
-| `cx(...)` | unisce le classi, saltando quelle `false`/`undefined` |
+| `PageHeader` | titolo dipinto sul muro; `icon` per un oggetto accanto |
+| `SectionTitle` | titolo di sezione, con riga sotto e icona facoltative |
+| `.pannello` (`.card` e `.foglio` hanno lo stesso aspetto) | **l'unico riquadro del sito**; mai un pannello dentro l'altro: dentro si usano righe divise da una linea (`.voci`, `.turno`, `.riga-partita`) |
+| `.bottone` | azione principale, arancio, una per schermata |
+| `.tasto-piccolo` | azioni secondarie |
+| `.tasto` | tasti grandi della diretta a bordo campo |
+| `.linguette` | scelta tra sezioni; la voce attiva ha `aria-current="page"` o `aria-pressed` |
+| `.stat-table` | tabelle: prima colonna fissa, `tr.is-own` per la nostra riga, dentro un contenitore `overflow-x-auto` |
+| `Duel` | due colonne di numeri a confronto con le barre dal centro (partita da giocare, scheda avversaria, casa e trasferta) |
+| `LeaderList` | classifiche dei giocatori; con `busts` le prime righe hanno il mezzo busto grande e le altre solo il testo |
+| `ScrollX` | tabelle che scorrono di lato: il bordo destro sfuma finché c'è altro da vedere |
+| `BridgeStill` | il ponte vero di una stagione, fermo (archivio) |
+| `Icona` | oggetti 3D al posto delle emoji: campanella, coppa, lucchetto, segnaposto, cronometro, fischietto, cornetto, torta, mattone. Con misura |
+| `icons.tsx` | icone a tratto per barra, menu e pulsanti |
+| `Notice`, `EmptyState` | avvisi e sezioni senza dati |
+| `Drawer` | cassetto da sinistra (menu del sito e dell'admin) |
 
-### Pulsanti (quando non è un link)
+### Il vetro
 
-```tsx
-// principale
-<button className="press rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-ink disabled:opacity-50">Salva</button>
-// secondario
-<button className="press rounded-full border border-border px-4 py-2 text-sm font-semibold hover:bg-surface-2">Annulla</button>
-```
+I pannelli sono di vetro scuro: lasciano vedere `.fondale`, la palestra fuori fuoco ferma dietro a tutto.
+L'immagine è **già sfocata** (`scripts/scene/fondale.mts`), quindi non serve `backdrop-filter`, che su
+molti telefoni fa scattare lo scorrimento. Il filo di luce sul bordo e la grana sono in `.pannello`.
+I pannelli con una tabella hanno il fondo pieno, perché la prima colonna resta ferma sopra le altre.
 
-`.press` dà il piccolo "schiacciamento" al tocco; `.lift` solleva una card al passaggio del mouse.
+### La stoffa
 
-### Schede (tab) e scelte a pillola
+`cloth.ts` simula un telo (punti legati fra loro, peso, vento) e `cloth-gl.ts` lo disegna in WebGL con
+trama, orli, asta e corda. Quello che c'è scritto è stampato sulla stoffa, quindi prende pieghe e luce.
+Tutto si ferma da solo quando non si muove più, e senza WebGL resta il testo.
 
-```tsx
-<div className="inline-flex rounded-full border border-border bg-surface p-1">
-  <Link className={cx("rounded-full px-4 py-1.5 text-sm font-semibold",
-    attiva ? "bg-primary text-primary-ink" : "text-muted hover:text-text")} />
-</div>
-```
+- **Banner della partita** (`banner.tsx`, fisica in `banner-game.ts`): il pallone si trascina e si
+  scaglia, o si tocca il punto da colpire. Il telo si piega, l'asta oscilla. Tre colpi sul chiodo e il
+  banner cade ripiegandosi a fisarmonica; due manichini di legno snodati (`mannequin.ts`), con la maglia
+  di due giocatori a caso, entrano e lo tirano su con le corde. È una sorpresa: non scriverla sul sito.
+- **Spogliatoio** (`jersey-line.tsx`, `cloth-line.ts`): tutte le maglie in un solo disegno WebGL. Il
+  disegno della maglia è in `shirt-art.ts`, copiato dalla divisa vera: nome piccolo ad arco,
+  numero alto e stretto della stessa altezza per tutti. Le maglie sono **tutte grandi uguali** (taglie provate
+  e tolte). Lo staff ha la maglietta bianca con il logo a colori (solo un filo
+  nero attorno alle linee), il cognome arancio come sulle maglie dei giocatori e il ruolo.
+- I numeri e i nomi sulle maglie restano in Teko (`--font-maglia`), qualunque sia il font dei titoli.
 
-Esempi: `team-tabs.tsx`, `calendar-tabs.tsx`.
+### I tiri liberi
 
-### Tabelle delle statistiche
+`free-throws.tsx`: il gioco della pagina Staff usa la stessa palestra e lo stesso canestro a strati di
+`Court`, visti dalla lunetta. Il pallone segue una parabola vera vista in prospettiva; a seconda di
+quanto si sbaglia la mira fa solo retina, balla sul ferro ed entra, prende il ferro o è un air ball.
 
-Classe `.stat-table` dentro un contenitore `overflow-x-auto`: prima colonna fissa, intestazioni
-piccole maiuscole, la riga dei nostri con `tr.is-own`. Per l'ordinamento toccando l'intestazione
-c'è `sortable-table.tsx`. Ordine delle colonne: vedi `docs/note/statistiche.md`.
+### La stanza
 
-### Icone
+`Room` disegna muro e pavimento una volta sola; l'altezza dell'orizzonte è `--orizzonte`. Le pagine con
+i giocatori in campo (`Court`) prendono l'aspetto della palestra di casa: resina verde, ringhiera rossa,
+finestre alte.
 
-SVG in `icons.tsx`, tratto 1,8, colore del testo (`currentColor`), `size` in pixel (20 di default):
+**Attenzione alle regole `:has()` sulla stanza:** Next tiene nella pagina, nascoste, le ultime sezioni
+visitate. Ogni `:has(.qualcosa)` deve escluderle con `:not([style*="display: none"] *)`, altrimenti il
+muro sparisce o cambia tornando da un'altra sezione. Si prova **passando da una sezione all'altra**, non
+solo aprendo la pagina direttamente.
 
-```tsx
-<IconCalendar size={16} className="text-muted" />
-```
+### Immagini generate
 
-Le icone sono decorative (`aria-hidden`): se un pulsante ha **solo** l'icona, il pulsante deve avere
-`aria-label` (es. `aria-label="Chiudi"`). Prima di aggiungerne una nuova, controlla che non ci sia
-già.
-
-### Finestre e altro
-
-- Visualizzatore di foto: `photo-viewer.tsx`.
-- Finestra "Novità": `whats-new.tsx` (contenuti in `src/lib/whats-new.ts`).
-- Spiegazione al tocco (ⓘ): `stat-info.tsx`.
+`scripts/scene/`: `render.mts` (pallone, maglia, canestro), `icons.mts` (icone), `menu.mts` (menu),
+`palestra.mts` (resina, ringhiera, finestre), `maglia.mts` (la maglia ferma, per menu e telefoni senza WebGL), `fondale.mts` (sfondo e grana), `carica-figure.ts` (mezzi busti su Supabase). Licenze in
+`public/scene/CREDITI.txt`; l'attribuzione delle foto di Bologna nel piè di pagina è obbligatoria.
 
 ## Movimento
 
-- Entrate brevi e morbide: `.page-enter` (pagine), `.skeleton` (caricamento), animazioni
-  `sg-*` in `globals.css`.
-- Con "Riduci movimento" attivo sul telefono le animazioni si spengono
-  (`@media (prefers-reduced-motion: reduce)`): ogni animazione nuova va aggiunta lì.
+- Cambiando pagina la stanza resta ferma e scorre solo il contenuto (`page-motion.tsx`).
+- Si animano solo `transform` e `opacity`. Una cosa che si muove per pagina, il resto calmo.
+- **Testi e numeri non spariscono mai scorrendo**: allo scorrimento si muovono solo barre e grafici.
+- Con "Riduci movimento" le animazioni si spengono: ogni animazione nuova va aggiunta in fondo a `scene.css`.
 
 ## Accessibilità
 
@@ -174,7 +125,7 @@ Il sito deve funzionare per tutti, anche con lo zoom, con la tastiera o con il l
 schermo del telefono (VoiceOver, TalkBack).
 
 - **Contrasto:** testo normale almeno 4,5:1 sul suo sfondo, testo grande e icone almeno 3:1. I
-  colori della tabella sopra lo rispettano su `bg` e `surface`; il rischio sono le opacità
+  colori qui sopra lo rispettano su `bg` e `surface`; il rischio sono le opacità
   (`text-muted/60`, `opacity-50` su testo da leggere).
 - **Immagini:** ogni `<img>`/`<Image>` ha un `alt`. Caricatura o foto di un giocatore → il suo
   nome; immagine solo decorativa (sfondi, sagome ripetute accanto al nome) → `alt=""`.
@@ -186,9 +137,10 @@ schermo del telefono (VoiceOver, TalkBack).
 
 ## Checklist per una pagina nuova
 
-1. `PageHeader` in cima, sezioni con `SectionTitle`, contenuti in `.card`.
-2. Solo colori del design system: prova la pagina **sia nel tema scuro sia in quello chiaro**.
-3. Prova al telefono (360 px di larghezza): niente scorrimento laterale della pagina.
+1. `PageHeader` in cima, sezioni con `SectionTitle`, contenuti in `.pannello`.
+2. Prova al telefono (320 e 390 px di larghezza): niente scorrimento laterale della pagina.
+3. Arrivaci dalla Home e da un'altra sezione, non solo con l'indirizzo diretto.
 4. Immagini con `alt`, pulsanti solo-icona con `aria-label`, tutto usabile con Tab e Invio.
-5. Niente note che spiegano come sono calcolati i dati: sul sito pubblico solo cose utili a chi
+5. Per le avversarie il **nome breve** (`teamShortNames`), lo stesso in ogni pagina, senza sponsor.
+6. Niente note che spiegano come sono calcolati i dati: sul sito pubblico solo cose utili a chi
    guarda.

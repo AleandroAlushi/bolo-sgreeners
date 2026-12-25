@@ -1,0 +1,10 @@
+bologna-sera.webp    "Bologna" di alexpapad, CC BY 2.0, https://www.flickr.com/photos/93953376@N05/30229941274 (ritagliata, colori modificati, sfocata)
+mattoni.webp         "Red Brick", Poly Haven, CC0 (colori modificati)
+parquet.webp         "Laminate Floor 02", Poly Haven, CC0 (colori modificati)
+legno.webp           "Oak Wood Planks", Poly Haven, CC0
+pallone, cuoio, canestro, retina, pilone, maglia, maglia-luce, maglia-ombra: generati con scripts/scene/render.mts
+menu/*: composizioni degli stessi materiali (scripts/scene/menu.mts)
+icone/*: generate con scripts/scene/icons.mts
+resina, ringhiera, finestre: generate con scripts/scene/palestra.mts
+maglietta, maglietta-ombra: generate con scripts/scene/maglietta.mts
+fondale, grana: generati con scripts/scene/fondale.mts

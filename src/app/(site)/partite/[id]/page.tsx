@@ -3,19 +3,28 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AdminGraphicsLinks } from "@/components/admin-graphics";
-import { IconCalendar, IconClock, IconPin } from "@/components/icons";
 import { LiveMatch } from "@/components/live/live-match";
 import { MatchActions } from "@/components/match-actions";
 import { mapLinks } from "@/lib/domain/ics";
 import { LoadingBlock } from "@/components/loading";
-import { PeriodScores, ResultBadge, TeamBadge, matchSubtitle, statusLabel } from "@/components/match";
-import { PlayerAvatar } from "@/components/player";
+import { MatchPreview } from "@/components/match-preview";
+import { PeriodScores, matchSubtitle, statusLabel } from "@/components/match";
+import { Court } from "@/components/scene/court";
+import { Room } from "@/components/scene/room";
+import { Icona } from "@/components/scene/icona";
+import { jerseyName } from "@/components/scene/jersey";
+import { Scoreboard } from "@/components/scene/scoreboard";
 import { BoxScore, TeamComparison } from "@/components/stats";
 import { StatsGate } from "@/components/stats-lock";
-import { Badge, Card, Notice, SectionTitle, cx } from "@/components/ui";
-import { getMatchDetail, getMatchFlow, getSeasonMatches, type PlayerGameLine } from "@/lib/data/matches";
+import { Notice, SectionTitle } from "@/components/ui";
+import { getMatchDetail, getMatchFlow, getSeasonMatches, type MatchView, type PlayerGameLine } from "@/lib/data/matches";
 import { ScoreFlowChart } from "@/components/score-flow";
-import { getFeaturedSeason } from "@/lib/data/seasons";
+import { getSeasonRoster, type RosterEntry } from "@/lib/data/players";
+import { getFeaturedSeason, getSeasons } from "@/lib/data/seasons";
+import { getSeasonStandings, teamShortNames } from "@/lib/data/standings";
+import { getTeamSeason } from "@/lib/data/teams";
+import type { CourtLineup, CourtPlayer } from "@/lib/domain/lineups";
+import { publicMediaUrl, videoPosterUrl } from "@/lib/media";
 import { formatDate, formatTime } from "@/lib/domain/format";
 
 // in build solo le partite della stagione in evidenza: le altre si generano alla prima visita
@@ -37,125 +46,113 @@ export async function generateMetadata({ params }: PageProps<"/partite/[id]">): 
   return { title, description, openGraph: { title: `${title} · Bolo Sgreeners`, description } };
 }
 
-function Leaders({ lines }: { lines: PlayerGameLine[] }) {
-  const cats = [
-    { key: "points" as const, label: "Punti" },
-    { key: "reb" as const, label: "Rimbalzi" },
-    { key: "ast" as const, label: "Assist" },
-    { key: "stl" as const, label: "Recuperi" },
-  ];
-  const items = cats
-    .map((c) => {
-      const best = lines.filter((l) => l.participation === "played" && l.player_id && (l[c.key] ?? 0) > 0).sort((a, b) => (b[c.key] ?? 0) - (a[c.key] ?? 0))[0];
-      return best ? { ...c, line: best } : null;
-    })
-    .filter((x) => x !== null);
-  if (items.length === 0) return null;
-  return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      {items.map((it) => (
-        <Link key={it.key} href={`/giocatori/${it.line.player_slug}`} className="card flex items-center gap-3 p-3 hover:border-primary/40">
-          <PlayerAvatar name={it.line.player_name ?? ""} jersey={it.line.jersey_number} size={40} />
-          <div className="min-w-0">
-            <p className="text-[0.65rem] font-semibold uppercase tracking-wide text-muted">{it.label}</p>
-            <p className="display text-2xl leading-none text-primary">{it.line[it.key]}</p>
-            <p className="truncate text-xs">{it.line.player_name}</p>
-          </div>
-        </Link>
-      ))}
-    </div>
-  );
+/** Quello che serve prima di giocare: la stagione delle due squadre e i precedenti, dal più recente. */
+async function matchPreview(m: MatchView) {
+  const ownSlug = m.home_is_own ? m.home_team_slug : m.away_team_slug;
+  if (!m.season_id || !ownSlug || !m.opponent_slug || !m.opponent_id) return null;
+  const [own, opponent, standings, seasons] = await Promise.all([getTeamSeason(m.season_id, ownSlug), getTeamSeason(m.season_id, m.opponent_slug), getSeasonStandings(m.season_id), getSeasons()]);
+  const all = (await Promise.all(seasons.map((s) => getSeasonMatches(s.id)))).flat();
+  const table = standings.find((s) => s.competition.id === m.competition_id) ?? null;
+  const side = (t: typeof own, name: string | null) => ({ id: t?.team.id ?? name ?? "", name: (t && table?.shortNames[t.team.id]) ?? name ?? "Avversari", games: t?.games ?? [] });
+  return {
+    own: side(own, "Sgreeners"),
+    opponent: side(opponent, m.opponent_name),
+    standings: table,
+    previous: all.filter((x) => x.opponent_id === m.opponent_id && x.own_result && x.id !== m.id).sort((a, b) => (b.match_date ?? "").localeCompare(a.match_date ?? "")),
+  };
+}
+
+/** Il campo della partita: i cinque migliori per ognuna delle cinque statistiche principali. */
+function matchLineups(lines: PlayerGameLine[], roster: RosterEntry[]): CourtLineup[] {
+  const played = lines.filter((l) => l.participation === "played" && l.player_id && l.player_slug);
+  const player = (l: PlayerGameLine, value: string, score: number | null): CourtPlayer => {
+    const r = roster.find((x) => x.player_id === l.player_id);
+    const n = (v: number | null, one: string, many: string) => (v ? `${v} ${v === 1 ? one : many}` : null);
+    return {
+      slug: l.player_slug!,
+      name: r?.nickname ?? l.player_name?.split(" ").at(-1) ?? "",
+      role: r?.role ?? null,
+      value,
+      score,
+      detail: [`${l.points ?? 0} punti`, n(l.reb, "rimbalzo", "rimbalzi"), n(l.ast, "assist", "assist"), n(l.stl, "recupero", "recuperi"), l.minutes !== null && `${Math.round(l.minutes)} minuti`].filter(Boolean).join(", "),
+      photo: videoPosterUrl(r?.season_video_path) ?? publicMediaUrl(r?.season_photo_path ?? r?.photo_path),
+    };
+  };
+  const out: CourtLineup[] = [];
+  for (const [key, label, what] of [
+    ["points", "Punti", "punti"],
+    ["reb", "Rimbalzi", "rimbalzi"],
+    ["ast", "Assist", "assist"],
+    ["stl", "Recuperi", "recuperi"],
+    ["blk", "Stoppate", "stoppate"],
+  ] as const) {
+    const top = [...played].filter((l) => (l[key] ?? 0) > 0).sort((a, b) => b[key]! - a[key]! || (b.minutes ?? 0) - (a.minutes ?? 0)).slice(0, 5);
+    if (top.length > 1) out.push({ id: key, label, caption: `I migliori per ${what} in questa partita.`, players: top.map((l) => player(l, String(l[key]), l[key]!)) });
+  }
+  return out;
 }
 
 async function MatchContent({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const detail = await getMatchDetail(id);
   if (!detail) notFound();
-  const { match: m, periods, playerLines, teamStats, sources, mvpPlayerId } = detail;
-  const flow = m.involves_own_team ? await getMatchFlow(id) : null;
+  const { match: m, periods, playerLines, teamStats, mvpPlayerId } = detail;
+  const [flow, roster] = m.involves_own_team
+    ? await Promise.all([getMatchFlow(id), m.season_id ? getSeasonRoster(m.season_id) : []])
+    : [null, []];
+  // chi può rimettere su il banner, se qualcuno lo butta giù
+  const helpers = roster.filter((p) => p.jersey_number && p.last_name && p.is_active !== false).map((p) => ({ nick: p.nickname ?? p.last_name!, name: jerseyName(p.player_slug ?? "", p.last_name!), number: p.jersey_number! }));
   const played = m.status === "played" || m.status === "forfeit";
+  const preview = !played && m.involves_own_team ? await matchPreview(m) : null;
   const ownTeamId = m.home_is_own ? m.home_team_id : m.away_is_own ? m.away_team_id : null;
   const ownLines = playerLines.filter((l) => l.team_id === ownTeamId);
+  const lineups = matchLineups(ownLines, roster);
   const mvp = mvpPlayerId ? (ownLines.find((l) => l.player_id === mvpPlayerId) ?? null) : null;
   const ownStats = teamStats.find((t) => t.team_id === ownTeamId) ?? null;
   const oppStats = teamStats.find((t) => t.team_id !== ownTeamId) ?? null;
-  const winnerHome = played && (m.home_score ?? 0) > (m.away_score ?? 0);
+  const names = m.season_id ? teamShortNames(await getSeasonStandings(m.season_id)) : {};
+  const nameOf = (id: string | null, own: boolean | null, full: string | null) => (own ? full! : (names[id ?? ""] ?? full!));
   const sides = [
-    { name: m.home_team_name!, slug: m.home_team_slug, own: m.home_is_own, logo: m.home_team_logo, score: m.home_score, win: winnerHome, label: "Casa" },
-    { name: m.away_team_name!, slug: m.away_team_slug, own: m.away_is_own, logo: m.away_team_logo, score: m.away_score, win: played && !winnerHome, label: "Ospite" },
+    { name: nameOf(m.home_team_id, m.home_is_own, m.home_team_name), slug: m.home_team_slug, own: m.home_is_own, logo: m.home_team_logo, score: m.home_score },
+    { name: nameOf(m.away_team_id, m.away_is_own, m.away_team_name), slug: m.away_team_slug, own: m.away_is_own, logo: m.away_team_logo, score: m.away_score },
   ];
-  const sourceLabel = (sid: string | null | undefined) => sources.find((s) => s.id === sid)?.label;
 
   return (
     <div className="space-y-8">
-      <div>
-        <Link href={`/stagioni/${m.season_slug}/calendario`} className="text-sm text-muted hover:text-text">
-          ← Calendario {m.season_slug}
+      <div className="insegna">
+        <Link href={`/stagioni/${m.season_slug}/calendario`} transitionTypes={["indietro"]} className="insegna-torna">
+          ← Calendario
         </Link>
+        <h1 className="sr-only">
+          {sides[0].name} – {sides[1].name}
+          {played ? `, ${m.home_score}-${m.away_score}` : ""}
+        </h1>
       </div>
-
-      <section className="glow-panel rounded-2xl border border-border">
-        <div className="p-5 sm:p-8">
-          <h1 className="sr-only">
-            {sides[0].name} – {sides[1].name}
-            {played ? `, ${m.home_score}-${m.away_score}` : ""}
-          </h1>
-          <div className="mb-5 flex flex-wrap items-center justify-center gap-2 text-center">
-            <Badge tone="secondary">{matchSubtitle(m)}</Badge>
-            <Badge tone={played ? "neutral" : "primary"}>{statusLabel(m.status)}</Badge>
-            {m.own_result && <ResultBadge result={m.own_result} />}
-            {m.verification === "to_verify" && (
-              <Badge tone="warning" title="L'avversario è stato dedotto dal soprannome usato nel box score">
-                Avversario da verificare
-              </Badge>
-            )}
-          </div>
-          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-            {sides.map((s, i) => (
-              <div key={i} className={cx("flex flex-col items-center gap-2 text-center", i === 1 && "col-start-3")}>
-                <TeamBadge name={s.name} slug={s.slug} own={s.own} logo={s.logo} size={64} />
-                <p className={cx("text-sm font-semibold leading-tight sm:text-base", s.own && "text-primary")}>{s.name}</p>
-                {m.home_away_confirmed && <p className="text-[0.65rem] uppercase tracking-wide text-muted">{s.label}</p>}
-              </div>
-            ))}
-            <div className="col-start-2 row-start-1 text-center">
-              {played ? (
-                <>
-                  <p className="display whitespace-nowrap text-7xl leading-[0.85] tabular-nums sm:text-9xl">
-                    <span className={sides[0].win ? "" : "text-text/45"}>{m.home_score}</span>
-                    <span className="mx-1.5 text-text/30">–</span>
-                    <span className={sides[1].win ? "" : "text-text/45"}>{m.away_score}</span>
-                  </p>
-                  <p className="accent-serif mt-1 text-xl text-text/85 sm:text-2xl">Final</p>
-                </>
-              ) : (
-                <p className="accent-serif text-4xl text-text/80">vs</p>
-              )}
-              {(m.periods_recorded ?? 0) > 4 && <p className="text-xs text-accent">dopo supplementari</p>}
-            </div>
-          </div>
-          <div className="mt-6 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-text/75">
-            <span className="inline-flex items-center gap-1.5">
-              <IconCalendar size={15} /> {formatDate(m.match_date, "long")}
-            </span>
-            {m.start_time && (
-              <span className="inline-flex items-center gap-1.5">
-                <IconClock size={15} /> {formatTime(m.start_time)}
-              </span>
-            )}
-            {m.venue_name && (
-              <span className="inline-flex items-center gap-1.5">
-                <IconPin size={15} /> {m.venue_name}
-                {m.venue_address && <span className="hidden sm:inline">· {m.venue_address}</span>}
-              </span>
-            )}
-          </div>
-          {m.venue_address && <p className="mt-1 text-center text-xs text-muted sm:hidden">{m.venue_address}</p>}
-        </div>
-      </section>
-      {/* fuori dal riquadro: i menu a tendina non vengono tagliati */}
+      <Scoreboard
+        helpers={helpers}
+        left={{ name: sides[0].name, own: Boolean(sides[0].own), score: played ? m.home_score : null, logo: sides[0].own ? "/brand/logo.png" : publicMediaUrl(sides[0].logo) }}
+        right={{ name: sides[1].name, own: Boolean(sides[1].own), score: played ? m.away_score : null, logo: sides[1].own ? "/brand/logo.png" : publicMediaUrl(sides[1].logo) }}
+        flow={flow && ownLines.length > 0 ? flow : null}
+        date={m.match_date}
+        note={[matchSubtitle(m), m.status === "scheduled" ? null : statusLabel(m.status), (m.periods_recorded ?? 0) > 4 ? "dopo i supplementari" : null].filter(Boolean).join("  –  ")}
+      />
+      <section className="pannello luogo">
+        <Icona name="cronometro" size={42} />
+        <p>
+          <b className="display">{formatDate(m.match_date, "long")}</b>
+          {m.start_time && `Ore ${formatTime(m.start_time)}`}
+          {m.verification === "to_verify" && <span className="text-warning"> · avversario da verificare</span>}
+        </p>
+        {m.venue_name && (
+          <>
+            <Icona name="segnaposto" size={42} />
+            <p>
+              <b>{m.venue_name}</b>
+              {m.venue_address}
+            </p>
+          </>
+        )}
       <MatchActions
-        className="-mt-4 justify-center"
         directions={mapLinks(m.venue_name, m.venue_address)}
         share={
           !played && m.involves_own_team
@@ -169,6 +166,7 @@ async function MatchContent({ params }: { params: Promise<{ id: string }> }) {
             : null
         }
       />
+      </section>
 
       {/* il giorno della partita: diretta presa dal sito a bordo campo (sparisce quando c'è il box score) */}
       {m.involves_own_team && ownLines.length === 0 && (
@@ -181,18 +179,19 @@ async function MatchContent({ params }: { params: Promise<{ id: string }> }) {
         />
       )}
 
+      {preview && <MatchPreview {...preview} />}
+
       {m.notes && <Notice>{m.notes}</Notice>}
 
       {/* statistiche bloccate dopo la partita finché non si sbloccano per tutti (components/stats-lock.tsx) */}
       {mvp && (
         <StatsGate matchId={m.id!} quiet>
-          <Link href={`/giocatori/${mvp.player_slug}`} className="glow-panel flex items-center gap-4 rounded-2xl border border-border p-4 hover:border-gold/60 sm:p-5">
-            <span className="accent-serif text-gold-gradient text-5xl leading-none">MVP</span>
-            <span className="min-w-0 flex-1">
-              <span className="display block truncate text-3xl leading-none">{mvp.player_name}</span>
-              <span className="text-sm text-text/75">
-                #{mvp.jersey_number} · {[mvp.points !== null && `${mvp.points} punti`, mvp.reb !== null && `${mvp.reb} rimbalzi`, mvp.ast !== null && `${mvp.ast} assist`].filter(Boolean).join(" · ")}
-              </span>
+          <Link href={`/giocatori/${mvp.player_slug}`} className="migliore pannello press">
+            <Icona name="coppa" size={84} />
+            <span>
+              MVP della partita
+              <b className="display">{mvp.player_name}</b>
+              {[mvp.points !== null && `${mvp.points} punti`, mvp.reb !== null && `${mvp.reb} rimbalzi`, mvp.ast !== null && `${mvp.ast} assist`].filter(Boolean).join(", ")}
             </span>
           </Link>
         </StatsGate>
@@ -201,9 +200,9 @@ async function MatchContent({ params }: { params: Promise<{ id: string }> }) {
       {periods.length > 0 && (
         <section>
           <SectionTitle>Parziali</SectionTitle>
-          <Card className="p-1">
-            <PeriodScores match={m} periods={periods} />
-          </Card>
+          <div className="parziali pannello">
+            <PeriodScores match={{ ...m, home_team_name: sides[0].name, away_team_name: sides[1].name }} periods={periods} />
+          </div>
         </section>
       )}
 
@@ -211,24 +210,32 @@ async function MatchContent({ params }: { params: Promise<{ id: string }> }) {
       {flow && ownLines.length > 0 && (
         <section>
           <SectionTitle>Andamento</SectionTitle>
-          <Card className="p-4">
+          <div className="pannello">
             <ScoreFlowChart flow={flow} ownName={(m.home_is_own ? m.home_team_name : m.away_team_name) ?? "Sgreeners"} opponentName={m.opponent_name ?? "Avversari"} />
-          </Card>
+          </div>
         </section>
       )}
 
       {ownLines.length > 0 && (
         <StatsGate matchId={m.id!}>
-          <section>
-            <SectionTitle>Leader della partita</SectionTitle>
-            <Leaders lines={ownLines} />
-          </section>
+          <div className="space-y-12">
+          {lineups.length > 0 && (
+            <section>
+              <SectionTitle>I top 5</SectionTitle>
+              {/* a metà pagina la stanza non si vede più: il campo ha la sua finestra sul palazzetto */}
+              <div className="finestra">
+                <Room />
+                <Court lineups={lineups} />
+              </div>
+            </section>
+          )}
           <section>
             <SectionTitle eyebrow="Bolo Sgreeners">Box score</SectionTitle>
-            <Card className="overflow-hidden p-0">
+            <div className="pannello">
               <BoxScore lines={ownLines} teamTotals={ownStats} />
-            </Card>
+            </div>
           </section>
+          </div>
         </StatsGate>
       )}
 
@@ -236,9 +243,9 @@ async function MatchContent({ params }: { params: Promise<{ id: string }> }) {
         <StatsGate matchId={m.id!} quiet>
           <section>
             <SectionTitle>Statistiche di squadra</SectionTitle>
-            <Card className="p-4 sm:p-6">
-              <TeamComparison own={ownStats} opponent={oppStats} ownName="Sgreeners" opponentName={m.opponent_name ?? "Avversari"} />
-            </Card>
+              <div className="pannello">
+                <TeamComparison own={ownStats} opponent={oppStats} ownName="Sgreeners" opponentName={m.opponent_name ?? "Avversari"} />
+              </div>
           </section>
         </StatsGate>
       )}
@@ -272,16 +279,6 @@ async function MatchContent({ params }: { params: Promise<{ id: string }> }) {
           />
         </Suspense>
       )}
-
-      <footer className="border-t border-border pt-4 text-xs text-muted">
-        <p className="font-semibold uppercase tracking-wide">Fonti</p>
-        <ul className="mt-1 space-y-0.5">
-          {sourceLabel(m.result_source_id) && <li>Risultato: {sourceLabel(m.result_source_id)}</li>}
-          {sourceLabel(m.schedule_source_id) && <li>Calendario: {sourceLabel(m.schedule_source_id)}</li>}
-          {ownLines[0] && sourceLabel(ownLines[0].source_id) && <li>Statistiche: {sourceLabel(ownLines[0].source_id)}</li>}
-          {periods[0] && sourceLabel(periods[0].source_id) && <li>Parziali: {sourceLabel(periods[0].source_id)}</li>}
-        </ul>
-      </footer>
     </div>
   );
 }

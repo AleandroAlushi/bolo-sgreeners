@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AccountLink, AccountLinkView, TeamAreaLink, TeamAreaLinkView } from "@/components/account/account-link";
 import { CookieConsent, CookiePreferencesLink } from "@/components/cookie-consent";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { Room } from "@/components/scene/room";
+import { SideMenu } from "@/components/scene/side-menu";
 import { WhatsNew } from "@/components/whats-new";
 import { BottomNav, BottomNavView, FeedbackLink, FeedbackLinkView, TopNavLinks, TopNavLinksView } from "@/components/navigation";
 import { getFeaturedSeason } from "@/lib/data/seasons";
@@ -14,7 +15,7 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
   return (
     <>
       {/* barra piena, senza sfocatura: su alcuni telefoni il blur sotto la barra di stato sfocava la parte alta */}
-      <header className="pt-safe sticky top-0 z-30 border-b border-border bg-bg">
+      <header className="testata pt-safe sticky top-0 z-30">
         {/* per chi usa la tastiera: salta il menu e va dritto al contenuto (compare solo con Tab) */}
         <a
           href="#contenuto"
@@ -22,31 +23,44 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
         >
           Vai al contenuto
         </a>
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4">
-          <Link href="/" className="group flex min-w-0 items-center gap-2 min-[390px]:gap-2.5" aria-label="Bolo Sgreeners — home">
-            <Image src="/brand/logo-160.png" alt="" width={160} height={118} priority className="logo-chip h-9 w-auto" />
-            <span className="display whitespace-nowrap pt-0.5 text-xl leading-none tracking-wide min-[390px]:text-2xl">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-1 px-4">
+          <div className="flex shrink-0 items-center gap-1.5">
+          <SideMenu seasonSlug={seasonSlug} />
+          <Link href="/" className="press flex min-w-0 items-center gap-2" aria-label="Bolo Sgreeners — home">
+            <Image src="/brand/logo-160.png" alt="" width={160} height={118} priority className="logo-chip h-7 w-auto max-w-none shrink-0 min-[360px]:h-9" />
+            <span className="display whitespace-nowrap pt-0.5 text-[1.15rem] leading-none min-[360px]:text-[1.35rem] min-[390px]:text-2xl md:hidden xl:inline">
               Bolo <span className="text-gradient">Sgreeners</span>
             </span>
           </Link>
+          </div>
           <div className="flex items-center gap-0.5 sm:gap-1">
             <Suspense fallback={<TopNavLinksView seasonSlug={seasonSlug} pathname="" />}>
               <TopNavLinks seasonSlug={seasonSlug} />
             </Suspense>
-            <ThemeToggle />
-            <Suspense fallback={<FeedbackLinkView pathname="" />}>
-              <FeedbackLink />
-            </Suspense>
+            {/* su telefono feedback e area squadra stanno nel menu laterale */}
+            <span className="hidden md:contents">
+              <Suspense fallback={<FeedbackLinkView pathname="" />}>
+                <FeedbackLink />
+              </Suspense>
+            </span>
             <Suspense fallback={<AccountLinkView pathname="" />}>
               <AccountLink />
             </Suspense>
-            <Suspense fallback={<TeamAreaLinkView pathname="" />}>
-              <TeamAreaLink />
-            </Suspense>
+            <span className="hidden md:contents">
+              <Suspense fallback={<TeamAreaLinkView pathname="" />}>
+                <TeamAreaLink />
+              </Suspense>
+            </span>
           </div>
         </div>
       </header>
-      <main id="contenuto" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 pb-8 pt-6 outline-none md:pb-16">{children}</main>
+      <div className="palazzetto">
+        <div className="fondale" aria-hidden />
+        <Room />
+        <main id="contenuto" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 pb-8 pt-6 outline-none md:pb-16">
+          {children}
+        </main>
+      </div>
       <footer className="border-t border-border pb-[calc(6rem+env(safe-area-inset-bottom))] pt-5 md:py-8">
         <div className="mx-auto hidden max-w-6xl items-center justify-between gap-6 px-4 text-sm text-muted md:flex">
           <span className="flex items-center gap-2.5">
@@ -69,12 +83,28 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
             ))}
           </nav>
         </div>
-        <p className="mx-auto mt-4 hidden max-w-6xl px-4 text-xs text-muted md:block">Dati da box score, Excel storici e Livescore CSI Bologna.</p>
         <div className="mx-auto flex max-w-6xl flex-wrap gap-x-4 gap-y-1 px-4 text-xs text-muted md:mt-2">
           <Link href="/privacy" className="hover:text-text">
             Privacy e cookie
           </Link>
           <CookiePreferencesLink className="hover:text-text" />
+          <span>
+            Carattere dei titoli:{" "}
+            <Link href="/giocatori/tommaso-pedretti" className="hover:text-text">
+              Printoni, di Tommaso Pedretti
+            </Link>
+          </span>
+          {/* attribuzione richiesta dalla licenza CC BY 2.0 (public/scene/CREDITI.txt) */}
+          <span>
+            Foto di Bologna:{" "}
+            <a href="https://www.flickr.com/photos/93953376@N05/30229941274" className="hover:text-text" rel="noreferrer" target="_blank">
+              alexpapad
+            </a>
+            ,{" "}
+            <a href="https://creativecommons.org/licenses/by/2.0/deed.it" className="hover:text-text" rel="noreferrer" target="_blank">
+              CC BY 2.0
+            </a>
+          </span>
         </div>
       </footer>
       <Suspense fallback={<BottomNavView seasonSlug={seasonSlug} pathname="" />}>

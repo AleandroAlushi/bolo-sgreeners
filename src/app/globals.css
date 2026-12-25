@@ -1,106 +1,49 @@
 @import "tailwindcss";
 
 /*
- * Design system Bolo Sgreeners, ricavato dalle grafiche Instagram (@bolo.sgreeners) e dal logo:
- * fondo nero, sfumature luminose verde → giallo → arancio con grana, numeri condensati
- * enormi (Bebas Neue), corsivo serif per gli accenti (Playfair Display), oro per le finali.
- * Per cambiare l'identità basta modificare le variabili qui sotto.
+ * Bolo Sgreeners: i colori della divisa. Verde del campo, arancio del pallone e dei numeri,
+ * azzurro del ponte; il fondo e' un verde quasi nero. Il sito ha un tema solo, scuro (scelta della squadra).
+ * I tre "campi" pieni (--campo-*) si usano nelle scene (scene.css).
  */
 :root {
-  /* nomi nella chat della diretta: un colore per persona, in ordine di arrivo (verde neon,
-     arancione, azzurrino, giallo, poi di nuovo da capo) */
-  --chat-1: #19d35e;
-  --chat-2: #f2a20c;
-  --chat-3: #7ec8d9;
-  --chat-4: #d9d21c;
-  --sg-bg: #070907;
-  --sg-surface: #0e120f;
-  --sg-surface-2: #151a16;
-  --sg-surface-3: #1d241e;
-  --sg-border: #232c25;
-  --sg-text: #f3f5ef;
-  --sg-muted: #8e998f;
-  --sg-primary: #19d35e; /* verde neon delle grafiche */
-  --sg-primary-ink: #03120a; /* testo sopra il primario */
-  --sg-on-accent: #000000; /* testo sopra secondario, oro e vittoria pieni */
-  --sg-secondary: #d9d21c; /* giallo-lime ("Final Score") */
-  --sg-accent: #f2a20c; /* ambra / arancio */
-  --sg-gold: #d6a840; /* finali e premi */
-  --sg-sky: #7ec8d9; /* azzurro del logo */
-  --sg-win: #2fdc6c;
-  --sg-loss: #ff4d4f;
-  --sg-warning: #f2c20c;
-  --sg-neon-line: linear-gradient(90deg, var(--sg-primary), var(--sg-secondary) 50%, var(--sg-accent));
-  --sg-glow: radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--sg-primary) 70%, transparent), transparent 55%),
-    radial-gradient(90% 80% at 100% 15%, color-mix(in srgb, var(--sg-accent) 75%, transparent), transparent 60%),
-    radial-gradient(80% 70% at 55% 100%, color-mix(in srgb, var(--sg-secondary) 45%, transparent), transparent 70%);
-  --sg-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  --sg-grain-mono: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --campo-verde: #45ad3b;
+  --campo-arancio: #f58a1f;
+  --campo-azzurro: #8fd6ee;
+  --campo-notte: #0a2219;
+  --campo-inchiostro: #0a2219; /* testo e linee sopra i tre campi */
+  --campo-bianco: #f6faf0;
+  /* nomi nella chat della diretta: un colore per persona, in ordine di arrivo */
+  --chat-1: #6fd163;
+  --chat-2: #ffa347;
+  --chat-3: #8fd6ee;
+  --chat-4: #f2d65c;
+  --sg-bg: #07170f;
+  --sg-surface: #0e261c;
+  --sg-surface-2: #17362a;
+  --sg-surface-3: #204636;
+  --sg-border: #dcffe91f;
+  --sg-text: #f4f9ef;
+  --sg-muted: #abc7b8;
+  --sg-primary: #6fd163; /* verde Sgreeners, schiarito per leggersi sul fondo */
+  --sg-primary-ink: #07200f; /* testo sopra il primario */
+  --sg-on-accent: #07200f; /* testo sopra secondario, oro e vittoria pieni */
+  --sg-secondary: #8fd6ee; /* azzurro del ponte */
+  --sg-accent: #ffa347; /* arancio dei numeri */
+  --sg-gold: #f2c659; /* finali e premi */
+  --sg-sky: #8fd6ee;
+  --sg-win: #6fd163;
+  --sg-loss: #ff8a7a;
+  --sg-warning: #f7cb52;
+  /* orlo della divisa: azzurro, verde, arancio */
+  --sg-neon-line: linear-gradient(90deg, var(--campo-azzurro) 0 33.33%, var(--campo-verde) 33.33% 66.66%, var(--campo-arancio) 66.66%);
   color-scheme: dark;
 }
 
-/*
- * Tema chiaro (pulsante sole/luna nell'intestazione, scelta salvata nel browser): bianco con
- * azzurro e arancione. I pannelli "glow" restano scuri come le grafiche, con luci azzurre e arancio.
- */
-:root[data-theme="light"] {
-  --sg-bg: #f4f7fb;
-  --sg-surface: #ffffff;
-  --sg-surface-2: #ecf1f7;
-  --sg-surface-3: #e0e7f0;
-  --sg-border: #d2dbe6;
-  --sg-text: #0c1a2b;
-  --sg-muted: #56677a;
-  /* colori scuriti il 14/12/2026 per l'accessibilità: come testo sul bianco arrivano almeno a 4,5:1 */
-  --sg-primary: #0a6c8a; /* celeste Sgreeners (#7ec8d9) scurito, per leggerlo sul bianco */
-  --sg-primary-ink: #ffffff; /* testo bianco sopra il celeste */
-  --sg-on-accent: #ffffff;
-  --sg-secondary: #a8490a; /* arancione */
-  --sg-accent: #b45309;
-  --sg-gold: #7a5810;
-  --sg-sky: #146e8a;
-  --sg-win: #0f7a3b;
-  --sg-loss: #b91c1c;
-  --sg-warning: #92400e;
-  color-scheme: light;
-  /* stessi colori della chat, più scuri per leggerli sul bianco */
-  --chat-1: #13994a;
-  --chat-2: #e2690b;
-  --chat-3: #1a86a8;
-  --chat-4: #6b6600;
+/* il testo piu' piccolo del sito: 13 pixel, sotto non si legge sul telefono. Sta qui e non in @theme, che
+   qui non sostituiva il valore di partenza (12 pixel) */
+:root {
+  --text-xs: 0.8125rem;
 }
-:root[data-theme="light"] .glow-panel {
-  --sg-bg: #0a1322;
-  --sg-surface: #101b2d;
-  --sg-surface-2: #16233a;
-  --sg-surface-3: #1d2c47;
-  --sg-border: #27375166;
-  --sg-text: #f3f6fb;
-  --sg-muted: #9eacbf;
-  --sg-primary: #7ec8d9; /* celeste del logo */
-  --sg-primary-ink: #062029;
-  --sg-on-accent: #000000;
-  --sg-secondary: #ffa83d;
-  --sg-accent: #ff8a1f;
-  --sg-sky: #7ec8d9;
-  color: var(--sg-text);
-  color-scheme: dark;
-}
-/* il logo al neon nasce su fondo nero: nel tema chiaro gli si lascia il suo fondo */
-:root[data-theme="light"] .logo-chip {
-  background: #070907;
-  border-radius: 0.5rem;
-  padding: 2px 4px;
-}
-:root[data-theme="light"] body::after {
-  opacity: 0.03;
-}
-/* icona del pulsante tema: luna nel tema scuro, sole in quello chiaro */
-:root:not([data-theme="light"]) .theme-when-light,
-:root[data-theme="light"] .theme-when-dark {
-  display: none;
-}
-
 @theme inline {
   --color-bg: var(--sg-bg);
   --color-surface: var(--sg-surface);
@@ -121,7 +64,8 @@
   --color-sky: var(--sg-sky);
   --font-serif: var(--font-accent), ui-serif, Georgia, serif;
   --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-display), var(--font-body), ui-sans-serif, sans-serif;
+  /* titoli in Printoni; numeri e tutto quello che Printoni non ha nel carattere della divisa (layout.tsx) */
+  --font-display: var(--font-titoli), var(--font-maglia), var(--font-body), ui-sans-serif, sans-serif;
 }
 
 html,
@@ -136,98 +80,58 @@ html {
 }
 
 body {
-  background:
-    radial-gradient(900px 420px at 100% -160px, color-mix(in srgb, var(--sg-accent) 14%, transparent), transparent 70%),
-    radial-gradient(900px 420px at -10% -180px, color-mix(in srgb, var(--sg-primary) 14%, transparent), transparent 70%),
-    var(--sg-bg);
+  background: var(--sg-bg);
   color: var(--sg-text);
   font-family: var(--font-sans);
   font-feature-settings: "tnum" 1;
 }
 
-/* grana "pellicola" delle grafiche Instagram, sopra tutto ma non cliccabile */
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  pointer-events: none;
-  background-image: var(--sg-grain);
-  opacity: 0.06;
-  mix-blend-mode: overlay;
-}
-
 @layer components {
-  .neon-line {
-    background: var(--sg-neon-line);
-  }
-  /* titoli e numeri: Bebas Neue esiste solo in un peso, niente grassetti/corsivi finti */
+  /* titoli in Printoni, numeri in Teko come quelli stampati sulla maglia */
   .display {
     font-family: var(--font-display);
-    font-weight: 400;
+    font-weight: 600;
     font-style: normal;
     font-synthesis: none;
-    letter-spacing: 0.02em;
+    letter-spacing: 0;
     text-transform: uppercase;
   }
-  /* accento corsivo serif ("Final", "MVP", "The Final") */
+  /* parole d'accento ("MVP", soprannomi): stesso carattere dei numeri, in arancio dove serve */
   .accent-serif {
-    font-family: var(--font-serif);
-    font-style: italic;
+    font-family: var(--font-maglia);
     font-weight: 500;
     text-transform: none;
     letter-spacing: 0;
   }
-  /* sopratitolo sottile e spaziato ("RITORNO", "SUPER SILVER") */
+  /* riga piccola sopra o accanto a un titolo */
   .eyebrow {
-    font-size: 0.7rem;
-    font-weight: 500;
-    text-transform: uppercase;
-    letter-spacing: 0.28em;
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0;
   }
-  /* pannello con sfumatura luminosa e grana, come lo sfondo dei post */
+  /* pannello "maglia": tessuto scuro con l'orlo a tre colori della divisa */
   .glow-panel {
     position: relative;
     isolation: isolate;
     overflow: hidden;
     background: var(--sg-bg);
   }
-  .glow-panel::before {
-    content: "";
-    position: absolute;
-    inset: -15%;
-    z-index: -2;
-    /* velo scuro in basso (testo leggibile) sopra la sfumatura */
-    background: linear-gradient(180deg, transparent 45%, color-mix(in srgb, var(--sg-bg) 60%, transparent) 85%), var(--sg-glow);
-    filter: blur(18px) saturate(1.5);
-  }
-  /* grana in overlay: dà la texture senza spegnere i colori */
   .glow-panel::after {
     content: "";
     position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: var(--sg-grain-mono);
-    background-size: 180px 180px;
-    mix-blend-mode: overlay;
-    opacity: 0.55;
+    inset: auto 0 0;
+    z-index: 1;
+    height: 6px;
+    pointer-events: none;
+    background: linear-gradient(var(--campo-azzurro) 0 2px, var(--campo-verde) 2px 4px, var(--campo-arancio) 4px);
   }
   .text-gradient {
-    background: var(--sg-neon-line);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-  .text-gold-gradient {
-    background: linear-gradient(180deg, #f3d58a, var(--sg-gold) 55%, #8a6420);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+    color: var(--sg-primary);
   }
   .card {
     background: var(--sg-surface);
-    border: 1px solid var(--sg-border);
-    border-radius: 1rem;
+    border: 1px solid transparent;
+    border-radius: 0.875rem;
   }
   /* tabelle statistiche: prima colonna fissa e scroll orizzontale su mobile */
   .stat-table {
@@ -238,9 +142,7 @@ body::after {
   }
   .stat-table th {
     font-weight: 600;
-    font-size: 0.7rem;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
+    font-size: 0.8125rem;
     color: var(--sg-muted);
     padding: 0.55rem 0.6rem;
     text-align: center;
@@ -386,74 +288,11 @@ html {
     background-position: -50% 0;
   }
 }
-/* apertura dell'app ("palla a due"): bagliore, arco del tiro, logo, nome, poi zoom dentro l'app */
-@keyframes sg-splash-glow {
-  from {
-    opacity: 0;
-    transform: scale(0.55);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes sg-splash-arc {
-  from {
-    stroke-dashoffset: 1;
-    opacity: 1;
-  }
-  75% {
-    stroke-dashoffset: 0;
-    opacity: 1;
-  }
-  to {
-    stroke-dashoffset: 0;
-    opacity: 0.35;
-  }
-}
-@keyframes sg-splash-logo {
-  0% {
-    opacity: 0;
-    transform: scale(0.72) translateY(8px);
-  }
-  60% {
-    opacity: 1;
-    transform: scale(1.05);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes sg-splash-name {
-  from {
-    opacity: 0;
-    letter-spacing: 0.45em;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    letter-spacing: 0.06em;
-    transform: none;
-  }
-}
-@keyframes sg-splash-through {
-  to {
-    opacity: 0;
-    transform: scale(1.6);
-    filter: blur(6px);
-  }
-}
-@keyframes sg-splash-out {
-  to {
-    opacity: 0;
-    visibility: hidden;
-  }
-}
-
 /* ogni cambio di pagina: il contenuto entra dal basso, le sezioni una dopo l'altra.
    "backwards" e non "both": finita l'entrata le sezioni tornano normali, senza restare livelli
    separati (con "both" un menu a tendina finiva sotto la sezione successiva) */
+/* solo dove il browser non ha i passaggi di pagina veri (scene.css, .via-*) */
+@supports not (view-transition-name: none) {
 .page-enter {
   animation: sg-page-in 0.36s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
 }
@@ -471,6 +310,7 @@ html {
 }
 .page-enter > * > :nth-child(n + 5) {
   animation-delay: 200ms;
+}
 }
 
 /* caricamento: riflesso che scorre invece del lampeggio */
@@ -501,87 +341,7 @@ html {
   transition: transform 0.15s ease;
 }
 
-/* apertura dell'app installata: logo al centro per un attimo, poi dissolvenza */
-.app-splash {
-  display: none;
-}
 @media (display-mode: standalone) {
-  /* tutto in CSS: parte al primo disegno, prima che il JavaScript sia pronto (circa 1,2 s) */
-  .app-splash {
-    position: fixed;
-    inset: 0;
-    z-index: 100;
-    display: grid;
-    place-items: center;
-    overflow: hidden;
-    background: #070907;
-    pointer-events: none;
-    animation: sg-splash-out 0.35s ease-in 0.9s forwards;
-  }
-  .app-splash__stage {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    animation: sg-splash-through 0.38s cubic-bezier(0.55, 0, 0.75, 0.2) 0.85s forwards;
-  }
-  /* colori del brand fissi: l'apertura è scura anche con il tema chiaro */
-  .app-splash__glow {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 30rem;
-    height: 30rem;
-    margin: -17rem 0 0 -15rem;
-    border-radius: 50%;
-    background:
-      radial-gradient(circle at 35% 40%, rgb(25 211 94 / 0.55), transparent 55%),
-      radial-gradient(circle at 68% 45%, rgb(242 162 12 / 0.5), transparent 55%),
-      radial-gradient(circle at 50% 70%, rgb(217 210 28 / 0.3), transparent 60%);
-    filter: blur(40px);
-    animation: sg-splash-glow 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  }
-  .app-splash__mark {
-    position: relative;
-    display: grid;
-    place-items: center;
-    width: 11rem;
-    height: 11rem;
-  }
-  .app-splash__arc {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-    fill: none;
-    stroke-width: 2.5;
-    stroke-linecap: round;
-    stroke-dasharray: 1;
-    filter: drop-shadow(0 0 6px rgb(25 211 94 / 0.8));
-    animation: sg-splash-arc 0.7s cubic-bezier(0.45, 0, 0.2, 1) 0.05s both;
-  }
-  .app-splash__mark img {
-    width: 7.5rem;
-    height: auto;
-    filter: drop-shadow(0 8px 24px rgb(0 0 0 / 0.6));
-    animation: sg-splash-logo 0.5s cubic-bezier(0.2, 0.8, 0.25, 1) both;
-  }
-  .app-splash__name {
-    margin-top: 0.9rem;
-    font-family: var(--font-display);
-    font-size: 2.1rem;
-    line-height: 1;
-    color: #f3f6f3;
-    white-space: nowrap;
-    animation: sg-splash-name 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) 0.18s both;
-  }
-  .app-splash__name span {
-    background: linear-gradient(90deg, #19d35e, #d9d21c 50%, #f2a20c);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
   /* nell'app niente "rimbalzo" che trascina la pagina sotto le barre */
   html,
   body {
@@ -592,13 +352,8 @@ html {
 @media (prefers-reduced-motion: reduce) {
   .page-enter,
   .page-enter > * > *,
-  .skeleton,
-  .app-splash,
-  .app-splash * {
+  .skeleton {
     animation: none !important;
-  }
-  .app-splash {
-    display: none !important;
   }
   .lift,
   .press {
@@ -608,7 +363,7 @@ html {
 
 /* Telefono in orizzontale: copre tutto e chiede di girarlo (Android installata: manifest "portrait";
    su iPhone la rotazione non si può bloccare). Solo schermi touch bassi, non tablet né computer.
-   Non nella diretta delle statistiche (data-allow-landscape) né nel gioco Head Basket (pagina a sé). */
+   Non nella diretta delle statistiche (data-allow-landscape). */
 .rotate-hint {
   display: none;
 }
@@ -630,7 +385,7 @@ html {
     color: var(--sg-primary);
   }
   /* la diretta delle statistiche si usa anche in orizzontale: niente messaggio, la pagina scorre */
-  body:has([data-allow-landscape]) .rotate-hint {
+  body:has([data-allow-landscape]:not([style*="display: none"] *)) .rotate-hint {
     display: none;
   }
   body:not(:has([data-allow-landscape])) {
@@ -654,3 +409,7 @@ html {
     animation: none !important;
   }
 }
+
+
+
+

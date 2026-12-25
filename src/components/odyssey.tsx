@@ -1,5 +1,6 @@
 "use client";
 
+import { Icona } from "./scene/icona";
 import {
   useCallback,
   useEffect,
@@ -111,9 +112,9 @@ export function LockedPlayer({
         </span>
         <span
           aria-hidden
-          className="absolute right-2 top-2 rounded-xl bg-black/30 px-2.5 py-1.5 text-2xl ring-1 ring-white/20 backdrop-blur-md"
+          className="absolute right-1 top-1"
         >
-          🔒
+          <Icona name="lucchetto" size={46} />
         </span>
         <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-3 pb-3 pt-12">
           <span className="display block text-3xl leading-[0.9] text-text/80 group-hover:text-primary">

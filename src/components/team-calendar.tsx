@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import type { CalEvent, CalKind } from "@/lib/domain/team-calendar";
 import { IconChevronRight } from "./icons";
+import { Ball } from "./scene/ball";
+import { Icona } from "./scene/icona";
 import { cx } from "./ui";
 
 /**
@@ -15,12 +17,12 @@ const MONTHS = ["Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno", "L
 const WEEKDAYS = ["L", "M", "M", "G", "V", "S", "D"];
 const WEEKDAY_NAMES = ["lun", "mar", "mer", "gio", "ven", "sab", "dom"];
 
-const KIND: Record<CalKind, { label: string; bar: string; text: string }> = {
-  match: { label: "Partita", bar: "bg-primary", text: "text-primary" },
-  training: { label: "Allenamento", bar: "bg-sky", text: "text-sky" },
-  paste: { label: "Paste", bar: "bg-accent", text: "text-accent" },
-  birthday: { label: "Compleanno", bar: "bg-secondary", text: "text-secondary" },
-  break: { label: "Pausa", bar: "bg-muted", text: "text-muted" },
+const KIND: Record<CalKind, { label: string; bar: string }> = {
+  match: { label: "Partita", bar: "bg-accent" },
+  training: { label: "Allenamento", bar: "bg-sky" },
+  paste: { label: "Paste", bar: "bg-gold" },
+  birthday: { label: "Compleanno", bar: "bg-primary" },
+  break: { label: "Pausa", bar: "bg-muted" },
 };
 
 const monthKey = (iso: string) => iso.slice(0, 7);
@@ -92,7 +94,7 @@ export function TeamCalendar({ events, start, end, today }: { events: CalEvent[]
           <IconChevronRight size={18} className="rotate-180" />
         </button>
         <div className="text-center">
-          <p className="display text-3xl leading-none sm:text-4xl" aria-live="polite">
+          <p className="display text-4xl leading-none" aria-live="polite">
             {MONTHS[m - 1]} <span className="text-text/60">{y}</span>
           </p>
           {month !== monthKey(today) && today >= start && today <= end ? (
@@ -102,12 +104,12 @@ export function TeamCalendar({ events, start, end, today }: { events: CalEvent[]
                 setMonth(monthKey(today));
                 setSelected(null);
               }}
-              className="mt-1 text-xs font-semibold text-primary"
+              className="mt-1 text-sm font-semibold text-accent"
             >
               Torna a oggi
             </button>
           ) : (
-            <p className="mt-1 text-xs text-muted">
+            <p className="mt-1 text-sm text-muted">
               {[
                 counts.match && `${counts.match} ${counts.match === 1 ? "partita" : "partite"}`,
                 counts.training && `${counts.training} allenamenti`,
@@ -131,7 +133,7 @@ export function TeamCalendar({ events, start, end, today }: { events: CalEvent[]
 
       {/* griglia del mese */}
       <div className="px-2 pt-2 sm:px-4 sm:pt-3">
-        <div className="grid grid-cols-7 text-center text-[11px] font-semibold uppercase tracking-wider text-muted">
+        <div className="grid grid-cols-7 text-center text-sm font-semibold text-muted">
           {WEEKDAYS.map((d, i) => (
             <span key={i} className="py-1">
               {d}
@@ -156,18 +158,18 @@ export function TeamCalendar({ events, start, end, today }: { events: CalEvent[]
                 className={cx(
                   "relative flex min-h-[3.4rem] flex-col items-center rounded-xl pb-1.5 pt-1 transition sm:min-h-[4.5rem]",
                   isBreak && "bg-[repeating-linear-gradient(135deg,transparent_0_6px,rgb(127_127_127/0.08)_6px_12px)]",
-                  has("match") && "bg-primary/15",
-                  selected === day ? "ring-2 ring-text/70" : isToday && "ring-2 ring-primary",
+                  has("match") && "bg-accent/15",
+                  selected === day ? "ring-2 ring-text/70" : isToday && "ring-2 ring-accent",
                   active && "hover:bg-surface-2",
                 )}
               >
-                <span className={cx("text-sm tabular-nums sm:text-base", isToday ? "font-bold text-primary" : active ? "font-semibold" : "text-text/45")}>
+                <span className={cx("text-sm tabular-nums sm:text-base", isToday ? "font-bold text-accent" : active ? "font-semibold" : "text-text/45")}>
                   {Number(day.slice(8))}
                 </span>
                 <span className="mt-auto flex items-center gap-0.5 text-[13px] leading-none sm:text-base">
-                  {has("match") && <span aria-hidden>🏀</span>}
-                  {has("paste") && <span aria-hidden className={cx(list.find((e) => e.kind === "paste")?.done && "opacity-40")}>🥐</span>}
-                  {has("birthday") && <span aria-hidden>🎂</span>}
+                  {has("match") && <Ball size={19} />}
+                  {has("paste") && <Icona name="cornetto" size={21} className={list.find((e) => e.kind === "paste")?.done ? "opacity-40" : undefined} />}
+                  {has("birthday") && <Icona name="torta" size={21} />}
                 </span>
                 {has("training") && <span aria-hidden className="absolute inset-x-2.5 bottom-0.5 h-1 rounded-full bg-sky sm:inset-x-4" />}
               </button>
@@ -176,13 +178,19 @@ export function TeamCalendar({ events, start, end, today }: { events: CalEvent[]
         </div>
 
         {/* legenda */}
-        <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 py-3 text-xs text-muted">
+        <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 py-3 text-sm text-muted">
           <span className="flex items-center gap-1.5">
             <span className="h-1 w-4 rounded-full bg-sky" /> Allenamento
           </span>
-          <span>🏀 Partita</span>
-          <span>🥐 Paste</span>
-          <span>🎂 Compleanno</span>
+          <span className="flex items-center gap-1.5">
+            <Ball size={17} /> Partita
+          </span>
+          <span className="flex items-center gap-1.5">
+            <Icona name="cornetto" size={20} /> Paste
+          </span>
+          <span className="flex items-center gap-1.5">
+            <Icona name="torta" size={20} /> Compleanno
+          </span>
           <span className="flex items-center gap-1.5">
             <span className="size-3 rounded bg-[repeating-linear-gradient(135deg,transparent_0_3px,rgb(127_127_127/0.35)_3px_6px)]" /> Pausa
           </span>
@@ -201,8 +209,8 @@ export function TeamCalendar({ events, start, end, today }: { events: CalEvent[]
               className={cx("flex gap-3 px-4 py-3 transition-colors", selected === day && "bg-surface-2", day < today && "opacity-60")}
             >
               <div className="w-11 shrink-0 text-center">
-                <p className={cx("display text-2xl leading-none", day === today && "text-primary")}>{Number(day.slice(8))}</p>
-                <p className="text-[11px] uppercase tracking-wider text-muted">{WEEKDAY_NAMES[weekdayIndex(day)]}</p>
+                <p className={cx("display text-3xl leading-none", day === today && "text-accent")}>{Number(day.slice(8))}</p>
+                <p className="text-sm leading-none text-muted">{WEEKDAY_NAMES[weekdayIndex(day)]}</p>
               </div>
               <ul className="min-w-0 flex-1 space-y-1.5">
                 {list.map((e, k) => {
@@ -210,7 +218,7 @@ export function TeamCalendar({ events, start, end, today }: { events: CalEvent[]
                     <>
                       <span className={cx("font-semibold", e.kind === "training" ? "text-text/85" : "text-text")}>{e.title}</span>
                       {e.time && <span className="ml-2 text-sm tabular-nums text-muted">{e.time}</span>}
-                      {e.detail && <span className={cx("block text-xs", e.done ? "font-semibold text-primary" : "text-muted")}>{e.detail}</span>}
+                      {e.detail && <span className={cx("block text-sm", e.done ? "font-semibold text-primary" : "text-muted")}>{e.detail}</span>}
                     </>
                   );
                   return (

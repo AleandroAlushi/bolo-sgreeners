@@ -9,9 +9,11 @@ import { MatchRow } from "./match";
  * Calendario della stagione per data, mese per mese. Niente raggruppamento per giornata: con le
  * gare da recuperare (giocate fuori dalla loro giornata) l'ordine per giornata confondeva.
  */
-export function CalendarView({ matches }: { matches: MatchView[] }) {
+export function CalendarView({ matches, names = {} }: { matches: MatchView[]; names?: Record<string, string> }) {
   const [onlyOwn, setOnlyOwn] = useState(false);
   const hasOthers = matches.some((m) => !m.involves_own_team);
+  // con un solo campionato in calendario il suo nome su ogni riga non dice niente
+  const phases = new Set(matches.map((m) => m.competition_id)).size > 1 || matches.some((m) => m.round_label && !/giornata/i.test(m.round_label));
   const visible = onlyOwn ? matches.filter((m) => m.involves_own_team) : matches;
 
   const groups = useMemo(() => {
@@ -36,11 +38,11 @@ export function CalendarView({ matches }: { matches: MatchView[] }) {
         </label>
       )}
       {groups.map((g) => (
-        <section key={g.title}>
-          <h2 className="display mb-2 mt-4 text-2xl">{g.title}</h2>
-          <div className="card divide-y divide-border/60 p-1">
+        <section key={g.title} className="mese">
+          <h2 className="display">{g.title}</h2>
+          <div className="pannello">
             {g.items.map((m) => (
-              <MatchRow key={m.id} match={m} />
+              <MatchRow key={m.id} match={m} showPhase={phases} name={names[m.opponent_id ?? ""]} />
             ))}
           </div>
         </section>

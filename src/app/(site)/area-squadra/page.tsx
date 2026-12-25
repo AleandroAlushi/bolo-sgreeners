@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { IconCake, IconLock } from "@/components/icons";
 import { LoadingBlock } from "@/components/loading";
 import { PasteShare } from "@/components/paste-share";
 import { TeamCalendar } from "@/components/team-calendar";
-import { Notice, SectionTitle, cx } from "@/components/ui";
+import { Icona } from "@/components/scene/icona";
+import { Notice, PageHeader, SectionTitle } from "@/components/ui";
 import { signOutTeam } from "@/lib/admin/actions";
 import { formatDate, formatMonthYear } from "@/lib/domain/format";
 import { planPaste, withExtras, type PasteSlot } from "@/lib/domain/paste";
@@ -24,31 +24,21 @@ const MONTHS = ["Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno", "L
 function SlotRow({ slot, person, next, today }: { slot: PasteSlot; person?: TeamPerson; next?: boolean; today: string }) {
   const past = slot.day < today;
   return (
-    <li
-      className={cx(
-        "flex items-center gap-3 rounded-xl border px-3 py-2.5",
-        next ? "border-accent/60 bg-accent/[0.08]" : "border-border",
-        past && !slot.done && "border-loss/40",
-        slot.done && "opacity-60",
-      )}
-    >
-      <span className="w-16 shrink-0">
-        <span className="display block text-xl leading-none">{formatDate(slot.day, "day-month")}</span>
-        <span className="text-xs capitalize text-muted">{weekday(slot.day)}</span>
+    <li className="turno" data-fatto={slot.done || undefined} data-prossimo={next || undefined}>
+      <span className="turno-data">
+        <b className="display">{Number(slot.day.slice(8))}</b>
+        {weekday(slot.day)}
       </span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate font-semibold">
-          {person?.short ?? slot.name}
-          {slot.extra && <span className="ml-1.5 rounded-full bg-secondary/15 px-1.5 py-0.5 align-middle text-[0.65rem] font-bold uppercase text-secondary">extra</span>}
-        </span>
-        <span className="block truncate text-xs text-muted">{slot.extra ? (slot.extra.reason ?? "Paste extra") : slot.name}</span>
+      <span className="turno-chi">
+        <b>{person?.short ?? slot.name}</b>
+        {slot.extra ? `Paste extra${slot.extra.reason ? `: ${slot.extra.reason}` : ""}` : slot.name}
       </span>
       {slot.done ? (
-        <span className="shrink-0 rounded-full bg-primary/15 px-2.5 py-1 text-xs font-bold text-primary">✓ Portate</span>
+        <span className="turno-stato text-primary">Portate</span>
       ) : next ? (
-        <span className="shrink-0 rounded-full bg-accent/20 px-2.5 py-1 text-xs font-bold text-accent">Prossime</span>
+        <Icona name="cornetto" size={44} />
       ) : past ? (
-        <span className="shrink-0 rounded-full bg-loss/15 px-2.5 py-1 text-xs font-bold text-loss">Da recuperare</span>
+        <span className="turno-stato text-loss">Da recuperare</span>
       ) : null}
     </li>
   );
@@ -58,13 +48,13 @@ async function TeamArea() {
   const session = await requireTeamSession();
   const signOut = (
     <form action={signOutTeam}>
-      <button className="text-sm text-muted hover:text-text">Esci</button>
+      <button className="min-h-11 font-semibold hover:underline">Esci</button>
     </form>
   );
   if (!session.isMember) {
     return (
-      <div className="mx-auto max-w-md space-y-4 py-8">
-        <h1 className="display text-4xl">Area squadra</h1>
+      <div className="mx-auto max-w-md space-y-4">
+        <PageHeader title="Area squadra" />
         <Notice tone="warning">
           L&apos;account <strong>{session.user.email}</strong> non è abilitato all&apos;area squadra. Chiedi all&apos;admin di attivarlo.
         </Notice>
@@ -116,23 +106,17 @@ async function TeamArea() {
 
   return (
     <div className="space-y-10">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="eyebrow flex items-center gap-1.5 text-secondary">
-            <IconLock size={14} /> Area squadra · {area.season.slug}
-          </p>
-          <h1 className="display mt-1 text-6xl leading-none">Squadra</h1>
-          <p className="accent-serif mt-1 text-xl text-text/85">allenamenti, partite, paste e compleanni</p>
-        </div>
-        <div className="flex items-center gap-4 text-sm">
+      <PageHeader title="Area squadra" icon="fischietto">
+        <span className="flex flex-wrap items-center gap-x-5">
+          {area.season.slug}
           {session.isAdmin && (
-            <Link href="/admin/area-squadra" className="font-semibold text-primary hover:underline">
+            <Link href="/admin/area-squadra" className="inline-flex min-h-11 items-center font-semibold hover:underline">
               Impostazioni
             </Link>
           )}
           {signOut}
-        </div>
-      </header>
+        </span>
+      </PageHeader>
 
       {area.rosterFrom && (
         <Notice>
@@ -142,14 +126,17 @@ async function TeamArea() {
       )}
 
       {next && (
-        <section className="glow-panel rounded-3xl border border-border p-5 sm:p-7">
-          <p className="eyebrow text-text/80">🥐 Prossime paste</p>
-          <p className="display mt-2 text-6xl leading-none sm:text-7xl">{person.get(next.personId)?.short ?? next.name}</p>
-          {next.extra && <p className="mt-1 text-sm font-semibold text-secondary">Paste extra{next.extra.reason && ` · ${next.extra.reason}`}</p>}
-          <p className="accent-serif mt-2 text-xl text-text/90">
-            {formatDate(next.day, "long")}
-            {nextTimes && ` · allenamento ${nextTimes[0]}–${nextTimes[1]}`}
-          </p>
+        <section className="pannello prossima prossima-paste" aria-label="Prossime paste">
+          <Icona name="cornetto" size={104} />
+          <div className="min-w-0">
+            <p className="font-bold">Prossime paste</p>
+            <h2 className="display">{person.get(next.personId)?.short ?? next.name}</h2>
+            <p className="prossima-dove">
+              {formatDate(next.day, "long")}
+              {nextTimes && `, allenamento ${nextTimes[0]}–${nextTimes[1]}`}
+            </p>
+            {next.extra && <p className="prossima-dove">Paste extra{next.extra.reason && `: ${next.extra.reason}`}</p>}
+          </div>
         </section>
       )}
 
@@ -160,21 +147,18 @@ async function TeamArea() {
 
       <section>
         <SectionTitle eyebrow={`${doneCount} portate su ${slots.length}`}>Turni delle paste</SectionTitle>
-        <p className="mb-4 text-sm text-muted">
+        <p className="mb-4 text-muted">
           Una volta l&apos;anno a testa, negli allenamenti senza partita. Se un giorno diventa di partita, il turno slitta al primo
           allenamento libero.
         </p>
-        <div className="mb-6">
-          <PasteShare message={message} />
-        </div>
         {slots.length === 0 ? (
-          <p className="text-sm text-muted">Nessun turno impostato.</p>
+          <p className="text-muted">Nessun turno impostato.</p>
         ) : (
-          <div className="grid gap-6 sm:grid-cols-2">
+          <div className="pannello sm:columns-2 sm:gap-10">
             {[...byMonth.entries()].map(([month, list]) => (
-              <div key={month}>
-                <p className="eyebrow mb-2 text-muted">{formatMonthYear(`${month}-01`)}</p>
-                <ul className="space-y-2">
+              <div key={month} className="turni-mese">
+                <h3 className="display">{formatMonthYear(`${month}-01`)}</h3>
+                <ul>
                   {list.map((x) => (
                     <SlotRow key={x.personId} slot={x} person={person.get(x.personId)} next={x === next} today={today} />
                   ))}
@@ -183,42 +167,32 @@ async function TeamArea() {
             ))}
           </div>
         )}
+        <div className="mt-4">
+          <PasteShare message={message} />
+        </div>
       </section>
 
       <section>
-        <SectionTitle eyebrow="Da gennaio a dicembre">Compleanni</SectionTitle>
+        <SectionTitle icon="torta" eyebrow="Da gennaio a dicembre">Compleanni</SectionTitle>
         {birthdays.length === 0 ? (
-          <p className="text-sm text-muted">Nessuna data di nascita inserita.</p>
+          <p className="text-muted">Nessuna data di nascita inserita.</p>
         ) : (
-          <div className="gap-6 sm:columns-2">
+          <div className="pannello sm:columns-2 sm:gap-10">
             {[...birthdayMonths.entries()].map(([mo, list]) => (
-              <div key={mo} className="mb-5 break-inside-avoid">
-                <p className="eyebrow mb-2 text-muted">{MONTHS[mo - 1]}</p>
-                <ul className="space-y-2">
+              <div key={mo} className="turni-mese">
+                <h3 className="display">{MONTHS[mo - 1]}</h3>
+                <ul>
                   {list.map((p) => (
-                    <li
-                      key={p.id}
-                      className={cx("card flex items-center gap-3 px-4 py-3", p.id === nextBirthdayId && "border-secondary/60")}
-                    >
-                      <span className="display w-9 shrink-0 text-center text-3xl leading-none text-secondary">{Number(p.birthDate!.slice(8))}</span>
-                      <span className="min-w-0 flex-1">
-                        {p.playerSlug ? (
-                          <Link href={`/giocatori/${p.playerSlug}`} className="font-semibold hover:text-primary">
-                            {p.short}
-                          </Link>
-                        ) : (
-                          <span className="font-semibold">{p.short}</span>
-                        )}
-                        <span className="block truncate text-xs text-muted">
-                          {p.name}
-                          {p.role && ` · ${p.role}`}
-                        </span>
+                    <li key={p.id} className="turno" data-prossimo={p.id === nextBirthdayId || undefined}>
+                      <span className="turno-data">
+                        <b className="display">{Number(p.birthDate!.slice(8))}</b>
                       </span>
-                      {p.id === nextBirthdayId ? (
-                        <span className="shrink-0 rounded-full bg-secondary/15 px-2.5 py-1 text-xs font-bold text-secondary">Prossimo</span>
-                      ) : (
-                        <IconCake size={18} className="shrink-0 text-secondary/70" />
-                      )}
+                      <span className="turno-chi">
+                        <b>{p.playerSlug ? <Link href={`/giocatori/${p.playerSlug}`}>{p.short}</Link> : p.short}</b>
+                        {p.name}
+                        {p.role && `, ${p.role.toLowerCase()}`}
+                      </span>
+                      {p.id === nextBirthdayId && <span className="turno-stato text-accent">Prossimo</span>}
                     </li>
                   ))}
                 </ul>
@@ -233,7 +207,14 @@ async function TeamArea() {
 
 export default function TeamAreaPage() {
   return (
-    <Suspense fallback={<LoadingBlock rows={6} />}>
+    <Suspense
+      fallback={
+        <>
+          <PageHeader title="Area squadra" icon="fischietto" />
+          <LoadingBlock rows={6} />
+        </>
+      }
+    >
       <TeamArea />
     </Suspense>
   );

@@ -1,5 +1,6 @@
 import { AdminSection } from "@/components/admin/fields";
 import { MediaManager, type MediaPerson } from "@/components/admin/media-manager";
+import { PageHeader } from "@/components/ui";
 import { requireAdmin } from "@/lib/admin/auth";
 
 /** Foto e video della stagione in corso: caricatura, video in loop, scontorno e foto in partita. */
@@ -64,9 +65,9 @@ export default async function MediaPage() {
 
   return (
     <>
-      <div>
-        <h1 className="display text-3xl">Foto e video</h1>
-        <p className="text-sm text-muted">
+      <PageHeader title="Foto e video" />
+      <div className="pannello">
+        <p className="text-muted">
           Tutto quello che serve per ogni persona della stagione {season.slug}, da caricare anche dal telefono: caricatura, video in loop,
           scontorno per le grafiche e foto in partita.
         </p>

@@ -1,7 +1,10 @@
 /** Primitive UI condivise: card, badge, titoli, stati vuoti, statistiche. */
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { IconAlert, IconBall, IconChevronRight, IconInfo } from "./icons";
+import { Ball } from "./scene/ball";
+import { Icona, type IconaName } from "./scene/icona";
+import { Roll } from "./scene/roll";
+import { IconAlert, IconChevronRight, IconInfo } from "./icons";
 
 export function cx(...classes: (string | false | null | undefined)[]) {
   return classes.filter(Boolean).join(" ");
@@ -11,13 +14,14 @@ export function Card({ children, className, as: Tag = "section" }: { children: R
   return <Tag className={cx("card", className)}>{children}</Tag>;
 }
 
-export function SectionTitle({ children, action, eyebrow }: { children: ReactNode; action?: ReactNode; eyebrow?: string }) {
+export function SectionTitle({ children, action, eyebrow, icon }: { children: ReactNode; action?: ReactNode; eyebrow?: string; icon?: IconaName }) {
   return (
-    <div className="mb-3 flex items-end justify-between gap-3">
-      <div>
-        {eyebrow && <p className="eyebrow text-secondary">{eyebrow}</p>}
-        <h2 className="display mt-0.5 text-3xl leading-none sm:text-4xl">{children}</h2>
-      </div>
+    <div className={cx("titolo", icon && "titolo-icona")}>
+      {icon && <Icona name={icon} size={64} />}
+      <h2 className="display">
+        <span>{children}</span>
+      </h2>
+      {eyebrow && <p>{eyebrow}</p>}
       {action}
     </div>
   );
@@ -34,16 +38,16 @@ export function MoreLink({ href, children }: { href: string; children: ReactNode
 
 type BadgeTone = "neutral" | "primary" | "win" | "loss" | "warning" | "secondary";
 const tones: Record<BadgeTone, string> = {
-  neutral: "bg-surface-3 text-muted",
-  primary: "bg-primary/15 text-primary",
-  secondary: "bg-secondary/15 text-secondary",
-  win: "bg-win/15 text-win",
-  loss: "bg-loss/15 text-loss",
-  warning: "bg-warning/15 text-warning",
+  neutral: "text-muted",
+  primary: "text-primary",
+  secondary: "text-secondary",
+  win: "text-win",
+  loss: "text-loss",
+  warning: "text-warning",
 };
 export function Badge({ children, tone = "neutral", className, title }: { children: ReactNode; tone?: BadgeTone; className?: string; title?: string }) {
   return (
-    <span title={title} className={cx("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.7rem] font-semibold uppercase tracking-wide", tones[tone], className)}>
+    <span title={title} className={cx("inline-flex items-center gap-1 text-[0.9375rem] font-bold", tones[tone], className)}>
       {children}
     </span>
   );
@@ -52,8 +56,8 @@ export function Badge({ children, tone = "neutral", className, title }: { childr
 /** Stato vuoto: alto abbastanza da non far saltare la pagina, con eventuali pulsanti. */
 export function EmptyState({ title, children, icon, actions }: { title: string; children?: ReactNode; icon?: ReactNode; actions?: ReactNode }) {
   return (
-    <div className="card flex min-h-[45vh] flex-col items-center justify-center gap-3 px-6 py-12 text-center">
-      <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-primary">{icon ?? <IconBall size={28} />}</div>
+    <div className="flex min-h-[45vh] flex-col items-center justify-center gap-3 px-6 py-12 text-center">
+      {icon ? <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-primary">{icon}</div> : <Ball size={52} className="palla-vuoto" />}
       <h2 className="display text-3xl leading-none">{title}</h2>
       {children && <div className="max-w-md text-sm text-muted">{children}</div>}
       {actions && <div className="mt-2 flex flex-wrap justify-center gap-2">{actions}</div>}
@@ -80,8 +84,8 @@ export function Notice({ children, tone = "info" }: { children: ReactNode; tone?
   return (
     <div
       className={cx(
-        "flex items-start gap-2.5 rounded-xl border px-3.5 py-3 text-sm",
-        tone === "warning" ? "border-warning/30 bg-warning/5 text-warning" : "border-secondary/25 bg-secondary/5 text-text/90",
+        "flex items-start gap-2.5 border-l-4 py-1 pl-3.5 text-[0.9375rem]",
+        tone === "warning" ? "border-warning text-warning" : "border-secondary text-text/90",
       )}
     >
       <span className="mt-0.5 shrink-0">{tone === "warning" ? <IconAlert size={16} /> : <IconInfo size={16} className="text-secondary" />}</span>
@@ -91,23 +95,22 @@ export function Notice({ children, tone = "info" }: { children: ReactNode; tone?
 }
 
 export function StatCard({ label, value, hint, accent, className }: { label: string; value: ReactNode; hint?: ReactNode; accent?: "primary" | "secondary" | "accent"; className?: string }) {
-  const color = accent === "secondary" ? "text-secondary" : accent === "accent" ? "text-accent" : accent === "primary" ? "text-primary" : "text-text";
+  const color = accent === "secondary" ? "text-secondary" : accent === "accent" ? "text-accent" : accent === "primary" ? "text-accent" : "text-text";
   return (
-    <div className={cx("card px-4 py-3", className)}>
-      <p className="eyebrow text-[0.62rem] text-muted">{label}</p>
-      <p className={cx("display mt-1 text-[2.6rem] leading-none tabular-nums", color)}>{value}</p>
-      {hint && <p className="mt-1 text-xs text-muted">{hint}</p>}
+    <div className={cx("cifra", className)}>
+      <p className={cx("display", color)}>{typeof value === "string" || typeof value === "number" ? <Roll text={value} /> : value}</p>
+      <p>{label}</p>
+      {hint && <p>{hint}</p>}
     </div>
   );
 }
 
-export function PageHeader({ eyebrow, title, children }: { eyebrow?: ReactNode; title: ReactNode; children?: ReactNode }) {
+export function PageHeader({ title, children, icon }: { title: ReactNode; children?: ReactNode; icon?: IconaName }) {
   return (
-    <header className="mb-6">
-      {eyebrow && <div className="eyebrow mb-1 text-secondary">{eyebrow}</div>}
-      <h1 className="display text-5xl leading-[0.9] sm:text-6xl">{title}</h1>
-      <div className="neon-line mt-3 h-[3px] w-24 rounded-full" />
-      {children && <div className="mt-3 text-muted">{children}</div>}
+    <header className="testa-pagina">
+      <h1 className="display murale">{title}</h1>
+      {children && <div>{children}</div>}
+      {icon && <Icona name={icon} size={92} />}
     </header>
   );
 }

@@ -17,8 +17,8 @@ export function GET() {
     scope: "/",
     display: "standalone",
     orientation: "portrait",
-    background_color: "#070907",
-    theme_color: "#070907",
+    background_color: "#07170f",
+    theme_color: "#07170f",
     icons: [
       { src: "/icons/admin-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/icons/admin-512.png", sizes: "512x512", type: "image/png", purpose: "any" },

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ImportWizard } from "@/components/admin/import-wizard";
 import { requireAdmin } from "@/lib/admin/auth";
+import { PageHeader } from "@/components/ui";
 import { analyzeMatchFile, confirmMatchImport } from "@/lib/admin/import-actions";
 
 export default async function ImportPage() {
@@ -14,12 +15,13 @@ export default async function ImportPage() {
   const s = seasons.data ?? [];
   return (
     <>
-      <div>
-        <Link href="/admin/archivio" className="text-sm text-muted hover:text-text">
-          ← Archivio
+      <PageHeader title="Importa partita">
+        <Link href="/admin/archivio" className="inline-flex min-h-11 items-center font-semibold hover:underline">
+          Torna all&apos;archivio
         </Link>
-        <h1 className="display text-3xl">Importa partita</h1>
-        <p className="text-sm text-muted">
+      </PageHeader>
+      <div className="pannello">
+        <p className="text-muted">
           Carica il box score HTML esportato da Easy Stats. Il file originale viene conservato su Storage e lo stesso file non può
           essere importato due volte.
         </p>
