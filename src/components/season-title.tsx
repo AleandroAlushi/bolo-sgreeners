@@ -21,8 +21,9 @@ export function SeasonTitle({ slug, className }: { slug: string; className?: str
   const Tag = (section === "classifica" || section === "giornate") && sub ? "p" : "h1";
   return (
     <Tag className={className}>
-      {label && <span className="sr-only">{label}, stagione </span>}
-      {slug}
+      {/* la stagione si vede nel selettore accanto */}
+      {label ?? "Stagione"}
+      <span className="sr-only">{label ? `, stagione ${slug}` : ` ${slug}`}</span>
     </Tag>
   );
 }

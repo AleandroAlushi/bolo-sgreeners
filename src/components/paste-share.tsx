@@ -62,7 +62,7 @@ export function PasteShare({ message }: { message: string }) {
   const btn =
     "inline-flex items-center gap-2 rounded-full border border-border bg-surface/60 px-4 py-2 text-sm font-semibold transition-colors hover:border-primary/60 hover:text-primary";
   return (
-    <div className="card space-y-3 p-4">
+    <div className="foglio space-y-3 p-4">
       <div>
         <p className="font-semibold">Manda i turni sul gruppo</p>
         <p className="text-sm text-muted">Il messaggio con tutte le date, oppure l&apos;immagine da mettere su WhatsApp.</p>

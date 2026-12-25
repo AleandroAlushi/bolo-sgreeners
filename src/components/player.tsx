@@ -1,6 +1,6 @@
 /** Componenti giocatore e staff: avatar, card del roster ("figurina"), card dello staff. */
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { ViewTransition, type ReactNode } from "react";
 import { publicMediaUrl, videoPosterUrl } from "@/lib/media";
 import { LoopVideo } from "./loop-video";
 import { PhotoButton } from "./photo-viewer";
@@ -100,21 +100,15 @@ export function PlayerCard({
   return (
     <Link
       href={href ?? `/giocatori/${slug}`}
-      className={cx("card group relative flex items-center gap-3 overflow-hidden p-3 transition-colors hover:border-primary/40", inactive && "opacity-60")}
+      className={cx("riga-giocatore press", inactive && "opacity-60")}
     >
-      {jersey && (
-        <span aria-hidden className="display pointer-events-none absolute -right-2 -top-4 text-7xl text-white/[0.04]">
-          {jersey}
-        </span>
-      )}
-      <PlayerAvatar name={`${firstName} ${lastName}`} photoPath={photoPath} crop={avatarCrop} jersey={jersey} decorative />
-      <div className="min-w-0">
-        <p className="truncate text-sm text-muted">{firstName}</p>
-        <p className="display truncate text-xl leading-tight group-hover:text-primary">{lastName}</p>
-        <p className="truncate text-xs text-muted">
-          {[nickname && `“${nickname}”`, role, meta].filter(Boolean).join(" · ")}
-        </p>
-      </div>
+      <PlayerAvatar name={`${firstName} ${lastName}`} photoPath={photoPath} crop={avatarCrop} jersey={jersey} size={68} decorative />
+      <span>
+        <b className="display">
+          {firstName} {lastName}
+        </b>
+        {[nickname, role, meta].filter(Boolean).join(", ")}
+      </span>
     </Link>
   );
 }
@@ -134,6 +128,7 @@ function Figurina({
   corner,
   badges,
   children,
+  morph,
 }: {
   photoUrl: string | null;
   /** video in loop della stagione: se c'è, prende il posto della foto */
@@ -142,8 +137,10 @@ function Figurina({
   corner?: ReactNode;
   badges?: ReactNode;
   children: ReactNode;
+  /** slug del giocatore: toccandolo, la foto si trasforma in quella del suo profilo */
+  morph?: string;
 }) {
-  return (
+  const media = (
     <>
       {videoPath ? (
         // senza audio, in loop e dentro la pagina: su iPhone parte da solo come una GIF
@@ -167,6 +164,17 @@ function Figurina({
           {initials}
         </span>
       )}
+    </>
+  );
+  return (
+    <>
+      {morph ? (
+        <ViewTransition name={`giocatore-${morph}`} share="via-foto" default="none">
+          <span className="absolute inset-0 overflow-hidden">{media}</span>
+        </ViewTransition>
+      ) : (
+        media
+      )}
       {/* velo in alto: numero e badge leggibili anche su foto chiare */}
       <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-1/3 bg-gradient-to-b from-black/35 to-transparent" />
       {corner && <span className="pointer-events-none absolute right-2 top-2 z-10">{corner}</span>}
@@ -181,7 +189,7 @@ function GlassCorner({ children, className }: { children: ReactNode; className?:
   return (
     <span
       className={cx(
-        "display block rounded-xl bg-black/25 px-2.5 pt-1 leading-none text-white shadow-[0_6px_24px_-8px_rgba(0,0,0,0.6)] ring-1 ring-white/20 backdrop-blur-md [text-shadow:0_2px_12px_rgba(0,0,0,0.45)]",
+        "figurina-numero display block leading-none",
         className,
       )}
     >
@@ -221,9 +229,10 @@ export function RosterCard({
   return (
     <Link
       href={`/giocatori/${slug}`}
-      className="glow-panel lift group relative block aspect-[4/5] rounded-2xl border border-border hover:border-primary/60"
+      className="figurina group relative block aspect-[4/5] overflow-hidden"
     >
       <Figurina
+        morph={slug}
         photoUrl={publicMediaUrl(photoPath)}
         videoPath={videoPath}
         initials={initialsOf(firstName, lastName)}
@@ -235,14 +244,8 @@ export function RosterCard({
                   key={b}
                   title={BADGE_LABEL[b]}
                   className={cx(
-                    "rounded-full px-2 py-0.5 text-[0.7rem] font-bold uppercase tracking-wider shadow",
-                    b === "captain" || b === "vice"
-                      ? "bg-gold text-on-accent"
-                      : b === "new"
-                        ? "bg-primary text-primary-ink"
-                        : b === "unlocked"
-                          ? "bg-gradient-to-r from-primary to-secondary text-on-accent"
-                          : "bg-black/60 text-sky ring-1 ring-sky/40",
+                    "figurina-segno",
+                    b === "captain" || b === "vice" ? "text-gold" : b === "new" ? "text-primary" : "text-sky",
                   )}
                 >
                   <span aria-hidden>{BADGE_SHORT[b]}</span>
@@ -295,7 +298,7 @@ export function StaffCard({
   photoIndex?: number;
 }) {
   return (
-    <div className="glow-panel group relative aspect-[4/5] rounded-2xl border border-border">
+    <div className="figurina group relative aspect-[4/5] overflow-hidden">
       {photoPath && !videoPath && photoIndex !== undefined && (
         <PhotoButton index={photoIndex} label={`Apri la foto di ${firstName} ${lastName}`} className="absolute inset-0 z-[5] cursor-zoom-in rounded-2xl" />
       )}

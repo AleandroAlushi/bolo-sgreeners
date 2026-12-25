@@ -28,9 +28,9 @@ async function Scorer({ params }: { params: Promise<{ id: string }> }) {
     .in("player_id", roster.map((r) => r.player_id));
 
   return (
-    <div className="space-y-3">
-      <Link href="/area-squadra/live" className="text-sm text-muted hover:text-text">
-        ← Statistiche live
+    <div className="bordocampo">
+      <Link href="/area-squadra/live" className="insegna-torna">
+        Tutte le dirette
       </Link>
       <LiveScorer
         game={{ ...game, roster }}

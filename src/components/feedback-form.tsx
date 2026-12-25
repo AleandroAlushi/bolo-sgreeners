@@ -62,7 +62,7 @@ export function FeedbackForm() {
           ))}
         </div>
         <label className="block space-y-1.5">
-          <span className="text-xs font-semibold uppercase tracking-wide text-muted">Messaggio</span>
+          <span className="text-xs font-semibold text-muted">Messaggio</span>
           <textarea
             name="message"
             required
@@ -74,7 +74,7 @@ export function FeedbackForm() {
           />
         </label>
         <label className="block space-y-1.5">
-          <span className="text-xs font-semibold uppercase tracking-wide text-muted">Nome o contatto (facoltativo)</span>
+          <span className="text-xs font-semibold text-muted">Nome o contatto (facoltativo)</span>
           <input name="contact" maxLength={200} className={field} placeholder="Se vuoi una risposta" autoComplete="name" />
         </label>
       </fieldset>

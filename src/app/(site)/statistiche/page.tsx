@@ -21,7 +21,7 @@ async function Header() {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-secondary">Statistiche</p>
+        <p className="text-xs font-semibold text-secondary">Statistiche</p>
         <h1 className="display text-4xl leading-none sm:text-5xl">All time</h1>
       </div>
       <SeasonSelector seasons={seasons.map((s) => ({ slug: s.slug, label: s.label }))} current={ALL_TIME} />
@@ -54,7 +54,7 @@ async function Stats() {
 function AllTimeRecords({ data: recordsData }: { data: Awaited<ReturnType<typeof getRecordsData>> }) {
   return (
     <section>
-      <SectionTitle eyebrow="Migliori prestazioni in una partita">Record di squadra</SectionTitle>
+      <SectionTitle icon="coppa" eyebrow="Migliori prestazioni in una partita">Record di squadra</SectionTitle>
       <TeamRecords
         scopes={recordScopes(recordsData.lines, 3)}
         games={Object.fromEntries(

@@ -85,7 +85,7 @@ export function RosterGrid({ items }: { items: RosterGridItem[] }) {
             </button>
           )}
         </div>
-        <div role="group" aria-label="Ordina per" className="inline-flex rounded-full border border-border bg-surface p-1">
+        <div role="group" aria-label="Ordina per" className="linguette">
           {(["numero", "ruolo"] as const).map((s) => (
             <button
               key={s}
@@ -101,7 +101,7 @@ export function RosterGrid({ items }: { items: RosterGridItem[] }) {
           ))}
         </div>
       </div>
-      <div ref={grid} className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+      <div ref={grid} className="parete-foto">
         {sorted.map(({ awayUntil: until, awayNote: note, ...p }) => {
           const awayUntil = trial === p.slug ? "9999-12-31" : until;
           const awayNote = trial === p.slug ? (note ?? "Torno a marzo") : note;

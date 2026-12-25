@@ -2,46 +2,49 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import type { ReactNode } from "react";
+import { IconCalendar, IconClock, IconHome, IconImage, IconUsers } from "../icons";
+import { MenuArt, type ArtName } from "../scene/menu-art";
+import { Drawer } from "../scene/side-menu";
 import { cx } from "../ui";
 
 /**
- * Menu dell'area admin: a gruppi nella colonna a sinistra (computer), barra in basso sul telefono.
+ * Menu dell'area admin: a gruppi nella colonna a sinistra (computer), barra in basso e menu da sinistra sul telefono.
  * Chi ha il ruolo "Statistiche" vede solo Oggi, Grafiche e la diretta. Le pagine che non si usano
  * più stanno in Archivio.
  */
-type Item = { href: string; label: string; adminOnly?: boolean };
+type Item = { href: string; label: string; text: string; art: ArtName; adminOnly?: boolean };
 
 const GROUPS: { title: string; items: Item[] }[] = [
   {
     title: "Partita",
     items: [
-      { href: "/admin", label: "Oggi" },
-      { href: "/admin/partite", label: "Partite", adminOnly: true },
-      { href: "/admin/grafiche", label: "Grafiche" },
+      { href: "/admin", label: "Oggi", text: "La prossima e l'ultima partita", art: "sempre" },
+      { href: "/admin/partite", label: "Partite", text: "Calendario, risultati, MVP", art: "calendario", adminOnly: true },
+      { href: "/admin/grafiche", label: "Grafiche", text: "Post e storie", art: "idee" },
     ],
   },
   {
     title: "Squadra",
     items: [
-      { href: "/admin/giocatori", label: "Giocatori", adminOnly: true },
-      { href: "/admin/staff", label: "Staff", adminOnly: true },
-      { href: "/admin/foto", label: "Foto e video", adminOnly: true },
-      { href: "/admin/area-squadra", label: "Area squadra", adminOnly: true },
+      { href: "/admin/giocatori", label: "Giocatori", text: "Roster, foto, alias", art: "squadra", adminOnly: true },
+      { href: "/admin/staff", label: "Staff", text: "Allenatori e dirigenti", art: "profilo", adminOnly: true },
+      { href: "/admin/foto", label: "Foto e video", text: "Caricature, video, scontorni", art: "giocatori", adminOnly: true },
+      { href: "/admin/area-squadra", label: "Area squadra", text: "Accessi, allenamenti, paste", art: "area", adminOnly: true },
     ],
   },
   {
     title: "Campionato",
     items: [
-      { href: "/admin/stagioni", label: "Stagioni e classifiche", adminOnly: true },
-      { href: "/admin/squadre", label: "Squadre", adminOnly: true },
+      { href: "/admin/stagioni", label: "Stagioni e classifiche", text: "Competizioni e regole", art: "classifica", adminOnly: true },
+      { href: "/admin/squadre", label: "Squadre", text: "Avversari, loghi, sigle", art: "calendario", adminOnly: true },
     ],
   },
   {
     title: "Altro",
     items: [
-      { href: "/admin/feedback", label: "Feedback", adminOnly: true },
-      { href: "/admin/archivio", label: "Archivio", adminOnly: true },
+      { href: "/admin/feedback", label: "Feedback", text: "Idee e segnalazioni ricevute", art: "idee", adminOnly: true },
+      { href: "/admin/archivio", label: "Archivio", text: "Import e discrepanze", art: "archivio", adminOnly: true },
     ],
   },
 ];
@@ -53,120 +56,80 @@ function Dot() {
   return <span aria-hidden className="size-2 animate-pulse rounded-full bg-loss motion-reduce:animate-none" />;
 }
 
+const visible = (isAdmin: boolean) => GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => isAdmin || !i.adminOnly) })).filter((g) => g.items.length > 0);
+
+/** Computer: colonna a sinistra. */
 export function AdminNav({ isAdmin }: { isAdmin: boolean }) {
   const path = usePathname();
-  // il pannello "Altro" resta aperto solo sulla pagina in cui lo si è aperto
-  const [moreAt, setMoreAt] = useState<string | null>(null);
-  const more = moreAt === path;
-  const groups = GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => isAdmin || !i.adminOnly) })).filter((g) => g.items.length > 0);
-  // barra in basso: le pagine di tutti i giorni; il resto in "Altro"
-  const tabs = isAdmin ? ["/admin", "/admin/partite", "/admin/grafiche"] : ["/admin", "/admin/grafiche"];
-  const all = groups.flatMap((g) => g.items);
-  const rest = all.filter((i) => !tabs.includes(i.href));
-  const tab = (href: string) => all.find((i) => i.href === href)!;
-
   return (
-    <>
-      {/* computer: colonna a sinistra */}
-      <nav aria-label="Area admin" className="hidden flex-col gap-4 md:flex">
-        <Link
-          href={LIVE}
-          className="flex items-center gap-2 rounded-lg bg-loss/10 px-3 py-2 text-sm font-bold text-loss ring-1 ring-loss/40 hover:bg-loss/15"
-        >
-          <Dot />
-          Statistiche live
-        </Link>
-        {groups.map((g) => (
-          <div key={g.title} className="flex flex-col gap-1">
-            <p className="eyebrow px-3 text-[0.6rem] text-muted">{g.title}</p>
-            {g.items.map((n) => (
-              <Link
-                key={n.href}
-                href={n.href}
-                aria-current={active(path, n.href) ? "page" : undefined}
-                className={cx(
-                  "rounded-lg px-3 py-2 text-sm font-semibold",
-                  active(path, n.href) ? "bg-surface-2 text-text" : "text-muted hover:bg-surface-2 hover:text-text",
-                )}
-              >
-                {n.label}
-              </Link>
-            ))}
-          </div>
-        ))}
-      </nav>
-
-      {/* telefono: barra in basso, come un'app */}
-      <div className="md:hidden">
-        {more && rest.length > 0 && (
-          <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] z-40 px-3">
-            <div className="card mx-auto max-w-md space-y-3 p-3 shadow-2xl">
-              {groups
-                .map((g) => ({ ...g, items: g.items.filter((i) => rest.includes(i)) }))
-                .filter((g) => g.items.length > 0)
-                .map((g) => (
-                  <div key={g.title}>
-                    <p className="eyebrow px-2 pb-1 text-[0.6rem] text-muted">{g.title}</p>
-                    <div className="grid grid-cols-2 gap-1">
-                      {g.items.map((n) => (
-                        <Link
-                          key={n.href}
-                          href={n.href}
-                          className={cx("rounded-lg px-3 py-2.5 text-sm font-semibold", active(path, n.href) ? "bg-surface-2 text-text" : "text-muted")}
-                        >
-                          {n.label}
-                        </Link>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-            </div>
-          </div>
-        )}
-        <nav
-          aria-label="Area admin"
-          className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom,0px)] backdrop-blur"
-        >
-          <div className="mx-auto flex h-16 max-w-md items-stretch justify-around px-2">
-            <BarLink href="/admin" label="Oggi" on={active(path, "/admin")} />
-            <Link href={LIVE} className="flex flex-1 flex-col items-center justify-center gap-1 text-[0.7rem] font-bold text-loss">
-              <span className="flex size-7 items-center justify-center rounded-full bg-loss/15 ring-1 ring-loss/40">
-                <Dot />
-              </span>
-              Live
+    <nav aria-label="Area admin" className="admin-voci">
+      <Link href={LIVE} className="font-bold text-loss">
+        <Dot />
+        Statistiche live
+      </Link>
+      {visible(isAdmin).map((g) => (
+        <div key={g.title}>
+          <p>{g.title}</p>
+          {g.items.map((n) => (
+            <Link key={n.href} href={n.href} aria-current={active(path, n.href) ? "page" : undefined}>
+              {n.label}
             </Link>
-            {tabs.slice(1).map((href) => (
-              <BarLink key={href} href={href} label={tab(href).label} on={active(path, href)} />
-            ))}
-            {rest.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setMoreAt(more ? null : path)}
-                aria-expanded={more}
-                className={cx("flex flex-1 flex-col items-center justify-center gap-1 text-[0.7rem] font-semibold", more || rest.some((i) => active(path, i.href)) ? "text-text" : "text-muted")}
-              >
-                <span aria-hidden className="text-lg leading-none">
-                  ⋯
-                </span>
-                Altro
-              </button>
-            )}
-          </div>
-        </nav>
-      </div>
-    </>
+          ))}
+        </div>
+      ))}
+    </nav>
   );
 }
 
-function BarLink({ href, label, on }: { href: string; label: string; on: boolean }) {
+/** Telefono: tutte le pagine nel menu che entra da sinistra, lo stesso del sito. */
+export function AdminMenu({ isAdmin }: { isAdmin: boolean }) {
+  const path = usePathname();
+  const items = visible(isAdmin).flatMap((g) => g.items);
   return (
-    <Link
-      href={href}
-      aria-current={on ? "page" : undefined}
-      className={cx("flex flex-1 flex-col items-center justify-center gap-1 text-[0.7rem] font-semibold", on ? "text-text" : "text-muted")}
-    >
-      <span aria-hidden className={cx("h-1 w-6 rounded-full", on ? "bg-primary" : "bg-transparent")} />
-      {label}
-    </Link>
+    <Drawer title="Admin">
+      {(close) => (
+        <ul>
+          {items.map((n, i) => (
+            <li key={n.href} style={{ ["--i" as string]: i }}>
+              <Link href={n.href} onClick={close} className="press" draggable={false} aria-current={active(path, n.href) ? "page" : undefined}>
+                <MenuArt name={n.art} />
+                <span>
+                  <strong>{n.label}</strong>
+                  {n.text}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Drawer>
+  );
+}
+
+/** Telefono: barra in basso con le pagine di tutti i giorni. */
+export function AdminBar({ isAdmin }: { isAdmin: boolean }) {
+  const path = usePathname();
+  const items: { href: string; label: string; icon: ReactNode; adminOnly?: boolean }[] = [
+    { href: "/admin", label: "Oggi", icon: <IconHome /> },
+    { href: "/admin/partite", label: "Partite", icon: <IconCalendar />, adminOnly: true },
+    { href: LIVE, label: "Live", icon: <IconClock /> },
+    { href: "/admin/grafiche", label: "Grafiche", icon: <IconImage /> },
+    { href: "/admin/giocatori", label: "Giocatori", icon: <IconUsers />, adminOnly: true },
+  ];
+  return (
+    <nav aria-label="Area admin" className="barra pb-safe md:hidden">
+      <ul>
+        {items
+          .filter((i) => isAdmin || !i.adminOnly)
+          .map((i) => (
+            <li key={i.href}>
+              <Link href={i.href} aria-current={active(path, i.href) ? "page" : undefined} className={cx(i.href === LIVE && "!text-loss")}>
+                {i.icon}
+                {i.label}
+              </Link>
+            </li>
+          ))}
+      </ul>
+    </nav>
   );
 }

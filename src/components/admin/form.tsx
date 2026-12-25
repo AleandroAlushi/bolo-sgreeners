@@ -32,7 +32,7 @@ export function ActionForm({ action, children, className, submitLabel = "Salva",
         {children}
       </fieldset>
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={pending} className="rounded-full bg-primary px-4 py-1.5 text-sm font-semibold text-primary-ink disabled:opacity-50">
+        <button type="submit" disabled={pending} className="bottone !mx-0 disabled:opacity-50">
           {pending ? "Salvataggio…" : submitLabel}
         </button>
         {state && (
@@ -49,7 +49,7 @@ export function ConfirmButton({ children, message, className }: { children: Reac
   return (
     <button
       type="submit"
-      className={cx("rounded-full border border-loss/40 px-3 py-1 text-xs font-semibold text-loss hover:bg-loss/10", className)}
+      className={cx("tasto-piccolo text-loss", className)}
       onClick={(e) => {
         if (!confirm(message)) e.preventDefault();
       }}

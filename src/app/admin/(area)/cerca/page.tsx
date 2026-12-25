@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AdminSearch } from "@/components/admin/admin-search";
 import { requireAdmin } from "@/lib/admin/auth";
+import { PageHeader } from "@/components/ui";
 import { formatDate } from "@/lib/domain/format";
 
 /** Ricerca rapida nell'area admin: giocatori, staff, squadre e partite. */
@@ -35,7 +36,7 @@ export default async function AdminSearchPage({ searchParams }: PageProps<"/admi
 
   return (
     <>
-      <h1 className="display text-3xl">Cerca</h1>
+      <PageHeader title="Cerca" />
       <AdminSearch id="cerca-pagina" defaultValue={q} autoFocus />
       {!term ? (
         <p className="text-sm text-muted">Scrivi un nome, un soprannome o una squadra avversaria.</p>
@@ -44,12 +45,12 @@ export default async function AdminSearchPage({ searchParams }: PageProps<"/admi
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
           {groups.map((g) => (
-            <section key={g.title} className="card p-4">
-              <p className="eyebrow mb-2 text-muted">{g.title}</p>
-              <ul className="space-y-1">
+            <section key={g.title} className="pannello">
+              <h2 className="display text-3xl leading-none">{g.title}</h2>
+              <ul className="voci">
                 {g.items.map((i) => (
                   <li key={`${i.href}-${i.label}-${i.hint}`}>
-                    <Link href={i.href} className="block rounded-lg px-2 py-1.5 hover:bg-surface-2">
+                    <Link href={i.href} className="block">
                       <span className="font-semibold">{i.label}</span>
                       {i.hint && <span className="text-sm text-muted"> · {i.hint}</span>}
                     </Link>

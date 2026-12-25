@@ -8,6 +8,7 @@ import { removeRosterEntry, savePrivateProfile, saveRosterEntry } from "@/lib/ad
 import { requireAdmin } from "@/lib/admin/auth";
 import { formOptions } from "@/lib/admin/queries";
 import { publicMediaUrl } from "@/lib/media";
+import { PageHeader } from "@/components/ui";
 import type { Tables } from "@/lib/supabase/database.types";
 
 function RosterFields({ entry }: { entry?: Tables<"season_rosters"> }) {
@@ -62,9 +63,9 @@ export default async function AdminPlayerPage({ params }: PageProps<"/admin/gioc
   const free = opts.seasons.filter((s) => !(rosters.data ?? []).some((r) => r.season_id === s.id));
   return (
     <>
-      <h1 className="display text-3xl">
+      <PageHeader title={player.nickname || player.first_name}>
         {player.first_name} {player.last_name}
-      </h1>
+      </PageHeader>
       <AdminSection title="Anagrafica">
         <PlayerForm player={player} />
       </AdminSection>
@@ -78,7 +79,7 @@ export default async function AdminPlayerPage({ params }: PageProps<"/admin/gioc
         {(rosters.data ?? [])
           .sort((a, b) => seasonSlug(a.season_id).localeCompare(seasonSlug(b.season_id)))
           .map((r) => (
-            <div key={r.season_id} className="rounded-xl border border-border p-3">
+            <div key={r.season_id} className="voce">
               <div className="mb-2 flex items-center justify-between">
                 <p className="display text-lg">{seasonSlug(r.season_id)}</p>
                 <form action={removeRosterEntry.bind(null, r.season_id, id)}>
@@ -93,7 +94,7 @@ export default async function AdminPlayerPage({ params }: PageProps<"/admin/gioc
             </div>
           ))}
         {free.length > 0 && (
-          <div className="rounded-xl border border-dashed border-border p-3">
+          <div className="voce">
             <p className="mb-2 text-sm font-semibold">Aggiungi a un roster</p>
             <ActionForm action={saveRosterEntry} submitLabel="Aggiungi" encType="multipart/form-data">
               <input type="hidden" name="player_id" value={id} />

@@ -14,10 +14,10 @@ export default async function PlayersPage() {
   const sorted = [...players].sort((a, b) => (b.career?.games ?? 0) - (a.career?.games ?? 0) || a.last_name.localeCompare(b.last_name));
   return (
     <div>
-      <PageHeader eyebrow="Tutti i tempi" title="Giocatori">
+      <PageHeader title="Giocatori">
         {players.length} giocatori hanno vestito la maglia dei Bolo Sgreeners.
       </PageHeader>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="elenco pannello">
         {sorted.map((p) => (
           <PlayerCard
             key={p.id}
@@ -30,17 +30,17 @@ export default async function PlayersPage() {
             meta={[
               p.seasons.length ? `${p.seasons.length} ${p.seasons.length === 1 ? "stagione" : "stagioni"}` : null,
               p.career ? `${p.career.games} presenze` : null,
-              p.staffRoles.length ? `Staff · ${p.staffRoles.join(", ")}` : null,
+              p.staffRoles.length ? `staff (${p.staffRoles.join(", ")})` : null,
             ]
               .filter(Boolean)
-              .join(" · ")}
+              .join(", ")}
           />
         ))}
       </div>
       {staff.length > 0 && (
         <section className="mt-10">
           <SectionTitle>Staff</SectionTitle>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="elenco pannello">
             {[...staff]
               .sort((a, b) => b.seasons.length - a.seasons.length || a.lastName.localeCompare(b.lastName))
               .map((s) => (
@@ -51,7 +51,7 @@ export default async function PlayersPage() {
                   firstName={s.firstName}
                   lastName={s.lastName}
                   photoPath={s.photoPath}
-                  meta={[s.roles.join(", "), `${s.seasons.length} ${s.seasons.length === 1 ? "stagione" : "stagioni"}`].join(" · ")}
+                  meta={[s.roles.join(", "), `${s.seasons.length} ${s.seasons.length === 1 ? "stagione" : "stagioni"}`].join(", ")}
                 />
               ))}
           </div>

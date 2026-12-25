@@ -233,20 +233,20 @@ export function LiveChat({
   const showNameForm = canWrite && (!name || editingName);
 
   return (
-    <section className="card overflow-hidden" aria-label="Chat della diretta">
+    <section className="card chat overflow-hidden" aria-label="Chat della diretta">
       <div
         className={cx(
           "flex items-center justify-between gap-3 px-4 pt-3",
           collapsed && "pb-3",
         )}
       >
-        <p className="text-sm font-semibold">
-          💬 Chat {live ? "della diretta" : ""}
+        <p className="display text-4xl leading-none">
+          Chat
           {!chatOpen && (
-            <span className="ml-2 text-xs font-normal text-muted">chiusa</span>
+            <span className="chat-nota">chiusa</span>
           )}
           {collapsed && messages.length > 0 && (
-            <span className="ml-2 text-xs font-normal text-muted">
+            <span className="chat-nota">
               {messages.filter((m) => !m.hidden).length} messaggi
             </span>
           )}
@@ -257,10 +257,10 @@ export function LiveChat({
               type="button"
               onClick={toggleOpen}
               className={cx(
-                "rounded-full border px-2.5 py-1 text-xs font-semibold",
+                "min-h-11 px-2 text-sm font-bold",
                 chatOpen
-                  ? "border-loss/50 text-loss"
-                  : "border-primary/50 text-primary",
+                  ? "text-loss"
+                  : "text-primary",
               )}
             >
               {chatOpen ? "Chiudi la chat" : "Riapri la chat"}
@@ -271,7 +271,7 @@ export function LiveChat({
             onClick={toggleCollapsed}
             aria-expanded={!collapsed}
             aria-label={collapsed ? "Mostra la chat" : "Riduci la chat"}
-            className="grid size-8 place-items-center rounded-full bg-surface-2 text-lg font-bold leading-none text-text/80 hover:text-text"
+            className="grid size-11 place-items-center rounded-full bg-surface-2 text-lg font-bold leading-none text-text/80 hover:text-text"
           >
             {collapsed ? "+" : "−"}
           </button>
@@ -310,7 +310,7 @@ export function LiveChat({
                     {m.name === name && (
                       <span className="text-xs text-muted">(tu) </span>
                     )}
-                    <span className="text-xs tabular-nums text-muted">
+                    <span className="text-sm tabular-nums text-muted">
                       {time(m.created_at)}
                     </span>
                     <span
@@ -327,7 +327,7 @@ export function LiveChat({
                   <div
                     key={m.id}
                     className={cx(
-                      "text-sm leading-snug",
+                      "chat-riga",
                       m.hidden && "opacity-40",
                     )}
                   >
@@ -379,11 +379,11 @@ export function LiveChat({
 
           <div className="border-t border-border p-3">
             {!live ? (
-              <p className="text-center text-xs text-muted">
+              <p className="text-center text-muted">
                 La chat è aperta solo durante la diretta.
               </p>
             ) : !chatOpen ? (
-              <p className="text-center text-xs text-muted">
+              <p className="text-center text-muted">
                 La chat è stata chiusa.
               </p>
             ) : showNameForm ? (
@@ -408,11 +408,11 @@ export function LiveChat({
                     maxLength={24}
                     autoComplete="given-name"
                     placeholder="Il tuo nome"
-                    className="min-w-0 flex-1 rounded-xl border border-border bg-surface-2 px-3 py-2 text-base"
+                    className="min-w-0 flex-1 min-h-12 rounded-[0.625rem] border border-border bg-surface-2 px-3 text-base"
                   />
                   <button
                     type="submit"
-                    className="shrink-0 rounded-xl bg-primary px-4 py-2 font-bold text-primary-ink"
+                    className="bottone shrink-0"
                   >
                     Entra
                   </button>
@@ -433,20 +433,20 @@ export function LiveChat({
                   enterKeyHint="send"
                   aria-label="Messaggio"
                   placeholder={`Scrivi come ${name}…`}
-                  className="min-w-0 flex-1 rounded-xl border border-border bg-surface-2 px-3 py-2 text-base"
+                  className="min-w-0 flex-1 min-h-12 rounded-[0.625rem] border border-border bg-surface-2 px-3 text-base"
                 />
                 <button
                   type="submit"
                   disabled={sending || !draft.trim()}
-                  className="shrink-0 rounded-xl bg-primary px-4 py-2 font-bold text-primary-ink disabled:opacity-50"
+                  className="bottone shrink-0 disabled:opacity-50"
                 >
                   Invia
                 </button>
               </form>
             )}
-            {error && <p className="mt-2 text-xs text-loss">{error}</p>}
+            {error && <p className="mt-2 text-sm text-loss">{error}</p>}
             {canWrite && (
-              <p className="mt-2 text-[11px] leading-snug text-muted">
+              <p className="mt-2 text-sm leading-snug text-muted">
                 Scrivi con rispetto: ci leggono anche genitori e ragazzi. I
                 messaggi offensivi vengono tolti e chi esagera viene bloccato.
                 {name && !showNameForm && (

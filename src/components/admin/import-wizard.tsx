@@ -83,7 +83,7 @@ export function ImportWizard({ seasons, defaultSeasonId, competitions, teams, pl
     <div className="space-y-6">
       <form action={onAnalyze} className="card grid grid-cols-1 gap-3 p-4 sm:grid-cols-[10rem_1fr_auto] sm:items-end">
         <label className="space-y-1">
-          <span className="text-xs font-semibold uppercase tracking-wide text-muted">1. Stagione</span>
+          <span className="text-sm font-semibold text-muted">1. Stagione</span>
           <select name="season_id" defaultValue={defaultSeasonId ?? ""} className={inputCls} required>
             {seasons.map((s) => (
               <option key={s.id} value={s.id}>
@@ -93,10 +93,10 @@ export function ImportWizard({ seasons, defaultSeasonId, competitions, teams, pl
           </select>
         </label>
         <label className="space-y-1">
-          <span className="text-xs font-semibold uppercase tracking-wide text-muted">2. File HTML (Easy Stats)</span>
+          <span className="text-sm font-semibold text-muted">2. File HTML (Easy Stats)</span>
           <input name="file" type="file" accept=".html,.htm,text/html" required className={cx(inputCls, "file:mr-3 file:rounded-full file:border-0 file:bg-surface-3 file:px-3 file:py-1 file:text-text")} />
         </label>
-        <button disabled={pending} className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-ink disabled:opacity-50">
+        <button disabled={pending} className="bottone !mx-0 disabled:opacity-50">
           {pending && !preview ? "Analisi…" : "Analizza"}
         </button>
       </form>
@@ -133,7 +133,7 @@ export function ImportWizard({ seasons, defaultSeasonId, competitions, teams, pl
               <strong>{preview.report.own.rawName}</strong> {preview.report.own.score ?? "?"} – {preview.report.opponent.score ?? "?"}{" "}
               <strong>{preview.report.opponent.rawName}</strong> · {preview.report.date ?? "data non letta"}
             </p>
-            <p className="text-xs text-muted">
+            <p className="text-sm text-muted">
               Formato: {preview.report.formatVariant} · parser {preview.report.parser} v{preview.report.parserVersion} · statistiche:{" "}
               {preview.report.availableStats.join(", ")}
               {preview.report.periods.length > 0 && ` · parziali: ${preview.report.periods.map((p) => `${p.own}-${p.opponent}`).join(", ")}`}
@@ -201,7 +201,7 @@ export function ImportWizard({ seasons, defaultSeasonId, competitions, teams, pl
 
           <section className="card space-y-3 p-4">
             <h2 className="display text-xl">5. Giocatori</h2>
-            <p className="text-xs text-muted">
+            <p className="text-sm text-muted">
               I nomi riconosciuti dagli alias sono già associati. Per i nomi nuovi scegli il giocatore (verrà salvato come alias) oppure
               crea esplicitamente un nuovo giocatore.
             </p>
@@ -231,7 +231,7 @@ export function ImportWizard({ seasons, defaultSeasonId, competitions, teams, pl
                           ) : p.participation === "dnp" ? (
                             <Badge>0 min</Badge>
                           ) : (
-                            <span className="text-xs text-muted">{formatMadeAttempted(p.stats.fgm, p.stats.fga)}</span>
+                            <span className="text-sm text-muted">{formatMadeAttempted(p.stats.fgm, p.stats.fga)}</span>
                           )}{" "}
                           {m.status !== "matched" && <Badge tone={m.status === "ambiguous" ? "warning" : "loss"}>{m.status === "ambiguous" ? "ambiguo" : "nuovo"}</Badge>}
                         </td>
@@ -284,7 +284,7 @@ export function ImportWizard({ seasons, defaultSeasonId, competitions, teams, pl
             <button
               onClick={onConfirm}
               disabled={pending || unresolved > 0 || !matchId || (selected?.hasStats === true && !overwrite)}
-              className="rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-ink disabled:opacity-40"
+              className="bottone !mx-0 disabled:opacity-40"
             >
               {pending ? "Importazione…" : "6. Conferma importazione"}
             </button>

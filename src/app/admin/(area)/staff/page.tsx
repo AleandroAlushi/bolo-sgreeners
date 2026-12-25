@@ -6,6 +6,7 @@ import { removeSeasonStaff, savePrivateProfile, saveSeasonStaff, saveSeasonStaff
 import { publicMediaUrl } from "@/lib/media";
 import { requireAdmin } from "@/lib/admin/auth";
 import { formOptions } from "@/lib/admin/queries";
+import { PageHeader } from "@/components/ui";
 import type { Tables } from "@/lib/supabase/database.types";
 
 const ROLES = ["Allenatore", "Vice allenatore", "Dirigente accompagnatore", "Statistiche", "Preparatore atletico"];
@@ -57,13 +58,13 @@ export default async function AdminStaffPage() {
   const seasons = [...opts.seasons].sort((a, b) => b.slug.localeCompare(a.slug));
   return (
     <>
-      <h1 className="display text-3xl">Staff</h1>
+      <PageHeader title="Staff" />
       <AdminSection title="Staff per stagione" description="Chi fa parte dello staff in ogni stagione e con quale ruolo (l'ordine decide la posizione nella pagina).">
         {seasons.map((s) => {
           const rows = (roles.data ?? []).filter((r) => r.season_id === s.id);
           return (
-            <div key={s.id} className="rounded-xl border border-border p-3">
-              <p className="display mb-2 text-lg">{s.slug}</p>
+            <div key={s.id} className="voce">
+              <p className="display mb-1 text-3xl leading-none text-accent">{s.slug}</p>
               {rows.length === 0 && <p className="text-sm text-muted">Nessuno.</p>}
               <ul className="space-y-1">
                 {rows.map((r) => (
@@ -104,7 +105,7 @@ export default async function AdminStaffPage() {
             </div>
           );
         })}
-        <div className="rounded-xl border border-dashed border-border p-3">
+        <div className="voce">
           <p className="mb-2 text-sm font-semibold">Aggiungi un ruolo</p>
           <ActionForm action={saveSeasonStaff} submitLabel="Aggiungi">
             <Grid cols={4}>
@@ -144,13 +145,13 @@ export default async function AdminStaffPage() {
 
       <AdminSection title="Persone" description="La data di nascita è riservata: la vedono solo l'admin e gli account della squadra.">
         {members.map((m) => (
-          <div key={m.id} className="space-y-3 rounded-xl border border-border p-3">
+          <div key={m.id} className="space-y-3 voce">
             <p className="display text-lg">{m.display_name}</p>
             <ActionForm action={saveStaffMember} encType="multipart/form-data">
               <StaffFields member={m} players={opts.players} />
             </ActionForm>
             {m.player_id ? (
-              <p className="text-xs text-muted">Data di nascita: si inserisce nella scheda giocatore.</p>
+              <p className="text-sm text-muted">Data di nascita: si inserisce nella scheda giocatore.</p>
             ) : (
               <ActionForm action={savePrivateProfile} submitLabel="Salva data">
                 <input type="hidden" name="staff_id" value={m.id} />

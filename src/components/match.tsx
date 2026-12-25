@@ -74,55 +74,37 @@ export function matchSubtitle(m: MatchView) {
   return [m.competition_short_name ?? m.competition_name, roundText(m)].filter(Boolean).join(" · ");
 }
 
-/** Riga compatta del calendario. */
+/** Riga del calendario: data grande, avversario, risultato. Le nostre partite hanno più peso delle altre. */
 export function MatchRow({ match: m, showPhase = true }: { match: MatchView; showPhase?: boolean }) {
   const own = m.involves_own_team;
   const [day, month] = m.match_date ? formatDate(m.match_date, "day-month").split(" ") : ["—", "da fissare"];
   const played = m.status === "played" || m.status === "forfeit";
   return (
-    <Link
-      href={`/partite/${m.id}`}
-      className={cx(
-        "group flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-surface-2",
-        own && "bg-primary/[0.04] ring-1 ring-primary/15",
+    <Link href={`/partite/${m.id}`} className="riga-partita press" data-nostra={own ? "" : undefined} data-esito={own ? (m.own_result ?? undefined) : undefined}>
+      <span className="riga-data">
+        <b className="display">{day}</b>
+        {month ?? ""}
+      </span>
+      {own && m.opponent_name ? (
+        <TeamBadge name={m.opponent_name} slug={m.opponent_slug} logo={m.own_side === "home" ? m.away_team_logo : m.home_team_logo} size={40} />
+      ) : (
+        <span />
       )}
-    >
-      <div className="w-12 shrink-0 text-center">
-        <p className="display text-lg leading-none">{day}</p>
-        <p className="text-[0.65rem] uppercase tracking-wide text-muted">{month ?? ""}</p>
-      </div>
-      {own && m.opponent_name && (
-        <TeamBadge name={m.opponent_name} slug={m.opponent_slug} logo={m.own_side === "home" ? m.away_team_logo : m.home_team_logo} size={32} />
-      )}
-      <div className="min-w-0 flex-1">
-        {own ? (
-          <p className="truncate font-semibold">
-            <span className="text-muted">{m.own_side === "home" ? "vs" : m.own_side === "away" ? "@" : "vs"}</span>{" "}
-            {m.opponent_name}
-          </p>
-        ) : (
-          <p className="truncate font-semibold">
-            {m.home_team_name} <span className="text-muted">–</span> {m.away_team_name}
-          </p>
-        )}
-        <p className="truncate text-xs text-muted">
-          {showPhase && matchSubtitle(m)}
-          {own && m.home_away_confirmed && <> · {m.own_side === "home" ? "Casa" : "Trasferta"}</>}
-          {m.verification === "to_verify" && <span className="text-warning"> · da verificare</span>}
-        </p>
-      </div>
-      <div className="shrink-0 text-right">
+      <span className="riga-chi">
+        <b>{own ? m.opponent_name : `${m.home_team_name} – ${m.away_team_name}`}</b>
+        {[showPhase && matchSubtitle(m), own && m.home_away_confirmed && (m.own_side === "home" ? "in casa" : "in trasferta")].filter(Boolean).join(", ")}
+        {m.verification === "to_verify" && <span className="text-warning"> da verificare</span>}
+      </span>
+      <span className="riga-esito">
         {played ? (
-          <div className="flex items-center gap-2">
-            <span className="display text-xl tabular-nums">
-              {own ? `${m.own_score}–${m.opponent_score}` : `${m.home_score}–${m.away_score}`}
-            </span>
-            <ResultBadge result={m.own_result} />
-          </div>
+          <>
+            <b className="display tabular-nums">{own ? `${m.own_score}–${m.opponent_score}` : `${m.home_score}–${m.away_score}`}</b>
+            {own && m.own_result && <span>{m.own_result === "W" ? "vinta" : "persa"}</span>}
+          </>
         ) : (
-          <span className="text-sm text-muted">{m.status === "scheduled" ? (formatTime(m.start_time) ?? "da giocare") : statusLabel(m.status)}</span>
+          <span className="tabular-nums">{m.status === "scheduled" ? (formatTime(m.start_time) ?? "da giocare") : statusLabel(m.status)}</span>
         )}
-      </div>
+      </span>
     </Link>
   );
 }

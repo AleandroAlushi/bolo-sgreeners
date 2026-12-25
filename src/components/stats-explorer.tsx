@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { PER_30_MIN_MINUTES, per30, per30Minutes, type StatDefinition, type TotalsRow } from "@/lib/domain/stats";
-import { Leaderboard, TotalsTable, type PlayerRef, type TotalsMode } from "./stats";
+import { LeaderList, TotalsTable, type PlayerRef, type TotalsMode } from "./stats";
 import { SectionTitle, cx } from "./ui";
 
 const per30Rank = (r: TotalsRow) => {
@@ -33,7 +33,7 @@ const MODES: { id: TotalsMode; label: string }[] = [
 /** Scelta tra totali/medie a partita e valori per 30 minuti. */
 export function ModeToggle({ mode, onChange }: { mode: TotalsMode; onChange: (m: TotalsMode) => void }) {
   return (
-    <div role="group" aria-label="Tipo di statistiche" className="inline-flex rounded-full border border-border bg-surface p-1">
+    <div role="group" aria-label="Tipo di statistiche" className="linguette">
       {MODES.map((m) => (
         <button
           key={m.id}
@@ -76,7 +76,7 @@ export function StatsExplorer({ defs, seasonRows, competitionRows, competitions,
   return (
     <div className="space-y-6">
       <div className="space-y-3">
-        <div role="group" aria-label="Sezioni delle statistiche" className="grid grid-flow-col auto-cols-fr rounded-2xl border border-border bg-surface p-1">
+        <div role="group" aria-label="Sezioni delle statistiche" className="linguette">
           {views.map((v) => (
             <button
               key={v.id}
@@ -91,7 +91,7 @@ export function StatsExplorer({ defs, seasonRows, competitionRows, competitions,
         </div>
         {view !== "record" && competitions.length > 1 && (
           <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-            <div className="inline-flex min-w-max rounded-full border border-border bg-surface p-1">
+            <div className="linguette">
               {[{ id: "all", name: allLabel }, ...competitions].map((c) => (
                 <button
                   key={c.id}
@@ -109,12 +109,7 @@ export function StatsExplorer({ defs, seasonRows, competitionRows, competitions,
 
       {view === "leader" && (
         <section>
-          <SectionTitle eyebrow="Classifiche">Leader</SectionTitle>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {boards.map((d) => (
-              <Leaderboard key={d.key} def={d} rows={rows} players={players} />
-            ))}
-          </div>
+          <LeaderList defs={boards} rows={rows} players={players} />
         </section>
       )}
 

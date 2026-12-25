@@ -50,7 +50,7 @@ export function CutoutManager({ seasonId, players }: { seasonId: string; players
             for (const p of missing) await process(p, p.photo!);
             setRunning(false);
           }}
-          className="rounded-full bg-primary px-4 py-1.5 text-sm font-semibold text-primary-ink disabled:opacity-50"
+          className="bottone !mx-0 disabled:opacity-50"
         >
           {running ? "Scontorno in corso…" : `Scontorna le foto che mancano (${missing.length})`}
         </button>
@@ -69,21 +69,21 @@ export function CutoutManager({ seasonId, players }: { seasonId: string; players
                   // eslint-disable-next-line @next/next/no-img-element -- foto della stagione
                   <img src={p.photo} alt="" className="h-full w-full object-cover opacity-60" />
                 ) : (
-                  <span className="pb-6 text-xs text-white/80">Nessuna foto</span>
+                  <span className="pb-6 text-sm text-white/80">Nessuna foto</span>
                 )}
               </div>
               <p className="truncate text-sm font-semibold">
                 {p.jersey && <span className="text-muted">#{p.jersey} </span>}
                 {p.name}
               </p>
-              <p className="text-xs text-muted">{s.busy ? "Scontorno…" : s.error ? <span className="text-loss">{s.error}</span> : shown ? "Scontorno pronto" : p.photo ? "Da scontornare" : "Carica una foto"}</p>
+              <p className="text-sm text-muted">{s.busy ? "Scontorno…" : s.error ? <span className="text-loss">{s.error}</span> : shown ? "Scontorno pronto" : p.photo ? "Da scontornare" : "Carica una foto"}</p>
               <div className="flex flex-wrap gap-2">
                 {p.photo && (
-                  <button type="button" disabled={s.busy || running} onClick={() => process(p, p.photo!)} className="rounded-full border border-border px-3 py-1 text-xs font-semibold disabled:opacity-50">
+                  <button type="button" disabled={s.busy || running} onClick={() => process(p, p.photo!)} className="tasto-piccolo disabled:opacity-50">
                     {shown ? "Rifai" : "Scontorna"}
                   </button>
                 )}
-                <label className="cursor-pointer rounded-full border border-border px-3 py-1 text-xs font-semibold">
+                <label className="cursor-pointer tasto-piccolo">
                   Altra foto
                   <input
                     type="file"

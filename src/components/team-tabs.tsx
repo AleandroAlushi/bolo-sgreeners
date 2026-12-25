@@ -8,8 +8,8 @@ export function TeamTabs({ seasonSlug, active }: { seasonSlug: string; active: "
     { key: "staff", href: `/stagioni/${seasonSlug}/squadra/staff`, label: "Staff" },
   ] as const;
   return (
-    <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-      <div className="inline-flex rounded-full border border-border bg-surface p-1">
+    <div className="mb-5 mt-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="linguette">
         {tabs.map((t) => (
           <Link
             key={t.key}

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { WHATS_NEW } from "@/lib/whats-new";
+import { MenuArt } from "./scene/menu-art";
 import { useDialogFocus } from "./use-dialog-focus";
 
 const KEY = "sg-novita-vista";
@@ -54,10 +55,10 @@ export function WhatsNew({ seasonSlug }: { seasonSlug: string | null }) {
         aria-modal="true"
         aria-labelledby="novita-titolo"
         onClick={(e) => e.stopPropagation()}
-        className="card relative max-h-[85dvh] w-full max-w-md overflow-y-auto p-5 shadow-2xl shadow-black/50 [animation:novita-in_.35s_ease-out]"
+        className="foglio relative max-h-[85dvh] w-full max-w-md overflow-y-auto p-5 shadow-2xl shadow-black/50 [animation:novita-in_.35s_ease-out]"
       >
         <div aria-hidden className="absolute inset-x-0 top-0 h-1 rounded-t-[inherit] bg-[image:var(--sg-neon-line)]" />
-        <p className="eyebrow text-secondary">Aggiornamento · {WHATS_NEW.date}</p>
+        <p className="eyebrow text-secondary">{WHATS_NEW.date}</p>
         <h2 id="novita-titolo" className="display mt-1 text-4xl leading-none">
           Novità sul sito
         </h2>
@@ -66,9 +67,7 @@ export function WhatsNew({ seasonSlug }: { seasonSlug: string | null }) {
             const href = item.section && seasonSlug ? `/stagioni/${seasonSlug}/${item.section}` : null;
             const body = (
               <>
-                <span aria-hidden className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-surface-2 text-lg">
-                  {item.emoji}
-                </span>
+                <MenuArt name={item.art} className="art-piccola" />
                 <span className="min-w-0">
                   <span className="block font-semibold leading-tight">{item.title}</span>
                   <span className="mt-0.5 block text-sm text-muted">{item.text}</span>

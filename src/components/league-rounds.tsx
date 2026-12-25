@@ -72,20 +72,20 @@ function ResultRow({ m, recovery }: { m: LeagueResult; recovery: boolean }) {
       <div className="space-y-1.5">
         {teams.map((t, i) => (
           <div key={i} className="flex items-center gap-2.5">
-            <TeamBadge name={t.name ?? "?"} own={t.isOwn} logo={t.logo} size={26} />
+            <TeamBadge name={t.name ?? "?"} own={t.isOwn} logo={t.logo} size={32} />
             <span
               className={cx(
-                "min-w-0 flex-1 truncate text-sm",
+                "min-w-0 flex-1 truncate text-[1.0625rem]",
                 t.isOwn ? "font-bold text-primary" : t.won ? "font-semibold text-text" : "text-text/75",
               )}
             >
               {t.name}
             </span>
-            {done && <span className={cx("display text-xl leading-none tabular-nums", t.won ? "text-text" : "text-text/50")}>{t.score}</span>}
+            {done && <span className={cx("display text-3xl leading-none tabular-nums", t.won ? "text-text" : "text-text/50")}>{t.score}</span>}
           </div>
         ))}
       </div>
-      <p className="mt-1.5 truncate text-[0.7rem] text-muted">
+      <p className="mt-1.5 truncate text-[0.9375rem] text-muted">
         {[
           m.match_date ? formatDate(m.match_date) : "Data da definire",
           !done && m.start_time ? formatTime(m.start_time) : null,
@@ -95,11 +95,11 @@ function ResultRow({ m, recovery }: { m: LeagueResult; recovery: boolean }) {
         ]
           .filter(Boolean)
           .join(" · ")}
-        {m.href && <span className="float-right text-primary">›</span>}
+        {m.href && <span className="float-right text-accent">›</span>}
       </p>
     </>
   );
-  const box = cx("block rounded-xl px-3 py-2.5", own ? "bg-primary/[0.07] ring-1 ring-primary/30" : "bg-surface-2/40");
+  const box = cx("giornata-partita", own && "giornata-nostra");
   return (
     <li>
       {m.href ? (
@@ -149,7 +149,7 @@ export function LeagueRounds({ results, competitions }: { results: LeagueResult[
     <div className="space-y-3">
       {comps.length > 1 && (
         <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-          <div className="inline-flex min-w-max rounded-full border border-border bg-surface p-1">
+          <div className="linguette">
             {comps.map((c) => (
               <button
                 key={c.id}
@@ -163,7 +163,7 @@ export function LeagueRounds({ results, competitions }: { results: LeagueResult[
           </div>
         </div>
       )}
-      <div className="card p-3 sm:p-4">
+      <div className="pannello">
         <div className="mb-3 flex items-center justify-between gap-2">
           <button
             onClick={() => setPicked({ comp: compId, index: Math.max(0, index - 1) })}
@@ -174,7 +174,7 @@ export function LeagueRounds({ results, competitions }: { results: LeagueResult[
             ‹
           </button>
           <div className="text-center">
-            <p className="display text-2xl leading-none">{round.label}</p>
+            <p className="display text-4xl leading-none">{round.label}</p>
             <p className="text-xs text-muted">
               {round.matches.filter(played).length}/{round.matches.length} risultati
             </p>
@@ -188,25 +188,22 @@ export function LeagueRounds({ results, competitions }: { results: LeagueResult[
             ›
           </button>
         </div>
-        <div className="-mx-1 mb-3 overflow-x-auto px-1">
-          <div className="flex min-w-max gap-1">
+        <div className="mb-3">
+          <div className="linguette">
             {rounds.map((r, i) => (
               <button
                 key={r.key}
                 onClick={() => setPicked({ comp: compId, index: i })}
                 aria-pressed={i === index}
                 title={r.label}
-                className={cx(
-                  "rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums",
-                  i === index ? "bg-secondary text-on-accent" : r.matches.every(played) ? "bg-surface-2 text-text/80" : "text-muted",
-                )}
+                className={cx("tabular-nums", !r.matches.every(played) && "opacity-60")}
               >
                 {chipLabel(r.label)}
               </button>
             ))}
           </div>
         </div>
-        <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-x-12 md:grid-cols-2">
           {round.matches.map((m) => (
             <ResultRow key={m.id} m={m} recovery={isRecovery(m, round)} />
           ))}

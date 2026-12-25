@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { vapidKeyBytes } from "@/lib/push";
 import { browserClient } from "@/lib/supabase/browser";
+import { Icona } from "./scene/icona";
 import { cx } from "./ui";
 
 type State = "loading" | "unsupported" | "ios-install" | "denied" | "off" | "on" | "busy";
@@ -81,13 +82,11 @@ export function NotifyToggle({ className }: { className?: string }) {
 
   if (!mounted || state === "loading" || state === "unsupported") return null;
   return (
-    <div className={cx("card flex flex-wrap items-center gap-3 p-4", className)}>
-      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/15 text-xl" aria-hidden>
-        🔔
-      </span>
+    <div className={cx("avviso pannello", className)} data-attive={state === "on" ? "" : undefined}>
+      <Icona name="campanella" size={56} />
       <div className="min-w-0 flex-1">
-        <p className="font-semibold">Notifiche delle partite</p>
-        <p className="text-xs text-muted">
+        <p className="display">Notifiche delle partite</p>
+        <p>
           {state === "ios-install"
             ? "Su iPhone arrivano solo all'app: tocca Condividi → «Aggiungi alla schermata Home», apri il sito da lì e attivale."
             : state === "denied"

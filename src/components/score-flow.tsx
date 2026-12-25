@@ -67,8 +67,8 @@ export function ScoreFlowChart({ flow, ownName, opponentName }: { flow: ScoreFlo
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
-          <span className="text-primary">● {ownName}</span>
-          <span className="text-secondary">● {opponentName}</span>
+          <span className="font-bold text-accent">{ownName}</span>
+          <span className="font-bold text-secondary">{opponentName}</span>
           {best > 0 && <span className="text-muted">Massimo vantaggio +{best}</span>}
           {worst < 0 && <span className="text-muted">Massimo svantaggio {worst}</span>}
         </p>
@@ -100,7 +100,7 @@ export function ScoreFlowChart({ flow, ownName, opponentName }: { flow: ScoreFlo
       <p className={cx("min-h-5 text-sm tabular-nums", !h && "text-muted")}>
         {h ? (
           <>
-            <span className="text-muted">{moment(flow, h.x, hover!)}</span> · <span className="font-semibold text-primary">{h.own}</span>-<span className="font-semibold text-secondary">{h.opp}</span>{" "}
+            <span className="text-muted">{moment(flow, h.x, hover!)}</span> · <span className="font-semibold text-accent">{h.own}</span>-<span className="font-semibold text-secondary">{h.opp}</span>{" "}
             <span className="text-muted">({h.own - h.opp > 0 ? `+${h.own - h.opp}` : h.own - h.opp})</span>
           </>
         ) : (
@@ -135,13 +135,13 @@ export function ScoreFlowChart({ flow, ownName, opponentName }: { flow: ScoreFlo
               {l}
             </text>
           ))}
-          <path d={path("opp")} fill="none" stroke="var(--sg-secondary)" strokeWidth={2.5} strokeLinejoin="round" />
-          <path d={path("own")} fill="none" stroke="var(--sg-primary)" strokeWidth={2.5} strokeLinejoin="round" />
+          <path d={path("opp")} fill="none" className="traccia" pathLength={1} stroke="var(--sg-secondary)" strokeWidth={3} strokeLinejoin="round" />
+          <path d={path("own")} fill="none" className="traccia" pathLength={1} stroke="var(--sg-accent)" strokeWidth={4} strokeLinejoin="round" />
           {h && (
             <g>
               <line x1={x(h.x)} x2={x(h.x)} y1={pad.t} y2={H - pad.b} stroke="currentColor" className="text-text/40" strokeDasharray="3 3" />
               <circle cx={x(h.x)} cy={y(h.opp)} r={4.5} fill="var(--sg-secondary)" />
-              <circle cx={x(h.x)} cy={y(h.own)} r={4.5} fill="var(--sg-primary)" />
+              <circle cx={x(h.x)} cy={y(h.own)} r={4.5} fill="var(--sg-accent)" />
             </g>
           )}
         </svg>

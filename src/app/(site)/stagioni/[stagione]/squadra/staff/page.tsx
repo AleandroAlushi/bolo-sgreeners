@@ -41,7 +41,7 @@ async function Staff({ params }: { params: Promise<{ stagione: string }> }) {
         <EmptyState title="Staff non disponibile">Lo staff di questa stagione non è ancora stato inserito.</EmptyState>
       ) : (
         <PhotoViewer photos={withPhoto.map((s) => ({ url: publicMediaUrl(s.season_photo_path)!, caption: `${s.first_name} ${s.last_name} · ${s.role} · ${season.slug}` }))}>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          <div className="parete-foto">
             {staff.map((s) => (
             <StaffCard
               key={`${s.staff_id}-${s.role}`}

@@ -32,10 +32,10 @@ const CROPS = [
 
 function Block({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
-    <div className="space-y-2 rounded-xl border border-border p-3">
+    <div className="space-y-2 voce">
       <div>
         <p className="text-sm font-semibold">{title}</p>
-        {hint && <p className="text-xs text-muted">{hint}</p>}
+        {hint && <p className="text-sm text-muted">{hint}</p>}
       </div>
       {children}
     </div>
@@ -54,7 +54,7 @@ function Thumb({ src, video, label }: { src: string | null; video?: boolean; lab
 
 function FilePick({ label, accept, disabled, onPick }: { label: string; accept: string; disabled?: boolean; onPick: (f: File) => void }) {
   return (
-    <label className={cx("inline-flex cursor-pointer items-center rounded-full border border-border px-3 py-1.5 text-sm font-semibold hover:border-primary/50", disabled && "pointer-events-none opacity-50")}>
+    <label className={cx("inline-flex cursor-pointer items-center tasto-piccolo", disabled && "pointer-events-none opacity-50")}>
       {label}
       <input
         type="file"
@@ -165,7 +165,7 @@ function PersonMedia({ p, seasonId, seasonSlug }: { p: MediaPerson; seasonId: st
           <div className="flex items-end gap-3">
             <Thumb src={p.video} video label={p.seasonPhoto ? "solo foto" : "nessuno"} />
             <div className="space-y-2">
-              <select value={crop} onChange={(e) => setCrop(e.target.value)} aria-label="Taglio del video" className="w-full rounded-lg border border-border bg-surface px-2 py-1 text-xs">
+              <select value={crop} onChange={(e) => setCrop(e.target.value)} aria-label="Taglio del video" className="w-full rounded-lg border border-border bg-surface px-2 py-1 text-sm">
                 {CROPS.map((c) => (
                   <option key={c.value} value={c.value}>
                     Taglio: {c.label}
@@ -175,12 +175,12 @@ function PersonMedia({ p, seasonId, seasonSlug }: { p: MediaPerson; seasonId: st
               <div className="flex flex-wrap gap-2">
                 <FilePick label={p.video ? "Cambia video" : "Carica video"} accept="video/*" disabled={busy || !mp4} onPick={uploadVideo} />
                 {p.video && (
-                  <button type="button" disabled={busy} onClick={removeVideo} className="text-xs font-semibold text-loss hover:underline">
+                  <button type="button" disabled={busy} onClick={removeVideo} className="text-sm font-semibold text-loss hover:underline">
                     Togli
                   </button>
                 )}
               </div>
-              {!mp4 && <p className="text-xs text-warning">Per i video usa Safari sull&apos;iPhone o un Chrome aggiornato.</p>}
+              {!mp4 && <p className="text-sm text-warning">Per i video usa Safari sull&apos;iPhone o un Chrome aggiornato.</p>}
             </div>
           </div>
         </Block>
@@ -198,7 +198,7 @@ function PersonMedia({ p, seasonId, seasonSlug }: { p: MediaPerson; seasonId: st
               {(p.gallery ?? []).map((g) => (
                 <div key={g} className="space-y-1 text-center">
                   <Thumb src={g} label="" />
-                  <button type="button" disabled={busy} onClick={() => removeGame(g)} className="text-xs font-semibold text-loss hover:underline">
+                  <button type="button" disabled={busy} onClick={() => removeGame(g)} className="text-sm font-semibold text-loss hover:underline">
                     Togli
                   </button>
                 </div>
@@ -242,9 +242,9 @@ export function MediaManager({ people, seasonId, seasonSlug }: { people: MediaPe
               )}
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-semibold">{p.name}</span>
-                <span className="block text-xs text-muted">{p.sub}</span>
+                <span className="block text-sm text-muted">{p.sub}</span>
               </span>
-              <span className="flex flex-wrap justify-end gap-1 text-[0.65rem] font-semibold uppercase tracking-wide">
+              <span className="flex flex-wrap justify-end gap-1 text-[0.8rem] font-semibold">
                 <span className={cx("rounded-full px-2 py-0.5", p.video ? "bg-win/15 text-win" : "bg-surface-2 text-muted")}>video</span>
                 {p.kind === "player" && <span className={cx("rounded-full px-2 py-0.5", p.cutout ? "bg-win/15 text-win" : "bg-surface-2 text-muted")}>scontorno</span>}
                 {p.kind === "player" && (p.gallery?.length ?? 0) > 0 && <span className="rounded-full bg-surface-2 px-2 py-0.5 text-muted">{p.gallery!.length} in partita</span>}

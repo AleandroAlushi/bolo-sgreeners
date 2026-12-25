@@ -36,9 +36,9 @@ export function CalendarView({ matches }: { matches: MatchView[] }) {
         </label>
       )}
       {groups.map((g) => (
-        <section key={g.title}>
-          <h2 className="display mb-2 mt-4 text-2xl">{g.title}</h2>
-          <div className="card divide-y divide-border/60 p-1">
+        <section key={g.title} className="mese">
+          <h2 className="display">{g.title}</h2>
+          <div className="pannello">
             {g.items.map((m) => (
               <MatchRow key={m.id} match={m} />
             ))}

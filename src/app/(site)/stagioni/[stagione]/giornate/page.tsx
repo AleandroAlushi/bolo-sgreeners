@@ -17,7 +17,9 @@ async function Rounds({ params }: { params: Promise<{ stagione: string }> }) {
   const results = await getRoundMatches(season.id, season.slug);
   return (
     <div className="space-y-4">
-      <CalendarTabs season={season.slug} active="giornate" />
+      <div className="scena">
+        <CalendarTabs season={season.slug} active="giornate" />
+      </div>
       {results.length === 0 ? (
         <EmptyState title="Giornate non disponibili">Per questa stagione non ci sono i risultati del girone.</EmptyState>
       ) : (

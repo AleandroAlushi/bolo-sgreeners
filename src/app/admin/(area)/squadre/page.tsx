@@ -1,6 +1,6 @@
 import { AdminSection, Field, Grid, Input, Textarea } from "@/components/admin/fields";
 import { ActionForm } from "@/components/admin/form";
-import { Badge } from "@/components/ui";
+import { Badge, PageHeader } from "@/components/ui";
 import { publicMediaUrl } from "@/lib/media";
 import { saveTeam } from "@/lib/admin/actions";
 import { requireAdmin } from "@/lib/admin/auth";
@@ -48,11 +48,11 @@ export default async function TeamsPage() {
   const { data: teams } = await supabase.from("teams").select("*").order("name");
   return (
     <>
-      <h1 className="display text-3xl">Squadre</h1>
-      <AdminSection title="Squadre" description="Il nome ufficiale di ogni stagione (con gli sponsor) si imposta nelle competizioni.">
+      <PageHeader title="Squadre" />
+      <AdminSection title="Tutte le squadre" description="Il nome ufficiale di ogni stagione (con gli sponsor) si imposta nelle competizioni.">
         <div className="space-y-2">
           {(teams ?? []).map((t) => (
-            <details key={t.id} className="rounded-xl border border-border p-3">
+            <details key={t.id} className="voce">
               <summary className="cursor-pointer font-semibold">
                 {t.name} {t.is_own_team && <Badge tone="primary">noi</Badge>}
               </summary>

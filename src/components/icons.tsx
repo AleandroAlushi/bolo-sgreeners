@@ -30,6 +30,9 @@ export const IconTrophy = (p: IconProps) => (
 export const IconUsers = (p: IconProps) => (
   <svg {...base(p)}><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2A6.5 6.5 0 0 1 21.5 20" /></svg>
 );
+export const IconImage = (p: IconProps) => (
+  <svg {...base(p)}><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="8.5" cy="9.5" r="1.6" /><path d="m4 18 5.5-5 3.5 3 3-2.5 4 3.5" /></svg>
+);
 export const IconChart = (p: IconProps) => (
   <svg {...base(p)}><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg>
 );

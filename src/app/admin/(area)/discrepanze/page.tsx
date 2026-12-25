@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Field, Input, Select } from "@/components/admin/fields";
 import { ActionForm } from "@/components/admin/form";
-import { Badge } from "@/components/ui";
+import { Badge, PageHeader } from "@/components/ui";
 import { updateConflict } from "@/lib/admin/actions";
 import { requireAdmin } from "@/lib/admin/auth";
 
@@ -19,17 +19,18 @@ export default async function ConflictsPage({ searchParams }: PageProps<"/admin/
   const src = (id: string | null) => (sources ?? []).find((s) => s.id === id);
   return (
     <>
-      <Link href="/admin/archivio" className="text-sm text-muted hover:text-text">
-        ← Archivio
-      </Link>
-      <h1 className="display text-3xl">Discrepanze tra fonti</h1>
-      <p className="text-sm text-muted">
+      <PageHeader title="Discrepanze">
+        <Link href="/admin/archivio" className="inline-flex min-h-11 items-center font-semibold hover:underline">
+          Torna all&apos;archivio
+        </Link>
+      </PageHeader>
+      <p className="pannello text-muted">
         Vale sempre la fonte primaria (CSI per risultati e calendario, HTML per le statistiche). Le discrepanze non vengono mai risolte
         automaticamente: qui puoi verificarle e annotarle.
       </p>
-      <div className="flex gap-1">
+      <div className="linguette">
         {Object.entries(STATUSES).map(([k, label]) => (
-          <Link key={k} href={`/admin/discrepanze?stato=${k}`} className={`rounded-full px-3 py-1 text-sm font-semibold ${k === status ? "bg-primary text-primary-ink" : "bg-surface-2 text-muted"}`}>
+          <Link key={k} href={`/admin/discrepanze?stato=${k}`} aria-current={k === status ? "page" : undefined}>
             {label}
           </Link>
         ))}
@@ -52,11 +53,11 @@ export default async function ConflictsPage({ searchParams }: PageProps<"/admin/
               <p className="text-sm">{c.description}</p>
               <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
                 <div className="rounded-lg bg-surface-2 p-2">
-                  <dt className="text-xs text-muted">Primaria {src(c.primary_source_id) ? `· ${src(c.primary_source_id)!.label}` : ""}</dt>
+                  <dt className="text-sm text-muted">Primaria {src(c.primary_source_id) ? `· ${src(c.primary_source_id)!.label}` : ""}</dt>
                   <dd className="font-semibold">{c.primary_value ?? "–"}</dd>
                 </div>
                 <div className="rounded-lg bg-surface-2 p-2">
-                  <dt className="text-xs text-muted">Secondaria {src(c.secondary_source_id) ? `· ${src(c.secondary_source_id)!.label}` : ""}</dt>
+                  <dt className="text-sm text-muted">Secondaria {src(c.secondary_source_id) ? `· ${src(c.secondary_source_id)!.label}` : ""}</dt>
                   <dd className="font-semibold">{c.secondary_value ?? "–"}</dd>
                 </div>
               </dl>

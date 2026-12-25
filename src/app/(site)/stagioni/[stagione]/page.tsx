@@ -2,12 +2,16 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { LoadingBlock } from "@/components/loading";
 import { MatchRow } from "@/components/match";
-import { Leaderboard } from "@/components/stats";
+import { sceneGames } from "@/components/scene/games";
+import { Roll } from "@/components/scene/roll";
+import { SeasonBridge } from "@/components/scene/season-bridge";
+import { LeaderList } from "@/components/stats";
 import { StatsGate } from "@/components/stats-lock";
 import { EmptyState, MoreLink, SectionTitle, StatCard } from "@/components/ui";
 import { getSeasonMatches } from "@/lib/data/matches";
 import { resolveSeason } from "@/lib/data/params";
 import { getSeason } from "@/lib/data/seasons";
+import { getSeasonStandings } from "@/lib/data/standings";
 import { getSeasonStats, getStatDefinitions } from "@/lib/data/stats";
 import { formatNumber } from "@/lib/domain/format";
 import type { TotalsRow } from "@/lib/domain/stats";
@@ -22,8 +26,14 @@ export async function generateMetadata({ params }: PageProps<"/stagioni/[stagion
 
 async function Overview({ params }: { params: Promise<{ stagione: string }> }) {
   const season = await resolveSeason(params);
-  const [matches, stats, defs] = await Promise.all([getSeasonMatches(season.id), getSeasonStats(season.id), getStatDefinitions()]);
+  const [matches, stats, defs, standings] = await Promise.all([
+    getSeasonMatches(season.id),
+    getSeasonStats(season.id),
+    getStatDefinitions(),
+    getSeasonStandings(season.id),
+  ]);
   const base = `/stagioni/${season.slug}`;
+  const games = sceneGames(matches, standings.find((s) => s.competition.kind === "regular_season")?.shortNames);
   if (season.competitions.length === 0 && matches.length === 0) {
     return (
       <EmptyState title="Stagione senza dati">
@@ -37,7 +47,12 @@ async function Overview({ params }: { params: Promise<{ stagione: string }> }) {
 
   return (
     <div className="space-y-10">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      {games.length > 0 && (
+        <section className="scena panoramica">
+          <SeasonBridge games={games} />
+        </section>
+      )}
+      <div className="cifre-giro pannello">
         <StatCard label="Record" value={`${season.wins}-${season.losses}`} hint={`${season.played} partite giocate`} accent="primary" />
         <StatCard label="Punti fatti" value={season.pointsFor} hint={`${formatNumber(season.played ? season.pointsFor / season.played : null, 1)} a partita`} />
         <StatCard label="Punti subiti" value={season.pointsAgainst} hint={`${formatNumber(season.played ? season.pointsAgainst / season.played : null, 1)} a partita`} />
@@ -49,30 +64,30 @@ async function Overview({ params }: { params: Promise<{ stagione: string }> }) {
       </div>
 
       <section>
-        <SectionTitle eyebrow="Fasi">Il cammino</SectionTitle>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <SectionTitle>Il cammino</SectionTitle>
+        <ol className="cammino pannello">
           {season.competitions.map((c) => {
             const r = season.records.find((x) => x.competition_id === c.id);
             return (
-              <div key={c.id} className="card p-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted">{c.kind === "regular_season" ? "Regular season" : c.kind === "playoff" ? "Playoff" : c.kind === "poule" ? "Poule" : c.kind}</p>
-                <p className="display text-xl">{c.name}</p>
-                <p className="mt-2 text-sm text-muted">
-                  <span className="display text-2xl not-italic text-text">{r ? `${r.wins}-${r.losses}` : "–"}</span>
-                  {r && r.played ? ` · ${r.points_for}-${r.points_against}` : ""}
-                </p>
-              </div>
+              <li key={c.id}>
+                <span>
+                  <b className="display">{c.name}</b>
+                  {c.kind === "regular_season" ? "Regular season" : c.kind === "playoff" ? "Playoff" : c.kind === "poule" ? "Poule" : c.kind}
+                  {r && r.played ? `, ${r.points_for} punti fatti e ${r.points_against} subiti` : ""}
+                </span>
+                <strong className="display">{r ? <Roll text={`${r.wins}-${r.losses}`} /> : "–"}</strong>
+              </li>
             );
           })}
-        </div>
+        </ol>
       </section>
 
       {recent.length > 0 && (
         <section>
-          <SectionTitle eyebrow="Risultati" action={<MoreLink href={`${base}/calendario`}>Calendario completo</MoreLink>}>
+          <SectionTitle action={<MoreLink href={`${base}/calendario`}>Calendario completo</MoreLink>}>
             Ultime partite
           </SectionTitle>
-          <div className="card divide-y divide-border/60 p-1">
+          <div className="pannello">
             {recent.map((m) => (
               <MatchRow key={m.id} match={m} />
             ))}
@@ -82,16 +97,11 @@ async function Overview({ params }: { params: Promise<{ stagione: string }> }) {
 
       {rows.length > 0 && leaderDefs.length > 0 && (
         <section>
-          <SectionTitle eyebrow="Leader" action={<MoreLink href={`${base}/statistiche`}>Statistiche</MoreLink>}>
+          <SectionTitle action={<MoreLink href={`${base}/statistiche`}>Statistiche</MoreLink>}>
             I migliori
           </SectionTitle>
-          {/* cinque schede: su schermi larghi in una riga sola, con i soli cognomi */}
           <StatsGate>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-              {leaderDefs.map((d) => (
-                <Leaderboard key={d.key} def={d} rows={rows} players={stats.players} limit={3} compact />
-              ))}
-            </div>
+            <LeaderList defs={leaderDefs} rows={rows} players={stats.players} />
           </StatsGate>
         </section>
       )}

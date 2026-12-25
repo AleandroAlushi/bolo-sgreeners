@@ -32,7 +32,7 @@ export function GroupSwitcher({
               id={id}
               value={index}
               onChange={(e) => setIndex(Number(e.target.value))}
-              className="press appearance-none rounded-full border border-border bg-surface-2 py-1.5 pl-3.5 pr-9 text-sm font-semibold text-text outline-none transition-colors hover:border-primary/60 focus-visible:border-primary"
+              className="press appearance-none border-b-2 border-accent bg-transparent py-1.5 pr-8 text-lg font-bold text-text"
             >
               {options.map((o, i) => (
                 <option key={o.label} value={i}>
@@ -44,7 +44,7 @@ export function GroupSwitcher({
             <svg
               aria-hidden
               viewBox="0 0 20 20"
-              className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
+              className="pointer-events-none absolute right-1 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
             >
               <path
                 d="M5 7.5 10 12.5 15 7.5"

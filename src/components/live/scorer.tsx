@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { createPortal } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { formatMinutes, formatSigned } from "@/lib/domain/format";
 import {
@@ -16,7 +17,10 @@ import { saveLiveBoxScore } from "@/lib/live/actions";
 import { publicMediaUrl } from "@/lib/media";
 import { browserClient } from "@/lib/supabase/browser";
 import { BACKUP_EVERY, downloadBackup, playedSeconds, readBackup, writeBackup, type LiveBackup } from "@/lib/live/backup";
+import { Ball } from "../scene/ball";
+import { Icona } from "../scene/icona";
 import { cx } from "../ui";
+import { useDialogFocus } from "../use-dialog-focus";
 import { IconAssist, IconBlock, IconDreb, IconFoul, IconOreb, IconSteal, IconSub, IconTurnover } from "./action-icons";
 
 export interface ScorerGame {
@@ -369,7 +373,7 @@ function Scorer({ game: initialGame, initialEvents, ownName, opponentName, photo
       kind,
       made,
       brick,
-      label: brick ? `🧱 Loud ass brick · ${{ "1pt": "tiro libero", "2pt": "da 2", "3pt": "da 3" }[kind as "1pt"]}` : `${ACTION_LABEL[kind]}${made === true ? " segnato" : made === false ? " sbagliato" : ""}`,
+      label: brick ? `Loud ass brick, ${{ "1pt": "tiro libero", "2pt": "da 2", "3pt": "da 3" }[kind as "1pt"]}` : `${ACTION_LABEL[kind]}${made === true ? " segnato" : made === false ? " sbagliato" : ""}`,
     });
   };
 
@@ -411,51 +415,49 @@ function Scorer({ game: initialGame, initialEvents, ownName, opponentName, photo
   return (
     <div className="mx-auto max-w-4xl space-y-4 pb-6">
       {/* tabellone */}
-      <div className="glow-panel rounded-3xl border border-border p-4">
-        <div className="flex items-center justify-between gap-3">
+      <div className="tabellone tabellone-campo">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2">
           <Team name={ownName} score={s.score.own} fouls={s.teamFouls.own} own />
           <div className="text-center">
             <button
               type="button"
               onClick={() => !finished && updateGame({ clock_running: !game.clock_running, clock_remaining: remaining })}
-              className={cx(
-                "display rounded-2xl px-4 py-1 text-5xl tabular-nums leading-none ring-2 transition-colors sm:text-6xl",
-                game.clock_running ? "text-primary ring-primary/60" : "text-text/80 ring-white/15",
-              )}
+              className="orologio display tabular-nums"
+              data-corre={game.clock_running || undefined}
               aria-label={game.clock_running ? "Ferma l'orologio" : "Fai partire l'orologio"}
             >
               {formatClock(remaining)}
             </button>
-            <p className="mt-1 text-xs font-semibold uppercase tracking-wider text-text/70">{periodLabel(game.period, game.periods)}</p>
-            {!game.clock_running && !finished && (
-              <div className="mt-1 flex justify-center gap-1">
-                {[-60, -10, 10, 60].map((d) => (
-                  <button
-                    key={d}
-                    type="button"
-                    onClick={() => updateGame({ clock_remaining: Math.max(0, Math.min(periodLen, remaining + d)) })}
-                    className="rounded-md bg-black/30 px-1.5 py-0.5 text-[0.65rem] font-semibold text-text/80"
-                  >
-                    {d > 0 ? `+${d}` : d}s
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  onClick={() => setClockEdit(true)}
-                  aria-label="Imposta l'orologio"
-                  className="rounded-md bg-black/30 px-1.5 py-0.5 text-[0.65rem] font-semibold text-text/80"
-                >
-                  ✎
-                </button>
-              </div>
-            )}
+            <p className="mt-1 text-[0.9375rem] font-semibold">{periodLabel(game.period, game.periods)}</p>
           </div>
           <Team name={opponentName} score={s.score.opp} fouls={s.teamFouls.opp} />
         </div>
+        {!game.clock_running && !finished && (
+          <div className="mt-1.5 flex justify-center gap-1">
+            {[-60, -10, 10, 60].map((d) => (
+              <button
+                key={d}
+                type="button"
+                onClick={() => updateGame({ clock_remaining: Math.max(0, Math.min(periodLen, remaining + d)) })}
+                className="ritocco"
+              >
+                {d > 0 ? `+${d}` : d}s
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => setClockEdit(true)}
+              aria-label="Imposta l'orologio"
+              className="ritocco"
+            >
+              Imposta
+            </button>
+          </div>
+        )}
         <p
           className={cx(
-            "mt-3 text-center text-[0.7rem]",
-            !online && sendError && navigator.onLine ? "font-bold text-loss" : online && !pendingIds.length && !deletedIds.length ? "text-text/50" : "text-secondary",
+            "mt-2 text-center text-sm",
+            !online && sendError && navigator.onLine ? "font-bold text-loss" : online && !pendingIds.length && !deletedIds.length ? "text-[#abc7b8]" : "text-secondary",
           )}
         >
           {online
@@ -470,29 +472,34 @@ function Scorer({ game: initialGame, initialEvents, ownName, opponentName, photo
       </div>
 
       {/* in campo */}
-      <div className="flex flex-wrap items-center gap-2">
-        {onCourt.map((r) => {
-          const l = s.players.get(r.player_id)!;
-          return (
-            <span key={r.player_id} className="flex items-center gap-1.5 rounded-full bg-surface-2 py-1 pl-3 pr-1 text-xs">
-              <span className="display text-sm text-secondary">#{r.jersey}</span>
-              {r.name} · {l.points} pt
-              <FoulBadge fouls={l.pf ?? 0} />
-            </span>
-          );
-        })}
-        <button type="button" onClick={() => setSubOpen(true)} disabled={finished} className="rounded-full border border-primary/60 px-3 py-1 text-xs font-semibold text-primary disabled:opacity-40">
+      {onCourt.length > 0 && (
+        <ul className="in-campo-riga" aria-label="In campo">
+          {onCourt.map((r) => {
+            const l = s.players.get(r.player_id)!;
+            return (
+              <li key={r.player_id} className="in-campo">
+                <b className="display">{r.jersey}</b>
+                <span>{r.name}</span>
+                <small>{l.points} pt</small>
+                <FoulBadge fouls={l.pf ?? 0} />
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <div className="flex gap-2 [&>button]:flex-1">
+        <button type="button" onClick={() => setSubOpen(true)} disabled={finished} className="tasto-piccolo text-primary disabled:opacity-40">
           {onCourt.length ? "Cambio" : "Quintetto iniziale"}
         </button>
-        <button type="button" onClick={() => setStatsOpen(true)} className="rounded-full border border-sky/60 bg-sky/10 px-3 py-1 text-xs font-semibold text-sky">
-          📊 Statistiche
+        <button type="button" onClick={() => setStatsOpen(true)} className="tasto-piccolo text-sky">
+          Statistiche
         </button>
         <button
           type="button"
           onClick={() => setBackupOpen(true)}
-          className={cx("rounded-full border px-3 py-1 text-xs font-semibold", missing.length || backupFailed ? "border-loss bg-loss/15 text-loss" : "border-border text-muted")}
+          className={cx("tasto-piccolo", missing.length || backupFailed ? "text-loss" : "text-muted")}
         >
-          💾 Copia{missing.length ? ` · ${missing.length} da recuperare` : ""}
+          Copia{missing.length ? ` · ${missing.length} da recuperare` : ""}
         </button>
       </div>
 
@@ -517,11 +524,11 @@ function Scorer({ game: initialGame, initialEvents, ownName, opponentName, photo
         <button
           type="button"
           onClick={() => (onCourt.length ? setBrickOpen(true) : setSubOpen(true))}
-          className="press col-span-2 flex min-h-14 items-center justify-center gap-3 rounded-2xl border-2 border-loss bg-loss/80 px-4 font-bold text-white shadow-[0_6px_20px_-8px_rgba(239,68,68,0.8)]"
+          className="tasto tasto-brick col-span-2"
         >
-          <span className="text-2xl">🧱</span>
-          <span className="display text-2xl tracking-wide">Loud ass brick</span>
-          <span className="display grid min-w-9 place-items-center rounded-full bg-black/35 px-2 text-2xl tabular-nums">{s.bricks.total}</span>
+          <Icona name="mattone" size={58} />
+          <span className="display">Loud ass brick</span>
+          <span className="display tabular-nums">{s.bricks.total}</span>
         </button>
       </fieldset>
 
@@ -535,10 +542,10 @@ function Scorer({ game: initialGame, initialEvents, ownName, opponentName, photo
       {/* registro */}
       <div className="card p-3">
         <div className="mb-2 flex items-center justify-between">
-          <p className="text-sm font-semibold">Registro</p>
+          <p className="display text-3xl leading-none">Registro</p>
           {events.length > 0 && !finished && (
-            <button type="button" onClick={() => remove(events.at(-1)!.id)} className="rounded-full border border-border px-3 py-1 text-xs font-semibold">
-              ↶ Annulla ultima
+            <button type="button" onClick={() => remove(events.at(-1)!.id)} className="tasto-piccolo">
+              Annulla ultima
             </button>
           )}
         </div>
@@ -558,13 +565,13 @@ function Scorer({ game: initialGame, initialEvents, ownName, opponentName, photo
                     Q{e.period} {e.clock !== null ? formatClock(e.clock) : ""}
                   </span>
                   <span className="min-w-0 flex-1 truncate">
-                    {e.brick ? "🧱 " : ""}
+                    {e.brick && <Icona name="mattone" size={20} className="mr-1 !inline-block align-[-4px]" />}
                     {e.team === "opp" ? opponentName : p ? `#${p.jersey} ${p.name}` : "?"} · {ACTION_LABEL[e.kind]}
-                    {e.made === true ? " ✓" : e.made === false ? " ✗" : ""}
+                    {e.made === true ? <b className="text-primary"> segnato</b> : e.made === false ? <span className="text-loss"> sbagliato</span> : ""}
                   </span>
                 </button>
                 {!finished && (
-                  <button type="button" onClick={() => remove(e.id)} aria-label="Elimina" className="px-1 text-muted hover:text-loss">
+                  <button type="button" onClick={() => remove(e.id)} aria-label="Elimina" className="-my-1 grid size-9 place-items-center text-xl text-muted hover:text-loss">
                     ×
                   </button>
                 )}
@@ -586,11 +593,11 @@ function Scorer({ game: initialGame, initialEvents, ownName, opponentName, photo
               setPeriodUndo({ period: game.period, clock_remaining: remaining });
               updateGame({ period: next, clock_remaining: len, clock_running: false });
             }}
-            className="flex-1 rounded-full border border-border px-4 py-3 text-sm font-semibold"
+            className="tasto-piccolo min-h-12 flex-1"
           >
             {lastPeriod ? "Supplementare" : `Inizia ${periodLabel(game.period + 1, game.periods)}`}
           </button>
-          <button type="button" onClick={() => setConfirmEnd(true)} className="flex-1 rounded-full border border-loss/50 px-4 py-3 text-sm font-semibold text-loss">
+          <button type="button" onClick={() => setConfirmEnd(true)} className="tasto-piccolo min-h-12 flex-1 text-loss">
             Termina partita
           </button>
           {/* periodo cambiato per sbaglio: finché nel nuovo periodo non c'è nessuna azione si può tornare indietro */}
@@ -607,21 +614,21 @@ function Scorer({ game: initialGame, initialEvents, ownName, opponentName, photo
                 });
                 setPeriodUndo(null);
               }}
-              className="w-full rounded-full border border-border px-4 py-2.5 text-sm font-semibold text-text/80"
+              className="tasto-piccolo min-h-12 w-full"
             >
-              ↶ Torna al {periodLabel(game.period - 1, game.periods)}
+              Torna al {periodLabel(game.period - 1, game.periods)}
             </button>
           )}
         </div>
       ) : (
         <div className="card space-y-3 p-4 text-center">
-          <p className="display text-3xl">
+          <p className="display text-5xl leading-none">
             Finale {s.score.own}–{s.score.opp}
           </p>
           {game.status === "saved" ? (
             <div className="flex flex-wrap justify-center gap-2">
               {canMakeGraphics && (
-                <Link href={`/admin/grafiche?partita=${game.match_id}`} className="inline-block rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-ink">
+                <Link href={`/admin/grafiche?partita=${game.match_id}`} className="bottone">
                   Crea le grafiche del dopo partita
                 </Link>
               )}
@@ -629,8 +636,8 @@ function Scorer({ game: initialGame, initialEvents, ownName, opponentName, photo
                 href={`/partite/${game.match_id}`}
                 className={
                   canMakeGraphics
-                    ? "inline-block rounded-full border border-border px-4 py-2.5 text-sm font-semibold"
-                    : "inline-block rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-ink"
+                    ? "tasto-piccolo inline-flex min-h-12 items-center"
+                    : "bottone"
                 }
               >
                 Vai alla partita
@@ -638,10 +645,10 @@ function Scorer({ game: initialGame, initialEvents, ownName, opponentName, photo
             </div>
           ) : (
             <div className="flex flex-wrap justify-center gap-2">
-              <button type="button" onClick={save} disabled={saving === "Salvataggio…"} className="rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-ink">
+              <button type="button" onClick={save} disabled={saving === "Salvataggio…"} className="bottone">
                 Salva box score
               </button>
-              <button type="button" onClick={() => updateGame({ status: "live", finished_at: null })} className="rounded-full border border-border px-4 py-2.5 text-sm font-semibold">
+              <button type="button" onClick={() => updateGame({ status: "live", finished_at: null })} className="tasto-piccolo min-h-12">
                 Riapri
               </button>
             </div>
@@ -658,9 +665,9 @@ function Scorer({ game: initialGame, initialEvents, ownName, opponentName, photo
               <PlayerTile key={r.player_id} r={r} photo={photos[r.player_id]} big fouls={s.players.get(r.player_id)?.pf ?? 0} onClick={() => pick(r.player_id, "own")} />
             ))}
             {action.kind !== "ast" && !action.ownOnly && (
-              <button type="button" onClick={() => pick(null, "opp")} className="flex aspect-[4/3] flex-col items-center justify-center rounded-2xl border-2 border-loss/50 bg-loss/10 p-2 text-center font-semibold">
-                <span className="text-4xl">⛹</span>
-                <span className="mt-1 line-clamp-2 text-base">{opponentName}</span>
+              <button type="button" onClick={() => pick(null, "opp")} className="tasto tasto-avversari aspect-[4/3]">
+                <Ball size={44} />
+                <span className="line-clamp-2 text-base">{opponentName}</span>
               </button>
             )}
           </div>
@@ -680,12 +687,12 @@ function Scorer({ game: initialGame, initialEvents, ownName, opponentName, photo
                   type="button"
                   onClick={() => takeRebound(offensive)}
                   className={cx(
-                    "flex aspect-[4/3] flex-col items-center justify-center gap-1 rounded-2xl border-2 p-2 text-center",
-                    ours ? "border-primary/60 bg-primary/10" : "border-loss/50 bg-loss/10",
+                    "tasto aspect-[4/3]",
+                    !ours && "tasto-avversari",
                   )}
                 >
-                  <span className="text-primary">{offensive ? ACTION_ICON.oreb : ACTION_ICON.dreb}</span>
-                  <span className="display text-2xl leading-none">{offensive ? "Offensivo" : "Difensivo"}</span>
+                  <span className="text-accent">{offensive ? ACTION_ICON.oreb : ACTION_ICON.dreb}</span>
+                  <span className="display">{offensive ? "Offensivo" : "Difensivo"}</span>
                   <span className="text-sm font-semibold text-muted">{ours ? ownName : opponentName}</span>
                 </button>
               );
@@ -709,7 +716,7 @@ function Scorer({ game: initialGame, initialEvents, ownName, opponentName, photo
       )}
 
       {brickOpen && (
-        <Sheet title="🧱 Loud ass brick: che tiro?" onClose={() => setBrickOpen(false)}>
+        <Sheet title="Brick: che tiro?" onClose={() => setBrickOpen(false)}>
           <p className="mb-3 text-sm text-muted">Conta come un tiro sbagliato normale, più un mattone nel contatore.</p>
           <div className="grid grid-cols-3 gap-3">
             {(["1pt", "2pt", "3pt"] as const).map((k) => (
@@ -720,9 +727,9 @@ function Scorer({ game: initialGame, initialEvents, ownName, opponentName, photo
                   setBrickOpen(false);
                   ask(k, false, true);
                 }}
-                className="press aspect-[4/3] rounded-2xl border-2 border-loss/70 bg-loss/15 text-center"
+                className="tasto tasto-no"
               >
-                <span className="display block text-4xl leading-none text-loss">{k === "1pt" ? "TL" : k.replace("pt", " PT")}</span>
+                <span className="display">{k === "1pt" ? "TL" : k.replace("pt", " PT")}</span>
               </button>
             ))}
           </div>
@@ -730,7 +737,7 @@ function Scorer({ game: initialGame, initialEvents, ownName, opponentName, photo
       )}
 
       {wallOpen && (
-        <Sheet title={`🧱 Il muro · ${brickEvents.length} ${brickEvents.length === 1 ? "mattone" : "mattoni"}`} closeLabel="Chiudi" onClose={() => setWallOpen(false)}>
+        <Sheet title={`Il muro: ${brickEvents.length} ${brickEvents.length === 1 ? "mattone" : "mattoni"}`} closeLabel="Chiudi" onClose={() => setWallOpen(false)}>
           <WallBuilders bricks={brickEvents} roster={game.roster} photos={photos} opponentName={opponentName} />
         </Sheet>
       )}
@@ -759,10 +766,10 @@ function Scorer({ game: initialGame, initialEvents, ownName, opponentName, photo
               </div>
             )}
             <div className="grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => makeBackup()} className="rounded-full border border-border px-3 py-2 font-semibold">
+              <button type="button" onClick={() => makeBackup()} className="tasto-piccolo">
                 Copia adesso
               </button>
-              <button type="button" onClick={() => downloadBackup(backup ?? makeBackup())} className="rounded-full bg-primary px-3 py-2 font-semibold text-primary-ink">
+              <button type="button" onClick={() => downloadBackup(backup ?? makeBackup())} className="bottone">
                 Scarica il file
               </button>
             </div>
@@ -818,7 +825,7 @@ function Scorer({ game: initialGame, initialEvents, ownName, opponentName, photo
               updateGame({ status: "finished", clock_running: false, clock_remaining: remaining, finished_at: new Date().toISOString() });
               setConfirmEnd(false);
             }}
-            className="w-full rounded-full bg-loss px-4 py-3 text-sm font-semibold text-white"
+            className="bottone w-full !bg-[#c23b22] !text-white"
           >
             Termina partita
           </button>
@@ -831,9 +838,16 @@ function Scorer({ game: initialGame, initialEvents, ownName, opponentName, photo
 function Team({ name, score, fouls, own }: { name: string; score: number; fouls: number; own?: boolean }) {
   return (
     <div className={cx("min-w-0 flex-1", !own && "text-right")}>
-      <p className={cx("truncate text-xs font-semibold uppercase tracking-wider", own ? "text-primary" : "text-text/80")}>{name}</p>
-      <p className="display text-6xl leading-none tabular-nums sm:text-7xl">{score}</p>
-      <p className={cx("text-[0.7rem]", fouls >= 4 ? "font-semibold text-loss" : "text-text/60")}>Falli nel periodo: {fouls}</p>
+      <p className="truncate text-[0.9375rem] font-bold">{name}</p>
+      <p className="tabellone-punti display tabular-nums">{score}</p>
+      <p className={cx("text-sm", fouls >= 4 ? "font-bold text-loss" : "text-[#abc7b8]")}>
+        Falli {fouls}
+        <span aria-hidden className={cx("falli", !own && "justify-end")}>
+          {[1, 2, 3, 4, 5].map((n) => (
+            <i key={n} data-acceso={fouls >= n || undefined} />
+          ))}
+        </span>
+      </p>
     </div>
   );
 }
@@ -841,13 +855,13 @@ function Team({ name, score, fouls, own }: { name: string; score: number; fouls:
 function ShotPair({ label, onMade, onMiss }: { label: string; onMade: () => void; onMiss: () => void }) {
   return (
     <>
-      <button type="button" onClick={onMade} className="press aspect-[5/4] rounded-2xl border-2 border-primary/70 bg-primary/10 text-center">
-        <span className="display block text-3xl leading-none text-primary">{label}</span>
-        <span className="text-xs font-semibold text-primary/80">segnato</span>
+      <button type="button" onClick={onMade} className="tasto tasto-si">
+        <span className="display">{label}</span>
+        <span>segnato</span>
       </button>
-      <button type="button" onClick={onMiss} className="press aspect-[5/4] rounded-2xl border-2 border-loss/60 bg-loss/10 text-center">
-        <span className="display block text-3xl leading-none text-loss">{label}</span>
-        <span className="text-xs font-semibold text-loss/80">sbagliato</span>
+      <button type="button" onClick={onMiss} className="tasto tasto-no">
+        <span className="display">{label}</span>
+        <span>sbagliato</span>
       </button>
     </>
   );
@@ -859,8 +873,8 @@ function FoulBadge({ fouls }: { fouls: number }) {
     <span
       title={`${fouls} falli`}
       className={cx(
-        "rounded-full px-1.5 py-0.5 text-[0.7rem] font-bold tabular-nums",
-        fouls >= 5 ? "bg-loss text-white" : fouls === 4 ? "bg-loss/80 text-white" : fouls === 3 ? "bg-secondary/25 text-secondary" : "bg-black/30 text-text/70",
+        "whitespace-nowrap rounded-md px-1.5 py-0.5 text-[0.8125rem] font-bold leading-none tabular-nums",
+        fouls >= 5 ? "bg-loss text-white" : fouls === 4 ? "bg-loss/80 text-white" : fouls === 3 ? "bg-secondary/25 text-secondary" : "bg-black/40 text-white/85",
       )}
     >
       {fouls} F
@@ -874,20 +888,11 @@ function BigButton({ children, onClick, tone, icon }: { children: ReactNode; onC
       type="button"
       onClick={onClick}
       className={cx(
-        "press min-h-16 rounded-2xl border-2 px-2 text-sm font-semibold",
-        icon ? "flex min-h-[4.75rem] flex-col items-center justify-center gap-1 py-2" : null,
-        tone === "danger"
-          ? "border-loss/80 bg-loss/15 text-loss"
-          : tone === "orange"
-            ? "border-accent/80 bg-accent/10 text-accent"
-            : tone === "warn"
-              ? "border-secondary/50 text-secondary"
-              : tone === "accent"
-                ? "border-sky/60 bg-sky/10 text-sky"
-                : "border-border bg-surface-2/60",
+        "tasto",
+        tone === "danger" ? "text-loss" : tone === "orange" ? "text-accent" : tone === "warn" ? "text-secondary" : tone === "accent" ? "text-sky" : null,
       )}
     >
-      {icon && <span className="opacity-90">{icon}</span>}
+      {icon}
       <span>{children}</span>
     </button>
   );
@@ -915,23 +920,24 @@ function PlayerTile({
       type="button"
       onClick={onClick}
       className={cx(
-        "relative flex flex-col items-center justify-end overflow-hidden rounded-2xl border-2 text-center",
+        "tasto-giocatore",
         big ? "aspect-[4/3] p-2" : "aspect-square p-1.5",
-        selected ? "border-primary ring-2 ring-primary/40" : "border-border",
+        selected && "scelto",
       )}
+      aria-pressed={selected}
     >
       {url && (
         // eslint-disable-next-line @next/next/no-img-element -- foto della stagione
-        <img src={url} alt="" className="absolute inset-0 h-full w-full object-cover object-[50%_25%] opacity-70" />
+        <img src={url} alt="" className="absolute inset-0 h-full w-full object-cover object-[50%_25%]" />
       )}
       {fouls !== undefined && (
         <span className="absolute right-1.5 top-1.5">
           <FoulBadge fouls={fouls} />
         </span>
       )}
-      <span className={cx("relative rounded-lg bg-black/60", big ? "px-2.5 py-1" : "px-1.5 py-0.5")}>
-        <span className={cx("display block leading-none text-white", big ? "text-5xl" : "text-2xl")}>#{r.jersey}</span>
-        <span className={cx("block max-w-full truncate font-semibold text-white", big ? "text-base" : "text-xs")}>{r.name}</span>
+      <span className={cx("relative w-full min-w-0", big && "flex items-baseline gap-2")}>
+        <span className={cx("display block leading-[0.8] text-[#ffa347]", big ? "text-5xl" : "text-3xl")}>{r.jersey}</span>
+        <span className={cx("block truncate font-bold text-white", big ? "text-lg" : "text-sm")}>{r.name}</span>
       </span>
     </button>
   );
@@ -946,22 +952,22 @@ function BrickWall({ bricks }: { bricks: { id: string; name: string }[] }) {
   const rows: { id: string; name: string }[][] = [];
   for (let i = 0; i < bricks.length; i += PER_ROW) rows.push(bricks.slice(i, i + PER_ROW));
   return (
-    <div className="rounded-2xl border border-loss/30 bg-[#1a0f0c] p-3">
+    <div className="muro-brick">
       <div className="flex flex-col-reverse gap-1">
         {rows.map((row, r) => (
           <div key={r} className={cx("flex gap-1", r % 2 === 1 && "pl-[10%]")}>
             {row.map((b) => (
               <span
                 key={b.id}
-                className="flex h-8 w-[19%] shrink-0 items-center justify-center overflow-hidden rounded-[3px] border-b-2 border-r-2 border-[#5c2412] bg-gradient-to-b from-[#c4562f] to-[#9b3a1d] px-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] motion-safe:animate-[sg-rise_0.3s_ease-out]"
+                className="muro-mattone flex h-9 w-[19%] shrink-0 items-center justify-center overflow-hidden px-1 motion-safe:animate-[sg-rise_0.3s_ease-out]"
               >
-                <span className="truncate text-[0.62rem] font-bold uppercase tracking-wide text-white/85">{b.name}</span>
+                <span className="truncate text-sm font-bold text-white">{b.name}</span>
               </span>
             ))}
           </div>
         ))}
       </div>
-      <p className="mt-2 text-center text-[0.7rem] text-text/50">Tocca il muro per vedere chi l&apos;ha costruito</p>
+      <p className="mt-2 text-center text-sm text-[#ffe9cf]">Tocca il muro per vedere chi l&apos;ha costruito</p>
     </div>
   );
 }
@@ -995,10 +1001,10 @@ function WallBuilders({
               // eslint-disable-next-line @next/next/no-img-element -- figurina della stagione
               <img src={url} alt="" className="absolute inset-0 h-full w-full object-cover object-[50%_25%]" />
             ) : (
-              <span className="absolute inset-0 grid place-items-center text-5xl">{key === "opp" ? "⛹" : "🧱"}</span>
+              <span className="absolute inset-0 grid place-items-center">{key === "opp" ? <Ball size={64} /> : <Icona name="mattone" size={80} />}</span>
             )}
-            <span className="display absolute right-2 top-2 rounded-xl bg-loss px-2 pt-0.5 text-2xl leading-none text-white shadow">
-              🧱 {n}
+            <span className="display absolute right-1.5 top-1.5 flex items-center gap-1 text-4xl leading-none text-white [text-shadow:0_2px_6px_#000]">
+              <Icona name="mattone" size={40} /> {n}
             </span>
             <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent px-2 pb-2 pt-8">
               <span className="block truncate text-sm font-bold text-white">{key === "opp" ? opponentName : r ? `#${r.jersey} ${r.name}` : "?"}</span>
@@ -1042,7 +1048,7 @@ function LiveStatsTable({ s, roster, opponentName }: { s: ReturnType<typeof summ
     <div>
       <div className="max-h-[70dvh] overflow-auto overscroll-none rounded-2xl border border-border">
         <table className="w-full min-w-[44rem] text-sm tabular-nums">
-          <thead className="sticky top-0 z-20 bg-surface-2 text-[0.7rem] uppercase tracking-wider text-muted">
+          <thead className="sticky top-0 z-20 bg-surface-2 text-[0.8rem] text-muted">
             <tr>
               <th className={cx(nameCell, "z-30 bg-surface-2")}>Giocatore</th>
               {head.map((h) => (
@@ -1111,21 +1117,28 @@ function LiveStatsTable({ s, roster, opponentName }: { s: ReturnType<typeof summ
 
 
 function Sheet({ title, children, onClose, wide, closeLabel = "Annulla" }: { title: string; children: ReactNode; onClose: () => void; wide?: boolean; closeLabel?: string }) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-3 sm:items-center" onClick={onClose}>
+  const dialog = useDialogFocus<HTMLDivElement>();
+  // in un portal su body: la stanza crea un suo livello e terrebbe la finestra sotto le barre
+  return createPortal(
+    <div className="fixed inset-0 z-[200] flex items-end justify-center bg-black/65 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:items-center" onClick={onClose}>
       <div
-        className={cx("w-full rounded-3xl border border-border bg-surface p-4 shadow-2xl motion-safe:animate-[sg-menu-in_0.16s_ease-out]", wide ? "max-w-5xl" : "max-w-2xl")}
+        ref={dialog}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className={cx("pannello w-full outline-none motion-safe:animate-[sg-menu-in_0.16s_ease-out]", wide ? "max-w-5xl" : "max-w-2xl")}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-3 flex items-center justify-between">
-          <p className="display text-2xl">{title}</p>
-          <button type="button" onClick={onClose} className="rounded-full px-3 py-1 text-sm text-muted">
+          <p className="display text-3xl leading-none">{title}</p>
+          <button type="button" onClick={onClose} className="min-h-11 shrink-0 pl-4 font-semibold text-muted">
             {closeLabel}
           </button>
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -1151,7 +1164,7 @@ function Substitution({
     <Sheet title={onCourt.length ? "Cambio" : "Quintetto iniziale"} onClose={onClose}>
       {onCourt.length > 0 && (
         <>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">Escono</p>
+          <p className="mb-2 font-bold text-muted">Escono</p>
           <div className="mb-4 grid grid-cols-5 gap-2">
             {onCourt.map((r) => (
               <PlayerTile key={r.player_id} r={r} photo={photos[r.player_id]} selected={outs.includes(r.player_id)} onClick={() => toggle(outs, setOuts, r.player_id)} />
@@ -1159,7 +1172,7 @@ function Substitution({
           </div>
         </>
       )}
-      <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">{onCourt.length ? "Entrano" : "Scegli i 5 in campo"}</p>
+      <p className="mb-2 font-bold text-muted">{onCourt.length ? "Entrano" : "Scegli i 5 in campo"}</p>
       <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
         {bench.map((r) => (
           <PlayerTile key={r.player_id} r={r} photo={photos[r.player_id]} selected={ins.includes(r.player_id)} onClick={() => toggle(ins, setIns, r.player_id)} />
@@ -1169,7 +1182,7 @@ function Substitution({
         type="button"
         disabled={!valid}
         onClick={() => onConfirm(outs, ins)}
-        className="mt-4 w-full rounded-full bg-primary px-4 py-3 text-sm font-semibold text-primary-ink disabled:opacity-40"
+        className="mt-4 bottone w-full disabled:opacity-40"
       >
         {onCourt.length ? `Conferma cambio (${outs.length} ↔ ${ins.length})` : `Conferma quintetto (${ins.length}/5)`}
       </button>
@@ -1179,12 +1192,12 @@ function Substitution({
 
 /** Azioni tra cui scegliere quando si corregge una riga del registro (cambi esclusi). */
 const EDIT_CHOICES: { kind: LiveKind; made: boolean | null; label: string }[] = [
-  { kind: "2pt", made: true, label: "2 PT ✓" },
-  { kind: "2pt", made: false, label: "2 PT ✗" },
-  { kind: "3pt", made: true, label: "3 PT ✓" },
-  { kind: "3pt", made: false, label: "3 PT ✗" },
-  { kind: "1pt", made: true, label: "TL ✓" },
-  { kind: "1pt", made: false, label: "TL ✗" },
+  { kind: "2pt", made: true, label: "2 PT segnato" },
+  { kind: "2pt", made: false, label: "2 PT sbagliato" },
+  { kind: "3pt", made: true, label: "3 PT segnato" },
+  { kind: "3pt", made: false, label: "3 PT sbagliato" },
+  { kind: "1pt", made: true, label: "TL segnato" },
+  { kind: "1pt", made: false, label: "TL sbagliato" },
   { kind: "dreb", made: null, label: "Rimb. dif." },
   { kind: "oreb", made: null, label: "Rimb. off." },
   { kind: "ast", made: null, label: "Assist" },
@@ -1218,7 +1231,7 @@ function EditAction({
   const valid = who === "opp" ? oppAllowed : who !== "";
   const changed = choice.kind !== event.kind || choice.made !== event.made || who !== (event.team === "opp" ? "opp" : (event.player_id ?? ""));
   const chip = (selected: boolean) =>
-    cx("rounded-xl border-2 px-2 py-2.5 text-sm font-semibold", selected ? "border-primary bg-primary/15 text-primary" : "border-border bg-surface-2/60");
+    cx("rounded-xl px-2 py-2.5 text-sm font-semibold ring-inset", selected ? "bg-accent/15 text-accent ring-2 ring-accent" : "bg-surface-2 ring-1 ring-border");
   return (
     <Sheet title="Correggi l'azione" onClose={onClose}>
       <div className="max-h-[70vh] space-y-4 overflow-y-auto pb-1">
@@ -1230,7 +1243,7 @@ function EditAction({
           <p className="text-sm">{ACTION_LABEL[event.kind]}: si può cambiare solo il giocatore.</p>
         ) : (
           <div>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Azione</p>
+            <p className="mb-2 font-bold text-muted">Azione</p>
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
               {EDIT_CHOICES.map((c) => (
                 <button
@@ -1249,7 +1262,7 @@ function EditAction({
           </div>
         )}
         <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Chi</p>
+          <p className="mb-2 font-bold text-muted">Chi</p>
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
             {roster.map((r) => (
               <button key={r.player_id} type="button" onClick={() => setWho(r.player_id)} className={chip(who === r.player_id)}>
@@ -1265,16 +1278,16 @@ function EditAction({
           </div>
         </div>
         <div className="grid grid-cols-2 gap-2 pt-1">
-          <button type="button" onClick={onDelete} className="rounded-full border border-loss/60 px-4 py-3 text-sm font-semibold text-loss">
+          <button type="button" onClick={onDelete} className="tasto-piccolo min-h-12 text-loss">
             Elimina
           </button>
           <button
             type="button"
             disabled={!valid || !changed}
             onClick={() => onSave({ kind: choice.kind, made: choice.made, team: who === "opp" ? "opp" : "own", player_id: who === "opp" ? null : who })}
-            className="rounded-full bg-primary px-4 py-3 text-sm font-semibold text-primary-ink disabled:opacity-40"
+            className="bottone disabled:opacity-40"
           >
-            Salva la correzione
+            Salva
           </button>
         </div>
       </div>
@@ -1321,7 +1334,7 @@ function ClockEditor({ remaining, max, period, onClose, onSave }: { remaining: n
         type="button"
         disabled={!ok}
         onClick={() => onSave(total)}
-        className="mt-4 w-full rounded-full bg-primary px-4 py-3 text-sm font-semibold text-primary-ink disabled:opacity-40"
+        className="mt-4 bottone w-full disabled:opacity-40"
       >
         Imposta {ok ? formatClock(total) : ""}
       </button>

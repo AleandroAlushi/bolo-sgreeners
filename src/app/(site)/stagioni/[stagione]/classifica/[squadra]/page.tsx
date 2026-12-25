@@ -134,7 +134,7 @@ async function Team({ params }: { params: Promise<{ stagione: string; squadra: s
           <div className="grid grid-cols-4 gap-2">
             {quarters.map((q) => (
               <Card key={q.q} as="div" className="p-3 text-center">
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted">{q.q + 1}° quarto</p>
+                <p className="text-xs font-semibold text-muted">{q.q + 1}° quarto</p>
                 <p className="display mt-1 text-2xl tabular-nums">
                   {formatNumber(q.f, 1)}
                   <span className="text-muted">–</span>

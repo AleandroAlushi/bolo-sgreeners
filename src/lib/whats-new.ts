@@ -1,10 +1,13 @@
+import type { ArtName } from "@/components/scene/menu-art";
+
 /**
  * Novità della versione del sito, mostrate una volta sola (per telefono) nella finestra "Novità".
  * Per un aggiornamento nuovo: cambia `id` (es. la data) e la lista. Testi brevi, per chi usa il sito,
  * senza dettagli tecnici. Con `id` uguale la finestra non riappare a chi l'ha già vista.
  */
 export interface WhatsNewItem {
-  emoji: string;
+  /** illustrazione accanto alla voce (components/scene/menu-art.tsx) */
+  art: ArtName;
   title: string;
   text: string;
   /** pagina della stagione in corso da aprire ("classifica" → /stagioni/<stagione>/classifica) */
@@ -14,38 +17,13 @@ export interface WhatsNewItem {
 }
 
 export const WHATS_NEW: { id: string; date: string; items: WhatsNewItem[] } = {
-  id: "2026-12-15",
-  date: "15 dicembre 2026",
+  id: "2026-12-25",
+  date: "25 dicembre 2026",
   items: [
-    {
-      emoji: "🏀",
-      title: "Head Basket rifatto da capo",
-      text: "Partite da 90 secondi con corpi veri, schiacciate, stoppate e il palazzetto che esulta. Si gioca col telefono in orizzontale.",
-      href: "/head-basket",
-    },
-    {
-      emoji: "🔁",
-      title: "Squadre da tre e cambi",
-      text: "Scegli fino a tre Sgreeners e cambia dopo ogni canestro: chi è in panchina recupera energia.",
-      href: "/head-basket",
-    },
-    {
-      emoji: "⚡",
-      title: "Superpoteri e mosse personali",
-      text: "Gelo, Bomba, Invisibile o Confusione per la squadra, più la mossa speciale di ogni Sgreener quando la stella è piena.",
-      href: "/head-basket",
-    },
-    {
-      emoji: "🔗",
-      title: "Sfida un amico con un link",
-      text: "Crea la sfida, manda il link su WhatsApp e giocate ognuno dal suo telefono.",
-      href: "/head-basket",
-    },
-    {
-      emoji: "🎮",
-      title: "Contro il computer o in due",
-      text: "Tre livelli di difficoltà, oppure due giocatori sulla stessa tastiera. Vinci a Difficile per sbloccare un personaggio segreto.",
-      href: "/head-basket",
-    },
+    { art: "archivio", title: "Benvenuti nel palazzetto", text: "Il sito è tutto nuovo. Nella home la stagione è un ponte: trascina il dito e il pallone salta da una partita all'altra." },
+    { art: "sempre", title: "I top 5 in campo", text: "Punti, rimbalzi, assist, recuperi e stoppate: i migliori cinque nella nostra palestra, per la stagione e per ogni partita.", section: "statistiche" },
+    { art: "squadra", title: "La squadra per ruolo", text: "Dai playmaker ai centri, tutti ai loro posti, e sotto lo spogliatoio con le maglie.", section: "squadra" },
+    { art: "calendario", title: "Calendario e tabellone", text: "Più alto il rimbalzo, più largo lo scarto. E nelle partite puoi rivivere tutti i canestri.", section: "calendario" },
+    { art: "area", title: "Un menu nuovo", text: "In alto a sinistra: profilo, area squadra, archivio e segnalazioni." },
   ],
 };

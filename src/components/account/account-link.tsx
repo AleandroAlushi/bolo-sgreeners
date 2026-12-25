@@ -19,7 +19,8 @@ const iconLink = (active: boolean) =>
     active ? "text-primary" : "text-muted",
   );
 
-export function AccountLinkView({ pathname }: { pathname: string }) {
+/** true se in questo browser c'è una sessione aperta. */
+export function useSignedIn() {
   const [signedIn, setSignedIn] = useState(false);
   useEffect(() => {
     if (!isSupabaseConfigured()) return;
@@ -28,12 +29,17 @@ export function AccountLinkView({ pathname }: { pathname: string }) {
     const { data } = sb.auth.onAuthStateChange((_e, session) => setSignedIn(!!session));
     return () => data.subscription.unsubscribe();
   }, []);
+  return signedIn;
+}
+
+export function AccountLinkView({ pathname }: { pathname: string }) {
+  const signedIn = useSignedIn();
   const label = signedIn ? "Il tuo profilo" : "Accedi";
   const active = pathname === "/accedi" || pathname.startsWith("/account");
   return (
     <Link href={signedIn ? "/account" : "/accedi"} title={label} aria-label={label} aria-current={active ? "page" : undefined} className={iconLink(active)}>
       <span className="relative">
-        <IconUser size={16} />
+        <IconUser size={20} />
         {signedIn && <span aria-hidden className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-primary ring-2 ring-bg" />}
       </span>
       <span className="hidden xl:inline">{label}</span>

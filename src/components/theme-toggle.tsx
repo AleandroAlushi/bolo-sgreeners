@@ -20,10 +20,10 @@ export function ThemeToggle() {
         }
         document.querySelector('meta[name="theme-color"]')?.setAttribute("content", light ? THEME_COLORS.light : THEME_COLORS.dark);
       }}
-      className="inline-flex items-center rounded-full px-2 py-1.5 text-muted transition-colors hover:bg-surface-2 hover:text-text sm:px-3"
+      className="inline-flex items-center rounded-full p-2.5 text-muted transition-colors hover:bg-surface-2 hover:text-text sm:px-3"
     >
-      <IconMoon size={16} className="theme-when-dark" />
-      <IconSun size={16} className="theme-when-light" />
+      <IconMoon size={20} className="theme-when-dark" />
+      <IconSun size={20} className="theme-when-light" />
       {/* il nome del pulsante dice cosa succede toccandolo, secondo il tema di adesso */}
       <span className="theme-when-dark sr-only">Passa al tema chiaro</span>
       <span className="theme-when-light sr-only">Passa al tema scuro</span>

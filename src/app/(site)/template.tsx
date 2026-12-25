@@ -1,4 +1,6 @@
-/** Ricreato a ogni cambio di pagina: fa partire l'animazione di entrata del contenuto. */
+import { PageMotion } from "@/components/scene/page-motion";
+
+/** Ricreato a ogni cambio di pagina: fa partire il passaggio da una pagina all'altra. */
 export default function SiteTemplate({ children }: { children: React.ReactNode }) {
-  return <div className="page-enter">{children}</div>;
+  return <PageMotion>{children}</PageMotion>;
 }

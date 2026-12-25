@@ -31,7 +31,7 @@ Questa guida dice cosa non si fa mai, dove stanno i controlli e cosa verificare 
 
 - La **chiave service role** di Supabase sta solo in `.env.local` (sul server di casa) e nei secrets di GitHub Actions. Mai su Vercel, mai nel codice del sito, mai in chat o nei commit. Il codice in `src/` non la usa: la usano solo gli script.
 - Su Vercel ci sono solo variabili pubbliche (`NEXT_PUBLIC_*`: URL e chiave anon di Supabase, ID di Clarity) e `REVALIDATE_SECRET`.
-- Il repository è **pubblico**: niente chiavi, password, email private o dati personali nei file. Quello che serve al browser lo dà una route (es. `src/app/head-basket/config.json/route.ts`).
+- Il repository è **pubblico**: niente chiavi, password, email private o dati personali nei file. Quello che serve al browser lo dà una route.
 - `.env*` e `data/private/` sono in `.gitignore`. Prima di ogni commit: `git status` e controllo dei file nuovi.
 - Se una chiave finisce per sbaglio in un commit: si **ruota subito** (nuova chiave su Supabase o Vercel), poi si toglie dal codice. Cancellare il commit non basta.
 

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { AdminSection, Field, Select } from "@/components/admin/fields";
 import { ActionForm, ConfirmButton } from "@/components/admin/form";
 import { MatchForm } from "@/components/admin/match-form";
-import { Badge } from "@/components/ui";
+import { Badge, PageHeader } from "@/components/ui";
 import { deleteMatch, saveMatchMvp, savePlayerLine } from "@/lib/admin/actions";
 import { requireAdmin } from "@/lib/admin/auth";
 import { formOptions } from "@/lib/admin/queries";
@@ -44,17 +44,11 @@ export default async function AdminMatchPage({ params }: PageProps<"/admin/parti
   const remove = deleteMatch.bind(null, id);
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="display text-3xl">Modifica partita</h1>
-        <div className="flex items-center gap-2">
-          <Link href={`/partite/${id}`} className="text-sm text-primary hover:underline">
-            Pagina pubblica
-          </Link>
-          <form action={remove}>
-            <ConfirmButton message="Eliminare la partita e tutte le sue statistiche?">Elimina</ConfirmButton>
-          </form>
-        </div>
-      </div>
+      <PageHeader title="Partita">
+        <Link href={`/partite/${id}`} className="inline-flex min-h-11 items-center font-semibold hover:underline">
+          Pagina pubblica
+        </Link>
+      </PageHeader>
       <AdminSection title="Dati partita" description="Il risultato ufficiale è quello CSI: modificarlo qui lo registra come inserimento manuale.">
         <MatchForm match={match} competitions={opts.competitions} teams={opts.teams} venues={opts.venues} />
       </AdminSection>
@@ -95,7 +89,7 @@ export default async function AdminMatchPage({ params }: PageProps<"/admin/parti
         ) : (
           <div className="space-y-3">
             {(lines.data ?? []).map((l) => (
-              <div key={l.id} className="rounded-xl border border-border p-3">
+              <div key={l.id} className="voce">
                 <ActionForm action={savePlayerLine} submitLabel="Salva riga">
                   <input type="hidden" name="id" value={l.id} />
                   <div className="flex flex-wrap items-center gap-2">
@@ -149,6 +143,9 @@ export default async function AdminMatchPage({ params }: PageProps<"/admin/parti
           {(imports.data ?? []).length + (conflicts.data ?? []).length === 0 && <li className="text-muted">Nessun import o discrepanza.</li>}
         </ul>
       </AdminSection>
+      <form action={remove}>
+        <ConfirmButton message="Eliminare la partita e tutte le sue statistiche?">Elimina la partita</ConfirmButton>
+      </form>
     </>
   );
 }

@@ -18,6 +18,7 @@ import {
 import { lockedUntil, UNLOCK_HINT_COOKIE } from "@/lib/live/stats-lock-shared";
 import { browserClient } from "@/lib/supabase/browser";
 import { ReleaseStatsButton, StatsUnlockCard } from "../stats-unlock";
+import { Roll } from "../scene/roll";
 import { cx } from "../ui";
 import { LiveChat } from "./live-chat";
 
@@ -121,34 +122,33 @@ export function LiveMatch({ matchId, matchDate, ownName, opponentName, ownIsHome
 
   return (
     <section className="space-y-4" aria-label="Diretta">
-      <div className="glow-panel rounded-3xl border border-border p-5 text-center">
-        <p className="mb-3 inline-flex items-center gap-2 rounded-full bg-black/40 px-3 py-1 text-xs font-bold uppercase tracking-widest">
+      <div className="tabellone tabellone-diretta">
+        <p className="tabellone-info">
+          <span className="inline-flex items-center gap-2 font-bold text-white">
           {live ? (
             <>
               <span className="relative flex size-2.5">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-loss opacity-75" />
                 <span className="relative inline-flex size-2.5 rounded-full bg-loss" />
               </span>
-              Live
+              In diretta
             </>
           ) : (
             "Finale"
           )}
+          </span>
+          {live && <span>{periodLabel(game.period, game.periods)}</span>}
+          {live && <span className="display tabular-nums">{formatClock(remaining)}</span>}
         </p>
-        <div className="flex items-center justify-center gap-4 sm:gap-8">
-          {sides.map((t, i) => (
-            <div key={t.name} className={cx("min-w-0 flex-1", i === 0 ? "text-right" : "text-left")}>
-              <p className={cx("truncate text-sm font-semibold", t.own ? "text-primary" : "text-text/85")}>{t.name}</p>
-              <p className="display text-7xl leading-none tabular-nums sm:text-8xl">{t.score}</p>
-            </div>
-          ))}
-        </div>
-        {live && (
-          <p className="mt-2 text-sm font-semibold text-text/80">
-            {periodLabel(game.period, game.periods)} · <span className="tabular-nums">{formatClock(remaining)}</span>
-            {!game.clock_running && remaining > 0 && remaining < game.period_seconds ? " · tempo fermo" : ""}
-          </p>
-        )}
+        {sides.map((t) => (
+          <div key={t.name} className="tabellone-lato" data-perde={t.score < Math.max(sides[0].score, sides[1].score) || undefined}>
+            <strong className="display">
+              <Roll text={t.score} />
+            </strong>
+            <span>{t.name}</span>
+          </div>
+        ))}
+        {live && !game.clock_running && remaining > 0 && remaining < game.period_seconds && <p className="col-span-2 pt-1 text-center text-[0.9375rem] font-semibold">Tempo fermo</p>}
         <Periods s={s} periods={game.periods} ownName={ownName} opponentName={opponentName} />
       </div>
 
@@ -168,8 +168,8 @@ export function LiveMatch({ matchId, matchDate, ownName, opponentName, ownIsHome
       ) : (
         <>
           {locked && <ReleaseStatsButton onReleased={() => setReleased(true)} />}
-          <div className="card overflow-hidden">
-            <p className="px-4 pt-3 text-sm font-semibold">Tabellino {live ? "in diretta" : ""}</p>
+          <h3 className="display pt-2 text-4xl leading-none">Tabellino</h3>
+          <div className="pannello">
             <LiveBoxScore s={s} roster={roster} />
           </div>
 
@@ -182,10 +182,10 @@ export function LiveMatch({ matchId, matchDate, ownName, opponentName, ownIsHome
 
 function Periods({ s, periods, ownName, opponentName }: { s: LiveSummary; periods: number; ownName: string; opponentName: string }) {
   return (
-    <div className="mx-auto mt-4 max-w-md overflow-x-auto overscroll-x-none">
-      <table className="w-full text-sm tabular-nums">
+    <div className="col-span-2 mt-2 overflow-x-auto overscroll-x-none border-t border-white/15 pt-2">
+      <table className="w-full tabular-nums">
         <thead>
-          <tr className="text-xs text-text/60">
+          <tr className="text-sm text-[#abc7b8]">
             <th className="text-left font-semibold" />
             {s.periods.map((_, i) => (
               <th key={i} className="px-2 font-semibold">
@@ -198,13 +198,13 @@ function Periods({ s, periods, ownName, opponentName }: { s: LiveSummary; period
         <tbody>
           {(["own", "opp"] as const).map((k) => (
             <tr key={k}>
-              <td className={cx("max-w-[8rem] truncate text-left font-semibold", k === "own" && "text-primary")}>{k === "own" ? ownName : opponentName}</td>
+              <td className={cx("max-w-[8rem] truncate text-left text-[0.9375rem] font-semibold", k === "own" && "text-[#ffa347]")}>{k === "own" ? ownName : opponentName}</td>
               {s.periods.map((p, i) => (
-                <td key={i} className="px-2 text-center">
+                <td key={i} className="display px-2 text-center text-2xl leading-none">
                   {p[k]}
                 </td>
               ))}
-              <td className="px-2 text-center font-bold">{s.score[k]}</td>
+              <td className="display px-2 text-center text-2xl leading-none text-[#ffa347]">{s.score[k]}</td>
             </tr>
           ))}
         </tbody>
@@ -233,7 +233,7 @@ function Flow({
   if (s.timeline.length < 2) return null;
   const W = 640;
   const H = 220;
-  const pad = { l: 28, r: 10, t: 12, b: 22 };
+  const pad = { l: 36, r: 10, t: 12, b: 22 };
   const byTime = s.usesClock && s.timeline.every((p) => p.t !== null);
   const xs = s.timeline.map((p) => (byTime ? p.t! : p.i));
   // asse del tempo fino al minuto in corso (almeno 3 minuti): il grafico si allarga con la partita
@@ -246,13 +246,13 @@ function Flow({
     s.timeline.map((p, i) => `${i ? "L" : "M"}${x(xs[i]).toFixed(1)},${y(p[k]).toFixed(1)}`).join(" ");
   const lead = s.score.own - s.score.opp;
   return (
-    <div className="card p-4">
-      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-        <p className="text-sm font-semibold">Andamento</p>
-        <p className="flex gap-3 text-xs">
-          <span className="text-primary">● {ownName}</span>
-          <span className="text-secondary">● {opponentName}</span>
-          {lead !== 0 && <span className="text-muted">{lead > 0 ? `+${lead}` : lead}</span>}
+    <div className="pannello">
+      <div className="mb-3 grid grid-cols-[minmax(0,1fr)_auto] items-end">
+        <h3 className="display text-4xl leading-none">Andamento</h3>
+        {lead !== 0 && <span className="display text-4xl leading-none text-accent">{lead > 0 ? `+${lead}` : lead}</span>}
+        <p className="col-span-2 flex flex-wrap gap-x-4 font-bold">
+          <span className="text-accent">{ownName}</span>
+          <span className="text-secondary">{opponentName}</span>
         </p>
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Andamento del punteggio">
@@ -260,20 +260,20 @@ function Flow({
           <line key={f} x1={pad.l} x2={W - pad.r} y1={y(maxY * f)} y2={y(maxY * f)} stroke="currentColor" className="text-border" strokeDasharray="2 4" />
         ))}
         {[0.5, 1].map((f) => (
-          <text key={f} x={pad.l - 6} y={y(maxY * f) + 4} textAnchor="end" className="fill-current text-[10px] text-muted">
+          <text key={f} x={pad.l - 6} y={y(maxY * f) + 4} textAnchor="end" className="fill-current text-[18px] text-muted">
             {Math.round(maxY * f)}
           </text>
         ))}
         {periodEnds.map((t, i) => (
           <g key={t}>
             <line x1={x(t)} x2={x(t)} y1={pad.t} y2={H - pad.b} stroke="currentColor" className="text-border" />
-            <text x={x(t) - 4} y={H - 6} textAnchor="end" className="fill-current text-[10px] text-muted">
+            <text x={x(t) - 4} y={H - 6} textAnchor="end" className="fill-current text-[18px] text-muted">
               {periodShort(i + 1, periods)}
             </text>
           </g>
         ))}
-        <path d={path("opp")} fill="none" stroke="var(--sg-secondary)" strokeWidth={2.5} strokeLinejoin="round" />
-        <path d={path("own")} fill="none" stroke="var(--sg-primary)" strokeWidth={2.5} strokeLinejoin="round" />
+        <path d={path("opp")} fill="none" stroke="var(--sg-secondary)" strokeWidth={3} strokeLinejoin="round" />
+        <path d={path("own")} fill="none" stroke="var(--campo-arancio)" strokeWidth={5} strokeLinejoin="round" />
       </svg>
     </div>
   );
@@ -298,7 +298,7 @@ function LiveBoxScore({ s, roster }: { s: LiveSummary; roster: LiveRosterEntry[]
     { label: "F", v: (l) => String(l.pf) },
     { label: "+/-", v: (l) => ((l.plus_minus ?? 0) > 0 ? `+${l.plus_minus}` : String(l.plus_minus ?? 0)) },
   ];
-  if (rows.length === 0) return <p className="px-4 pb-4 pt-2 text-sm text-muted">Le statistiche dei giocatori compariranno qui.</p>;
+  if (rows.length === 0) return <p className="text-muted">Le statistiche dei giocatori compariranno qui.</p>;
   return (
     <div className="overflow-x-auto overscroll-x-none">
       <table className="stat-table">
@@ -314,7 +314,7 @@ function LiveBoxScore({ s, roster }: { s: LiveSummary; roster: LiveRosterEntry[]
           {rows.map(({ r, l }) => (
             <tr key={r.player_id}>
               <td className="whitespace-nowrap font-semibold">
-                {l.onCourt && <span className="mr-1.5 inline-block size-1.5 rounded-full bg-primary align-middle" title="In campo" />}
+                {l.onCourt && <span className="mr-1.5 inline-block size-1.5 rounded-full bg-accent align-middle" title="In campo" />}
                 <span className="text-muted">#{r.jersey}</span> {r.name}
               </td>
               {cols.map((c) => (
@@ -343,29 +343,25 @@ function Comparison({ s, ownName, opponentName }: { s: LiveSummary; ownName: str
     { label: "Falli", own: s.own.pf ?? 0, opp: s.opponent.pf ?? 0 },
   ];
   return (
-    <div className="card p-4">
-      <div className="mb-3 flex justify-between text-xs font-semibold">
-        <span className="text-primary">{ownName}</span>
-        <span className="text-secondary">{opponentName}</span>
-      </div>
-      <div className="space-y-2.5">
+    <div className="pannello">
+      <p className="duello-nomi">
+        <span>{ownName}</span>
+        <span>{opponentName}</span>
+      </p>
+      <ul className="duello">
         {rows.map((r) => {
-          const total = r.own + r.opp || 1;
+          const top = Math.max(r.own, r.opp) || 1;
           return (
-            <div key={r.label}>
-              <div className="mb-1 flex justify-between text-xs tabular-nums">
-                <span>{r.text?.[0] ?? r.own}</span>
-                <span className="text-muted">{r.label}</span>
-                <span>{r.text?.[1] ?? r.opp}</span>
-              </div>
-              <div className="flex h-1.5 gap-1 overflow-hidden rounded-full">
-                <span className="rounded-full bg-primary" style={{ width: `${(r.own / total) * 100}%` }} />
-                <span className="rounded-full bg-secondary" style={{ width: `${(r.opp / total) * 100}%` }} />
-              </div>
-            </div>
+            <li key={r.label} data-nostro={r.own >= r.opp || undefined}>
+              <strong className="display">{r.text?.[0] ?? r.own}</strong>
+              <span>{r.label}</span>
+              <strong className="display">{r.text?.[1] ?? r.opp}</strong>
+              <i style={{ ["--q" as string]: r.own / top }} />
+              <i style={{ ["--q" as string]: r.opp / top }} />
+            </li>
           );
         })}
-      </div>
+      </ul>
     </div>
   );
 }
@@ -375,17 +371,16 @@ export function LiveBanner({ matchId, matchDate, ownName, opponentName }: { matc
   const { game, remaining, summary: s } = useLiveGame(matchId, matchDate);
   if (!game || !s || game.status !== "live") return null;
   return (
-    <Link href={`/partite/${matchId}`} className="lift flex items-center gap-3 rounded-2xl border border-loss/40 bg-loss/10 px-4 py-3">
+    <Link href={`/partite/${matchId}`} className="striscia-diretta">
       <span className="relative flex size-2.5 shrink-0">
         <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-loss opacity-75" />
         <span className="relative inline-flex size-2.5 rounded-full bg-loss" />
       </span>
-      <span className="text-xs font-bold uppercase tracking-widest text-loss">Live</span>
-      <span className="min-w-0 flex-1 truncate font-semibold">
-        {ownName} <span className="display text-xl tabular-nums">{s.score.own}–{s.score.opp}</span> {opponentName}
+      <span className="min-w-0 flex-1 truncate font-bold">
+        {ownName} <span className="display px-1 align-[-0.12em] text-3xl leading-none tabular-nums text-[#ffa347]">{s.score.own}–{s.score.opp}</span> {opponentName}
       </span>
-      <span className="shrink-0 text-xs tabular-nums text-muted">
-        {periodShort(game.period, game.periods)} {formatClock(remaining)} ›
+      <span className="shrink-0 font-semibold tabular-nums">
+        {periodShort(game.period, game.periods)} {formatClock(remaining)}
       </span>
     </Link>
   );

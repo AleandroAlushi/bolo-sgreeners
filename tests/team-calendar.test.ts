@@ -26,7 +26,7 @@ describe("calendario della squadra", () => {
     });
     const on = (d: string) => events.filter((e) => e.date === d).map((e) => [e.kind, e.title, e.time ?? ""]);
     expect(on("2026-12-03")).toEqual([["training", "Allenamento", "21:30–23:00"]]);
-    expect(on("2026-12-06")).toEqual([["birthday", "Auguri Teo! 🎂", ""]]);
+    expect(on("2026-12-06")).toEqual([["birthday", "Auguri Teo!", ""]]);
     expect(on("2026-12-07")).toEqual([
       ["training", "Allenamento", "22:00–23:30"],
       ["paste", "Paste: Teo", ""],

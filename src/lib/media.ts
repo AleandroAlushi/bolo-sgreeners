@@ -11,3 +11,6 @@ export function publicMediaUrl(path: string | null | undefined): string | null {
 export function videoPosterUrl(videoPath: string | null | undefined): string | null {
   return videoPath ? publicMediaUrl(videoPath.replace(/\.mp4$/i, ".jpg")) : null;
 }
+
+/** Mezzo busto scontornato del giocatore, per il campo (scripts/scene/carica-figure.ts). Può non esserci. */
+export const figureUrl = (slug: string) => publicMediaUrl(`players/figure/${slug}.webp`)!;

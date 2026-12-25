@@ -102,7 +102,7 @@ export function SortableTable({
       <div
         className={cx(
           "overflow-x-auto overscroll-x-none",
-          inCard ? "rounded-[inherit]" : "-mx-4 sm:mx-0",
+          !inCard && "pannello",
         )}
       >
         <table className="stat-table">
@@ -135,7 +135,7 @@ export function SortableTable({
                         )
                       }
                       className={cx(
-                        "relative inline-flex items-center whitespace-nowrap uppercase hover:text-primary",
+                        "relative inline-flex items-center whitespace-nowrap hover:text-primary",
                         active && "text-primary",
                       )}
                       title={`Ordina per ${c.title.toLowerCase()}`}

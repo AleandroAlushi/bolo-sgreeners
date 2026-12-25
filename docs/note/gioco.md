@@ -2,6 +2,18 @@
 
 Parte delle note di lavoro: indice in [NOTE.md](../../NOTE.md).
 
+## Il gioco è stato tolto dal sito (25/12/2026)
+
+L'utente lo ha tolto perché non lo convinceva, ma vuole poterlo riprendere. **L'ultima versione è nell'etichetta git `archivio-head-basket`** (74 file: gioco, pagina, immagini, test, script).
+
+Per rimetterlo:
+
+```bash
+git checkout archivio-head-basket -- src/game/head-basket src/components/head-basket src/app/head-basket public/head-basket tests/head-basket scripts/head-basket
+```
+
+poi togliere il rinvio `/head-basket` in `next.config.ts` e rimettere la voce nel menu (`src/components/scene/side-menu.tsx`). Le note qui sotto descrivono quella versione.
+
 ## Gioco: Sgreeners Head Basket (rifatto a dicembre 2026)
 
 - **Il gioco è dell'utente**, che decide come deve essere: l'idea (partire da Head Soccer e metterlo nell'app) è sua, Bertuz ha fatto la prima versione con Claude.

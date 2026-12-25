@@ -12,7 +12,7 @@ export function AdminSearch({ id, defaultValue = "", autoFocus = false, classNam
         defaultValue={defaultValue}
         autoFocus={autoFocus}
         placeholder="Cerca giocatore, squadra…"
-        className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm placeholder:text-muted focus:border-primary/60 focus:outline-none"
+        className="w-full min-h-12 rounded-[0.625rem] border border-border bg-surface px-3 text-base placeholder:text-muted focus:border-primary/60 focus:outline-none"
       />
     </form>
   );

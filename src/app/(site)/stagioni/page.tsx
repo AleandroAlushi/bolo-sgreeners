@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { sceneGames } from "@/components/scene/games";
+import { SeasonPlanks } from "@/components/scene/season-planks";
 import { Badge, EmptyState, PageHeader } from "@/components/ui";
+import { getSeasonMatches } from "@/lib/data/matches";
 import { getSeasons } from "@/lib/data/seasons";
 import { getSeasonStandings } from "@/lib/data/standings";
 import { formatNumber } from "@/lib/domain/format";
@@ -13,10 +16,10 @@ export const metadata: Metadata = {
 export default async function SeasonsPage() {
   const seasons = await getSeasons();
   if (seasons.length === 0) return <EmptyState title="Archivio vuoto">Nessuna stagione presente nel database.</EmptyState>;
-  const standings = await Promise.all(seasons.map((s) => getSeasonStandings(s.id)));
+  const [standings, matches] = await Promise.all([Promise.all(seasons.map((s) => getSeasonStandings(s.id))), Promise.all(seasons.map((s) => getSeasonMatches(s.id)))]);
   return (
     <div>
-      <PageHeader eyebrow="Archivio" title="Le stagioni">
+      <PageHeader title="Le stagioni">
         {seasons.length} stagioni nella storia dei Bolo Sgreeners.
       </PageHeader>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -27,7 +30,7 @@ export default async function SeasonsPage() {
             .at(0);
           return (
             <Link key={s.id} href={`/stagioni/${s.slug}`} className="card group block overflow-hidden transition-colors hover:border-primary/40">
-              <div className="neon-line h-[3px] opacity-60 group-hover:opacity-100" />
+              <SeasonPlanks games={sceneGames(matches[i])} />
               <div className="p-5">
                 <div className="flex items-start justify-between gap-3">
                   <div>
@@ -39,19 +42,19 @@ export default async function SeasonsPage() {
                 {s.played > 0 ? (
                   <dl className="mt-4 grid grid-cols-4 gap-2 text-center">
                     <div>
-                      <dt className="text-[0.65rem] uppercase tracking-wide text-muted">Record</dt>
+                      <dt className="text-[0.8rem] text-muted">Record</dt>
                       <dd className="display text-2xl">{s.wins}-{s.losses}</dd>
                     </div>
                     <div>
-                      <dt className="text-[0.65rem] uppercase tracking-wide text-muted">Partite</dt>
+                      <dt className="text-[0.8rem] text-muted">Partite</dt>
                       <dd className="display text-2xl">{s.played}</dd>
                     </div>
                     <div>
-                      <dt className="text-[0.65rem] uppercase tracking-wide text-muted">PF/G</dt>
+                      <dt className="text-[0.8rem] text-muted">PF/G</dt>
                       <dd className="display text-2xl">{formatNumber(s.pointsFor / s.played, 1)}</dd>
                     </div>
                     <div>
-                      <dt className="text-[0.65rem] uppercase tracking-wide text-muted">PS/G</dt>
+                      <dt className="text-[0.8rem] text-muted">PS/G</dt>
                       <dd className="display text-2xl">{formatNumber(s.pointsAgainst / s.played, 1)}</dd>
                     </div>
                   </dl>

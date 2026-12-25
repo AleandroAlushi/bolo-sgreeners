@@ -4,13 +4,14 @@ import Link from "next/link";
 import { useState } from "react";
 import { formatDate } from "@/lib/domain/format";
 import { RECORD_STATS, type RecordEntry, type RecordScope, type TeamGameRecord } from "@/lib/domain/records";
+import { Roll } from "./scene/roll";
 import { cx } from "./ui";
 
 /** Selettore "Di sempre / 2026-27 / …" sopra un gruppo di record. */
 function ScopePills({ scopes, current, onPick }: { scopes: RecordScope[]; current: string; onPick: (id: string) => void }) {
   if (scopes.length < 2) return null;
   return (
-    <div className="-mx-4 mb-3 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0" role="group" aria-label="Periodo">
+    <div className="linguette mb-4" role="group" aria-label="Periodo">
       {scopes.map((s) => (
         <button
           key={s.id}
@@ -39,27 +40,21 @@ export function PersonalRecords({ scopes }: { scopes: RecordScope[] }) {
   return (
     <div>
       <ScopePills scopes={scopes} current={scope.id} onPick={setCurrent} />
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <ul className="primati pannello">
         {RECORD_STATS.map(({ key, label }) => {
           const r = scope.records[key][0];
           return (
-            <div key={key} className="card px-4 py-3">
-              <p className="eyebrow text-[0.62rem] text-muted">{label}</p>
-              {r ? (
-                <>
-                  <p className="display mt-1 text-[2.6rem] leading-none tabular-nums text-primary">{r.value}</p>
-                  <Link href={`/partite/${r.matchId}`} className="mt-1 block text-xs text-muted hover:text-text">
-                    {where(r)}
-                  </Link>
-                  {r.ties > 0 && <p className="text-[0.68rem] text-secondary">eguagliato {r.ties === 1 ? "un'altra volta" : `altre ${r.ties} volte`}</p>}
-                </>
-              ) : (
-                <p className="display mt-1 text-[2.6rem] leading-none text-muted">–</p>
-              )}
-            </div>
+            <li key={key}>
+              <strong className="display">{r ? <Roll text={r.value} /> : "–"}</strong>
+              <span>
+                <b>{label}</b>
+                {r && <Link href={`/partite/${r.matchId}`}>{where(r)}</Link>}
+                {r && r.ties > 0 && <small>eguagliato {r.ties === 1 ? "un'altra volta" : `altre ${r.ties} volte`}</small>}
+              </span>
+            </li>
           );
         })}
-      </div>
+      </ul>
     </div>
   );
 }
@@ -73,52 +68,42 @@ export function TeamRecords({ scopes, games }: { scopes: RecordScope[]; games?: 
   return (
     <div>
       <ScopePills scopes={scopes} current={scope.id} onPick={setCurrent} />
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="albo">
         {RECORD_STATS.map(({ key, label }) => {
           const top = scope.records[key];
           if (top.length === 0) return null;
           return (
-            <div key={key} className="card p-4">
-              <p className="eyebrow text-[0.62rem] text-muted">{label} in una partita</p>
-              <ol className="mt-2 space-y-2">
-                {top.map((r, i) => (
-                  <li key={`${r.matchId}-${r.playerSlug}`} className="flex items-baseline gap-3">
-                    <span className={cx("display w-12 shrink-0 text-right tabular-nums", i === 0 ? "text-3xl text-primary" : "text-2xl text-text/80")}>{r.value}</span>
-                    <span className="min-w-0">
-                      {r.playerSlug ? (
-                        <Link href={`/giocatori/${r.playerSlug}`} className="block truncate text-sm font-semibold hover:text-primary">
-                          {r.playerName}
-                        </Link>
-                      ) : (
-                        <span className="block truncate text-sm font-semibold">{r.playerName}</span>
-                      )}
-                      <Link href={`/partite/${r.matchId}`} className="block truncate text-xs text-muted hover:text-text">
-                        {where(r)}
-                      </Link>
+            <section key={key} className="pannello">
+              <h3>{label} in una partita</h3>
+              <ol>
+                {top.map((r) => (
+                  <li key={`${r.matchId}-${r.playerSlug}`}>
+                    <strong className="display tabular-nums">{r.value}</strong>
+                    <span>
+                      {r.playerSlug ? <Link href={`/giocatori/${r.playerSlug}`}>{r.playerName}</Link> : <b>{r.playerName}</b>}
+                      <Link href={`/partite/${r.matchId}`}>{where(r)}</Link>
                     </span>
                   </li>
                 ))}
               </ol>
-            </div>
+            </section>
           );
         })}
         {gameRecords.length > 0 && (
-          <div className="card p-4">
-            <p className="eyebrow text-[0.62rem] text-muted">Partite</p>
-            <ul className="mt-2 space-y-2">
+          <section className="pannello">
+            <h3>Partite</h3>
+            <ul>
               {gameRecords.map((g) => (
-                <li key={g.label} className="flex items-baseline gap-3">
-                  <span className="display w-12 shrink-0 text-right text-2xl tabular-nums text-secondary">{g.value}</span>
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-semibold">{g.label}</span>
-                    <Link href={`/partite/${g.matchId}`} className="block truncate text-xs text-muted hover:text-text">
-                      {g.detail}
-                    </Link>
+                <li key={g.label}>
+                  <strong className="display tabular-nums">{g.value}</strong>
+                  <span>
+                    <b>{g.label}</b>
+                    <Link href={`/partite/${g.matchId}`}>{g.detail}</Link>
                   </span>
                 </li>
               ))}
             </ul>
-          </div>
+          </section>
         )}
       </div>
     </div>

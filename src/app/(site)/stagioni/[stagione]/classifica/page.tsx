@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { GroupSwitcher } from "@/components/group-switcher";
 import { LoadingBlock } from "@/components/loading";
-import { MatchRow } from "@/components/match";
+import { MatchRow, TeamBadge } from "@/components/match";
 import { PlayoffPath } from "@/components/playoff-path";
+import { StandingsBoard } from "@/components/scene/standings-board";
 import { StandingsTable } from "@/components/standings";
 import { EmptyState, MoreLink, SectionTitle } from "@/components/ui";
 import { getCompetitionGroups, type CompetitionGroup } from "@/lib/data/groups";
@@ -76,8 +77,26 @@ async function Standings({ params }: { params: Promise<{ stagione: string }> }) 
     getCompetitionGroups(season.id),
   ]);
   if (standings.length === 0) return <EmptyState title="Nessuna classifica">Per questa stagione non ci sono ancora competizioni.</EmptyState>;
+  const race = standings.find((s) => s.mode === "computed" || s.mode === "official");
   return (
     <div className="space-y-10">
+      {race && race.rows.length > 1 && (
+        <StandingsBoard
+          teams={race.rows.map((r) => {
+            const name = race.shortNames[r.team_id] ?? r.name;
+            return {
+              id: r.team_id,
+              name: r.is_own_team ? "Bolo Sgreeners" : name,
+              badge: <TeamBadge name={name} own={r.is_own_team} logo={race.logos[r.team_id]} size={r.is_own_team ? 52 : 38} />,
+              own: r.is_own_team,
+              position: r.position,
+              points: r.points,
+              record: `${r.wins} vinte, ${r.losses} perse`,
+              href: r.is_own_team ? `/stagioni/${season.slug}/squadra` : race.slugs[r.team_id] ? `/stagioni/${season.slug}/classifica/${race.slugs[r.team_id]}` : null,
+            };
+          })}
+        />
+      )}
       {standings.map((s) => {
         const format = playoffFormat(season.slug, s.competition.slug);
         const compGroups = groups[s.competition.id] ?? [];
@@ -117,7 +136,7 @@ async function Standings({ params }: { params: Promise<{ stagione: string }> }) 
               ) : hasTable ? (
                 ownTable
               ) : s.mode === "own-only" ? (
-                <div className="card divide-y divide-border/60 p-1">
+                <div>
                   {matches
                     .filter((m) => m.competition_id === s.competition.id)
                     .map((m) => (

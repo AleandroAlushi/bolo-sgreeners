@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useSyncExternalStore, type ReactNode } from "react";
 import { IconArchive, IconCalendar, IconChart, IconHome, IconMessage, IconTrophy, IconUsers } from "./icons";
+import { Ball } from "./scene/ball";
 import { cx } from "./ui";
 
 const SEASON_SECTIONS = ["calendario", "classifica", "squadra", "statistiche"] as const;
@@ -58,32 +59,26 @@ export function BottomNavView({ seasonSlug, pathname: given }: { seasonSlug: str
     { href: `${base}/statistiche`, label: "Stats", icon: <IconChart />, match: (p) => p.endsWith("/statistiche") },
     { href: `${base}/squadra`, label: "Squadra", icon: <IconUsers />, match: (p) => p.startsWith("/giocatori") || p.includes("/squadra") },
   ];
+  const active = items.findIndex((it) => it.match(pathname));
   return (
-    <nav aria-label="Navigazione principale" className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-border bg-bg/90 backdrop-blur-lg md:hidden">
-      <ul className="mx-auto flex max-w-lg justify-around">
-        {items.map((it) => {
-          const active = it.match(pathname);
-          return (
-            <li key={it.label}>
-              <Link
-                href={it.href}
-                aria-current={active ? "page" : undefined}
-                className={cx("press flex flex-col items-center gap-0.5 px-2 pb-2 pt-2 text-[0.65rem] font-semibold transition-colors", active ? "text-primary" : "text-muted")}
-              >
-                {/* "pillolo" dietro l'icona della sezione attiva */}
-                <span
-                  className={cx(
-                    "flex h-7 w-12 items-center justify-center rounded-full transition-all duration-300",
-                    active ? "bg-primary/15 scale-100" : "scale-90 bg-transparent",
-                  )}
-                >
-                  {it.icon}
-                </span>
-                {it.label}
-              </Link>
-            </li>
-          );
-        })}
+    <nav aria-label="Navigazione principale" className="barra pb-safe md:hidden">
+      <ul>
+        {/* il pallone salta sulla sezione aperta: "key" fa ripartire il salto a ogni cambio */}
+        {active >= 0 && (
+          <li aria-hidden className="barra-palla" style={{ transform: `translateX(${active * 100}%)` }}>
+            <span key={active}>
+              <Ball size={14} />
+            </span>
+          </li>
+        )}
+        {items.map((it, i) => (
+          <li key={it.label}>
+            <Link href={it.href} aria-current={i === active ? "page" : undefined} transitionTypes={active < 0 || i === active ? undefined : [i > active ? "avanti" : "indietro"]}>
+              {it.icon}
+              {it.label}
+            </Link>
+          </li>
+        ))}
       </ul>
     </nav>
   );
@@ -120,7 +115,7 @@ export function TopNavLinksView({ seasonSlug, pathname: given }: { seasonSlug: s
                 href={it.href}
                 aria-current={active ? "page" : undefined}
                 className={cx(
-                  "inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-sm font-semibold transition-colors",
+                  "inline-flex items-center gap-1 rounded-full px-2 py-1.5 text-sm font-semibold transition-colors lg:px-3",
                   active ? "bg-primary text-primary-ink" : "text-muted hover:bg-surface-2 hover:text-text",
                 )}
               >
@@ -177,7 +172,7 @@ export function SeasonSelector({ seasons, current }: { seasons: { slug: string; 
         onChange={(e) =>
           router.push(e.target.value === ALL_TIME ? "/statistiche" : `/stagioni/${e.target.value}${section ? `/${section}` : ""}`)
         }
-        className="display appearance-none rounded-full border border-border bg-surface-2 py-1.5 pl-4 pr-9 text-lg text-text focus:border-primary focus:outline-none"
+        className="display appearance-none border-b-[3px] border-accent bg-transparent py-1 pl-1 pr-7 text-3xl leading-none text-text focus:border-primary focus:outline-none"
       >
         {seasons.map((s) => (
           <option key={s.slug} value={s.slug}>
@@ -186,7 +181,7 @@ export function SeasonSelector({ seasons, current }: { seasons: { slug: string; 
         ))}
         {section === "statistiche" && <option value={ALL_TIME}>All time</option>}
       </select>
-      <span aria-hidden className="pointer-events-none absolute right-3 text-primary">
+      <span aria-hidden className="pointer-events-none absolute right-1 text-accent">
         ▾
       </span>
     </label>

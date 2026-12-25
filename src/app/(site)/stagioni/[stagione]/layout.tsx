@@ -11,17 +11,18 @@ export const generateStaticParams = seasonStaticParams;
 async function SeasonHeader({ params }: { params: Promise<{ stagione: string }> }) {
   const [season, seasons] = await Promise.all([resolveSeason(params), getSeasons()]);
   return (
-    <div className="mb-6">
+    <div className="insegna">
       {/* le sezioni (calendario, classifica…) sono nel menu principale, che segue la stagione scelta */}
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <Link href={`/stagioni/${season.slug}`} className="group" title="Panoramica della stagione">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-secondary">
-            Stagione <span className="text-muted group-hover:text-text">· panoramica ›</span>
-          </p>
-          <SeasonTitle slug={season.slug} className="display text-4xl leading-none sm:text-5xl" />
+      <div className="flex items-end justify-between gap-3">
+        <Link href={`/stagioni/${season.slug}`} className="min-w-0" title="Panoramica della stagione">
+          <SeasonTitle slug={season.slug} className="display whitespace-nowrap text-[clamp(2rem,11.2vw,3rem)] leading-[0.9] sm:text-6xl murale" />
         </Link>
         <div className="flex items-center gap-2">
-          {season.is_current && <Badge tone="primary">In corso</Badge>}
+          {season.is_current && (
+            <span className="hidden sm:inline">
+              <Badge tone="primary">In corso</Badge>
+            </span>
+          )}
           <SeasonSelector seasons={seasons.map((s) => ({ slug: s.slug, label: s.label }))} current={season.slug} />
         </div>
       </div>
@@ -32,7 +33,7 @@ async function SeasonHeader({ params }: { params: Promise<{ stagione: string }> 
 export default function SeasonLayout({ children, params }: LayoutProps<"/stagioni/[stagione]">) {
   return (
     <>
-      <Suspense fallback={<div className="mb-6 h-28 animate-pulse rounded-2xl bg-surface" />}>
+      <Suspense fallback={<div className="insegna" />}>
         <SeasonHeader params={params} />
       </Suspense>
       {children}
