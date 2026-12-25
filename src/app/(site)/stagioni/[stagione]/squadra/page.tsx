@@ -1,19 +1,17 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { LoadingBlock } from "@/components/loading";
-import type { RosterBadge } from "@/components/player";
 import { RosterGrid } from "@/components/roster-grid";
-import { Court } from "@/components/scene/court";
 import { jerseyName } from "@/components/scene/jersey";
-import { JerseyLine } from "@/components/scene/jersey-line";
+import { JerseyLine, type HungJersey } from "@/components/scene/jersey-line";
 import { Room } from "@/components/scene/room";
 import { TeamTabs } from "@/components/team-tabs";
 import { EmptyState, SectionTitle } from "@/components/ui";
 import { resolveSeason } from "@/lib/data/params";
-import { getSeasonRoster } from "@/lib/data/players";
+import { getSeasonRoster, getSeasonStaff } from "@/lib/data/players";
 import { getSeasons } from "@/lib/data/seasons";
-import type { CourtLineup } from "@/lib/domain/lineups";
-import { publicMediaUrl, videoPosterUrl } from "@/lib/media";
+import { activeRoster, hasRoles, rosterItems, staffPrint } from "@/lib/domain/squad";
 
 export async function generateMetadata({ params }: PageProps<"/stagioni/[stagione]/squadra">): Promise<Metadata> {
   const { stagione } = await params;
@@ -23,77 +21,44 @@ export async function generateMetadata({ params }: PageProps<"/stagioni/[stagion
 async function Roster({ params }: { params: Promise<{ stagione: string }> }) {
   const [season, seasons] = await Promise.all([resolveSeason(params), getSeasons()]);
   // il roster contiene già solo chi ha giocato, più le eccezioni indicate dalla squadra (import storico)
-  // chi non è attivo (es. uno dello staff che gioca una partita perché mancano giocatori) non ha la figurina
-  const roster = (await getSeasonRoster(season.id)).filter((p) => p.is_active !== false);
+  const [all, staff] = await Promise.all([getSeasonRoster(season.id), getSeasonStaff(season.id)]);
+  const roster = activeRoster(all);
   const firstSeason = seasons.map((s) => s.slug).sort()[0];
-  const here = roster.filter((p) => p.jersey_number && p.player_slug);
-  const jerseys = [...here]
+  const jerseys: HungJersey[] = roster
+    .filter((p) => p.jersey_number && p.player_slug)
     .sort((a, b) => Number(a.jersey_number) - Number(b.jersey_number) || b.jersey_number!.length - a.jersey_number!.length)
-    .map((p) => ({ slug: p.player_slug!, number: p.jersey_number!, name: jerseyName(p.player_slug!, p.last_name!) }));
-  const lineups = (
-    [
-      ["play", "Playmaker", /^play/i],
-      ["guardie", "Guardie", /^(guardia|combo)/i],
-      ["ali", "Ali piccole", /^ala( piccola)?$/i],
-      ["lunghi", "Ali grandi", /^ala (grande|\/)/i],
-      ["centri", "Centri", /^(centro|pivot)/i],
-    ] as const
-  ).flatMap(([id, label, match]): CourtLineup[] => {
-    const players = here
-      .filter((p) => match.test(p.role ?? ""))
-      .sort((a, b) => (b.games ?? 0) - (a.games ?? 0) || Number(a.jersey_number) - Number(b.jersey_number))
-      .slice(0, 5)
-      .map((p) => ({
-        slug: p.player_slug!,
-        name: p.nickname ?? p.last_name!,
-        role: p.role,
-        value: p.jersey_number!,
-        score: null,
-        detail: [`${p.first_name} ${p.last_name}`, p.games ? `${p.games} ${p.games === 1 ? "partita" : "partite"}` : null, p.is_captain ? "capitano" : p.is_vice_captain ? "vice capitano" : null].filter(Boolean).join(", "),
-        photo: videoPosterUrl(p.season_video_path) ?? publicMediaUrl(p.season_photo_path ?? p.photo_path),
-      }));
-    return players.length ? [{ id, label: players.length === 1 && id === "guardie" ? "Guardia" : label, caption: "Tocca un giocatore per aprire il suo profilo.", players }] : [];
-  });
+    .map((p) => ({ id: p.player_slug!, href: `/giocatori/${p.player_slug}`, number: p.jersey_number!, name: jerseyName(p.player_slug!, p.last_name!) }));
+  // dopo le maglie, le magliette dello staff: una a testa, con il primo ruolo
+  const shirts: HungJersey[] = staff
+    .filter((s, i) => staff.findIndex((x) => x.staff_id === s.staff_id) === i)
+    .map((s) => ({
+      id: `staff-${s.staff_id}`,
+      href: s.player_slug ? `/giocatori/${s.player_slug}` : `/stagioni/${season.slug}/squadra/staff`,
+      staff: staffPrint(s.role ?? ""),
+      name: s.last_name!,
+    }));
   return (
     <>
-      {lineups.length > 1 && <Court lineups={lineups} title="La squadra in campo, ruolo per ruolo" />}
-      {jerseys.length > 2 && (
-        <section className="mt-10">
-          <SectionTitle>Lo spogliatoio</SectionTitle>
-          <div className="finestra spogliatoio">
-            <Room />
-            <JerseyLine jerseys={jerseys} />
-          </div>
-        </section>
-      )}
-      <TeamTabs seasonSlug={season.slug} active="roster" />
+      <TeamTabs seasonSlug={season.slug} active="roster" roles={hasRoles(roster)} />
       {roster.length === 0 ? (
         <EmptyState title="Roster non disponibile">I giocatori di questa stagione non sono ancora stati inseriti.</EmptyState>
       ) : (
-        <RosterGrid
-          items={roster.map((p) => {
-            const badges: RosterBadge[] = [];
-            if (p.is_captain) badges.push("captain");
-            if (p.is_vice_captain) badges.push("vice");
-            if (p.staff_role) badges.push("staff");
-            else if (p.first_season_slug === season.slug && season.slug !== firstSeason) badges.push("new");
-            return {
-              slug: p.player_slug!,
-              firstName: p.first_name!,
-              lastName: p.last_name!,
-              nickname: p.nickname,
-              jersey: p.jersey_number,
-              role: p.role,
-              // solo la foto di questa stagione: senza, la figurina resta vuota
-              photoPath: p.season_photo_path,
-              videoPath: p.season_video_path,
-              badges,
-              awayUntil: p.away_until,
-              awayNote: p.away_note,
-            };
-          })}
-        />
+        <RosterGrid items={rosterItems(roster, season.slug, firstSeason)} />
       )}
+      {jerseys.length > 2 && (
+        <section className="mt-10">
+          <SectionTitle eyebrow={shirts.length > 0 ? "Giocatori e staff" : undefined}>Lo spogliatoio</SectionTitle>
+          <div className="finestra spogliatoio">
+            <Room />
+            <JerseyLine jerseys={[...jerseys, ...shirts]} />
+          </div>
+        </section>
+      )}
+      <p className="mt-6">
+        <Link href="/giocatori" className="inline-flex min-h-11 items-center font-semibold text-primary hover:underline">
+          Tutti gli Sgreeners di sempre
+        </Link>
+      </p>
     </>
   );
 }

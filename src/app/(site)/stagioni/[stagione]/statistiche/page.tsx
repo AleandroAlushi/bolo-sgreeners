@@ -11,7 +11,7 @@ import { getSeasons } from "@/lib/data/seasons";
 import { resolveSeason } from "@/lib/data/params";
 import { getRecordsData, getSeasonStats, getStatDefinitions } from "@/lib/data/stats";
 import { teamGameRecords, topPerformances } from "@/lib/domain/records";
-import type { CourtLineup, CourtPlayer } from "@/lib/domain/lineups";
+import { leadersLineup, type CourtLineup, type CourtPlayer } from "@/lib/domain/lineups";
 import { publicMediaUrl, videoPosterUrl } from "@/lib/media";
 import { buildLeaderboard, type TotalsRow } from "@/lib/domain/stats";
 
@@ -73,9 +73,11 @@ async function Stats({ params }: { params: Promise<{ stagione: string }> }) {
     });
     return five.length > 1 ? [{ id: key, label, caption: `I cinque migliori per ${what} a partita.`, players: five }] : [];
   });
+  // si apre sul migliore di ogni statistica, poi i primi cinque una statistica alla volta
+  const leaders = leadersLineup(lineups);
   return (
     <div className="space-y-6">
-      {lineups.length > 0 && <Court lineups={lineups} />}
+      {lineups.length > 0 && <Court lineups={leaders ? [leaders, ...lineups] : lineups} title="I migliori della stagione" />}
       <StatsExplorer
         defs={defs}
         seasonRows={matchRows as TotalsRow[]}

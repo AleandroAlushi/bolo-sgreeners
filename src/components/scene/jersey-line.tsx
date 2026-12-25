@@ -6,9 +6,12 @@ import { Jersey } from "./jersey";
 import { lessMotion } from "./use-scene";
 
 export interface HungJersey {
-  slug: string;
-  number: string;
+  id: string;
+  href: string;
   name: string;
+  number?: string;
+  /** maglietta dello staff: la parola stampata al posto del numero */
+  staff?: string;
 }
 
 const W = 138;
@@ -77,11 +80,11 @@ export function JerseyLine({ jerseys }: { jerseys: HungJersey[] }) {
           </svg>
           <ul>
             {jerseys.map((j, i) => (
-              <li key={j.slug} style={{ left: 24 + i * W, top: yAt(24 + i * W + W / 2) - 6 }}>
-                <Link href={`/giocatori/${j.slug}`} aria-label={`${j.number}, ${j.name}`} draggable={false}>
+              <li key={j.id} style={{ left: 24 + i * W, top: yAt(24 + i * W + W / 2) - 6 }}>
+                <Link href={j.href} aria-label={`${j.number ?? j.staff}, ${j.name}`} draggable={false}>
                   <span data-maglia>
-                    <i className="maglia-ombra" />
-                    <Jersey number={j.number} name={j.name} />
+                    <i className={j.staff ? "maglia-ombra maglietta-ombra" : "maglia-ombra"} />
+                    <Jersey number={j.number} name={j.name} staff={j.staff} />
                     <i className="molletta" />
                     <i className="molletta" />
                   </span>

@@ -7,7 +7,8 @@ import { StaffEasterEgg, type EvilCard } from "@/components/staff-easter-egg";
 import { TeamTabs } from "@/components/team-tabs";
 import { EmptyState } from "@/components/ui";
 import { resolveSeason } from "@/lib/data/params";
-import { getSeasonStaff } from "@/lib/data/players";
+import { getSeasonRoster, getSeasonStaff } from "@/lib/data/players";
+import { activeRoster, hasRoles } from "@/lib/domain/squad";
 import { publicMediaUrl } from "@/lib/media";
 
 /** Easter egg dei tiri liberi: le versioni "evil" di coach e vice 2026-27, nello storage del sito. */
@@ -24,7 +25,7 @@ export async function generateMetadata({ params }: PageProps<"/stagioni/[stagion
 
 async function Staff({ params }: { params: Promise<{ stagione: string }> }) {
   const season = await resolveSeason(params);
-  const staff = await getSeasonStaff(season.id);
+  const [staff, roster] = await Promise.all([getSeasonStaff(season.id), getSeasonRoster(season.id)]);
   // foto apribili in grande: solo chi ce l'ha, nell'ordine delle card
   // (solo le foto di questa stagione, non quella predefinita della persona)
   const withPhoto = staff.filter((s) => s.season_photo_path);
@@ -36,7 +37,7 @@ async function Staff({ params }: { params: Promise<{ stagione: string }> }) {
       : [];
   return (
     <>
-      <TeamTabs seasonSlug={season.slug} active="staff" />
+      <TeamTabs seasonSlug={season.slug} active="staff" roles={hasRoles(activeRoster(roster))} />
       {staff.length === 0 ? (
         <EmptyState title="Staff non disponibile">Lo staff di questa stagione non è ancora stato inserito.</EmptyState>
       ) : (

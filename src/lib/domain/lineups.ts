@@ -10,6 +10,8 @@ export interface CourtPlayer {
   value: string;
   /** valore per sapere chi è il migliore (null nella rosa) */
   score: number | null;
+  /** "punti", "rimbalzi"…: quando ognuno è il migliore in una statistica diversa (chi ne guida due le ha entrambe) */
+  leads?: { value: string; unit: string }[];
   /** riga di dettaglio quando si tocca il giocatore */
   detail: string;
   /** copertina del video o caricatura, se manca il mezzo busto */
@@ -31,4 +33,24 @@ export interface CourtLineup {
  */
 export function onCourtOrder<T extends { role: string | null; score: number | null }>(players: T[]): T[] {
   return [...players].sort((a, b) => roleRank(a.role) - roleRank(b.role) || (b.score ?? 0) - (a.score ?? 0));
+}
+
+const UNITS: Record<string, string> = { Punti: "punti", Rimbalzi: "rimbalzi", Assist: "assist", Recuperi: "recuperi", Stoppate: "stoppate" };
+
+/**
+ * Il primo di ogni statistica, tutti insieme in campo. Chi ne guida più di una compare una volta
+ * sola, con tutte le sue. I giocatori di ogni gruppo sono già in ordine, dal migliore.
+ */
+export function leadersLineup(lineups: CourtLineup[]): CourtLineup | null {
+  const found = new Map<string, CourtPlayer>();
+  for (const l of lineups) {
+    const top = l.players[0];
+    if (!top) continue;
+    const lead = { value: top.value, unit: UNITS[l.label] ?? l.label.toLowerCase() };
+    const before = found.get(top.slug);
+    if (before) found.set(top.slug, { ...before, leads: [...before.leads!, lead], detail: `${before.detail.replace(/ a partita.*$/, "")}, ${lead.value} ${lead.unit} a partita` });
+    else found.set(top.slug, { ...top, score: null, leads: [lead] });
+  }
+  const players = [...found.values()];
+  return players.length > 1 ? { id: "migliori", label: "I migliori", caption: "Il primo in ognuna delle statistiche principali.", players } : null;
 }

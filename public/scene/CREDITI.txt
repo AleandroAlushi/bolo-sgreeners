@@ -3,7 +3,7 @@ bologna-giorno.webp  "Bologna la rossa" di pablocabezos, CC BY 2.0, https://live
 mattoni.webp         "Red Brick", Poly Haven, CC0 (colori modificati)
 parquet.webp         "Laminate Floor 02", Poly Haven, CC0 (colori modificati)
 legno.webp           "Oak Wood Planks", Poly Haven, CC0
-pallone, cuoio, canestro, maglia, maglia-luce, maglia-ombra: generati con scripts/scene/render.mts
+pallone, cuoio, canestro, retina, pilone, maglia*, maglietta*: generati con scripts/scene/render.mts
 menu/*: composizioni degli stessi materiali (scripts/scene/menu.mts)
 icone/*: generate con scripts/scene/icons.mts
 resina, ringhiera, finestre: generate con scripts/scene/palestra.mts

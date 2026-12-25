@@ -30,7 +30,10 @@ const PLACES: Record<number, ReturnType<typeof spot>[]> = {
 };
 /** dove sta il pallone quando un giocatore lo tiene, e il ferro (sopra il piano) */
 const HANDS = 1.9;
-const RIM = { x: 0, y: -3.35, s: 0.92 };
+const RIM = { x: 0, y: -3.44, s: 0.8 };
+/** quanto è lunga la retina, e il parquet sotto il canestro */
+const NET = 1.75;
+const FLOOR = 0.35;
 
 const len = (n: number) => `calc(var(--m) * ${n.toFixed(3)})`;
 
@@ -57,18 +60,20 @@ export function Court({ lineups, title = "I migliori cinque" }: { lineups: Court
   const count = five.length;
   const best = five.reduce<CourtPlayer | null>((m, p) => (p.score !== null && (m === null || p.score > (m.score ?? 0)) ? p : m), null);
   const [picked, setPicked] = useState<string | null>(null);
-  const shown = five.find((p) => p.slug === picked) ?? best ?? five[0];
+  const shown = five.find((p) => p.slug === picked) ?? best ?? lineup.players[0];
   const [ref, seen] = useSeen<HTMLElement>(0.35);
   const ball = useRef<HTMLSpanElement>(null);
-  const net = useRef<HTMLSpanElement>(null);
+  const hoop = useRef<HTMLDivElement>(null);
   const floor = useRef<HTMLDivElement>(null);
 
   const key = five.map((p) => p.slug).join(" ");
-  const bestAt = best ? five.indexOf(best) : count - 1;
+  // senza un migliore solo (ruoli, primi di ogni statistica) tira il primo del gruppo
+  const bestAt = Math.max(0, five.findIndex((p) => p.slug === (best ?? lineup.players[0]).slug));
   const play = useCallback(() => {
     const el = ball.current;
     const m = parseFloat(getComputedStyle(floor.current!).height) || 24; // un metro in pixel
     if (!el) return () => {};
+    el.style.zIndex = "";
     const SPOTS = PLACES[count];
     const at = (i: number) => ({ x: SPOTS[i].x, y: SPOTS[i].y - HANDS * SPOTS[i].s, s: SPOTS[i].s });
     // tutti toccano il pallone una volta; l'ultimo passaggio è per il migliore, che tira
@@ -90,39 +95,57 @@ export function Court({ lineups, title = "I migliori cinque" }: { lineups: Court
     const PASS = 380;
     const SHOT = 860;
     draw(stops[0].x, stops[0].y, stops[0].s, 0, 0);
+    // la retina si gonfia, si allunga e torna su quando il pallone esce
+    const swish = () =>
+      hoop.current
+        ?.querySelectorAll(".campo-retina")
+        .forEach((n) =>
+          n.animate(
+            [{ transform: "none" }, { transform: "scale(1.09, 1.03)", offset: 0.2 }, { transform: "scale(.9, 1.17)", offset: 0.42 }, { transform: "scale(1.06, .8)", offset: 0.62 }, { transform: "scale(.98, 1.07)", offset: 0.82 }, { transform: "none" }],
+            { duration: 760, easing: "ease-out" },
+          ),
+        );
     const step = (now: number) => {
       t0 ||= now;
       const shot = leg === stops.length - 2;
       const u = Math.min(1, (now - t0) / (shot ? SHOT : PASS));
       if (leg < stops.length - 1) {
         const [a, b] = [stops[leg], stops[leg + 1]];
-        const e = shot ? u : u * u * (3 - 2 * u);
+        // il tiro arriva sul ferro dall'alto: di lato rallenta fino a fermarsi
+        const e = shot ? 1 - Math.pow(1 - u, 1.8) : u * u * (3 - 2 * u);
+        // in discesa il pallone passa fra la retina dietro e quella davanti (scene.css)
+        if (shot && u > 0.6) el.style.zIndex = "2";
         const arc = 4 * u * (1 - u) * (shot ? 3.4 : 0.55);
         deg += (b.x > a.x ? 1 : -1) * 9;
         draw(a.x + (b.x - a.x) * e, a.y + (b.y - a.y) * e - arc, a.s + (b.s - a.s) * e, deg);
         if (u === 1) {
           leg++;
           t0 = now + (leg === stops.length - 2 ? 170 : 40);
-          if (leg === stops.length - 1) net.current?.animate([{ transform: "none" }, { transform: "scale(1.12,.86)" }, { transform: "scale(.93,1.12)" }, { transform: "none" }], { duration: 420, easing: "ease-out" });
+          if (leg === stops.length - 1) swish();
         }
       } else {
-        // dentro la retina e poi sul parquet, due rimbalzi
+        // giù dentro la retina, che lo frena, poi cade sul parquet e rimbalza
         const s = Math.max(0, (now - t0) / 1000);
-        const drop = -RIM.y + 0.35;
-        const fall = Math.sqrt((2 * drop) / 17);
-        let y = RIM.y + 8.5 * s * s;
-        if (s > fall) {
+        const INSIDE = 0.24;
+        const G = 17;
+        const out = Math.max(0, s - INSIDE);
+        const V = 3.2;
+        const drop = FLOOR - (RIM.y + NET);
+        const fall = (Math.sqrt(V * V + 2 * G * drop) - V) / G;
+        let y = RIM.y + NET * Math.min(1, s / INSIDE);
+        if (out > 0) y = RIM.y + NET + V * out + (G / 2) * out * out;
+        if (out > fall) {
           let h = 1.5;
-          let k = s - fall;
-          let span = 2 * Math.sqrt((2 * h) / 17);
+          let k = out - fall;
+          let span = 2 * Math.sqrt((2 * h) / G);
           while (k > span && h > 0.08) {
             k -= span;
             h *= 0.36;
-            span = 2 * Math.sqrt((2 * h) / 17);
+            span = 2 * Math.sqrt((2 * h) / G);
           }
-          y = 0.35 - (h > 0.08 ? 4 * h * (k / span) * (1 - k / span) : 0);
+          y = FLOOR - (h > 0.08 ? 4 * h * (k / span) * (1 - k / span) : 0);
         }
-        draw(RIM.x + Math.min(0.5, s * 0.34), y, RIM.s, deg + s * 160, Math.max(0, Math.min(1, 3.1 - s)));
+        draw(RIM.x + Math.min(0.5, out * 0.3), y, RIM.s, deg + out * 160, Math.max(0, Math.min(1, 3.1 - s)));
         if (s > 3.1) return;
       }
       raf = requestAnimationFrame(step);
@@ -135,6 +158,16 @@ export function Court({ lineups, title = "I migliori cinque" }: { lineups: Court
   }, [bestAt, count]);
 
   useEffect(() => (seen ? play() : undefined), [seen, play, key]);
+
+  // Next tiene in memoria la pagina quando si cambia sezione: tornando si riparte dal primo gruppo
+  const first = lineups[0]?.id;
+  useEffect(
+    () => () => {
+      setId(first);
+      setPicked(null);
+    },
+    [first],
+  );
 
   const SPOTS = PLACES[count];
   return (
@@ -176,7 +209,14 @@ export function Court({ lineups, title = "I migliori cinque" }: { lineups: Court
             </svg>
           </div>
         </div>
-        <span ref={net} className="campo-canestro" aria-hidden />
+        {/* a strati: pilone imbottito, tabellone, retina dietro, (il pallone), retina davanti, ferro davanti */}
+        <div ref={hoop} aria-hidden>
+          <span className="campo-pilone" />
+          <span className="campo-canestro" />
+          <span className="campo-retina" />
+          <span className="campo-retina campo-retina-davanti" />
+          <span className="campo-ferro" />
+        </div>
         <div ref={floor} className="campo-metro" aria-hidden />
         <ul>
           {five.map((p, i) => (
@@ -190,15 +230,26 @@ export function Court({ lineups, title = "I migliori cinque" }: { lineups: Court
               }}
               data-migliore={best?.slug === p.slug ? "" : undefined}
             >
-              <button type="button" aria-pressed={shown.slug === p.slug} aria-label={`${p.name}, ${p.value}. ${p.detail}`} onClick={() => setPicked(p.slug)}>
+              <button type="button" aria-pressed={shown.slug === p.slug} aria-label={p.leads ? `${p.name}. ${p.detail}` : `${p.name}, ${p.value}. ${p.detail}`} onClick={() => setPicked(p.slug)}>
                 <span className="campo-figura">
                   <i className="ombra" />
                   <Figure p={p} />
                 </span>
                 <span className="campo-targa">
-                  <strong className="display">
-                    <Roll text={p.value} />
-                  </strong>
+                  {p.leads ? (
+                    p.leads.map((l) => (
+                      <span key={l.unit} className="campo-primo">
+                        <strong className="display">
+                          <Roll text={l.value} />
+                        </strong>
+                        {l.unit}
+                      </span>
+                    ))
+                  ) : (
+                    <strong className="display">
+                      <Roll text={p.value} />
+                    </strong>
+                  )}
                   {p.name}
                 </span>
               </button>

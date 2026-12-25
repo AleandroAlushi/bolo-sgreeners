@@ -1,12 +1,11 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore } from "react";
-import { jerseyRank, roleRank } from "@/lib/domain/roster";
+import { useRef, useSyncExternalStore } from "react";
+import { jerseyRank } from "@/lib/domain/roster";
 import { publicMediaUrl } from "@/lib/media";
 import { setVideosStopped, useVideosStopped } from "./loop-video";
 import { LockedPlayer } from "./odyssey";
 import { RosterCard, type RosterBadge } from "./player";
-import { cx } from "./ui";
 
 export interface RosterGridItem {
   slug: string;
@@ -24,10 +23,8 @@ export interface RosterGridItem {
   awayNote?: string | null;
 }
 
-/** Griglia del roster ordinabile per numero di maglia o per ruolo. */
+/** Le figurine della rosa, in ordine di numero (la vista per ruolo è il campo: squadra/ruolo). */
 export function RosterGrid({ items }: { items: RosterGridItem[] }) {
-  const [sort, setSort] = useState<"numero" | "ruolo">("numero");
-  const hasRoles = items.some((i) => i.role);
   const hasVideos = items.some((i) => i.videoPath);
   const grid = useRef<HTMLDivElement>(null);
   // prova del minigioco senza i dati nel database: ?prova-odissea=<slug> nell'indirizzo
@@ -51,23 +48,19 @@ export function RosterGrid({ items }: { items: RosterGridItem[] }) {
       void v.play().catch(() => {});
     });
   };
-  const sorted = [...items].sort((a, b) =>
-    sort === "ruolo"
-      ? roleRank(a.role) - roleRank(b.role) || jerseyRank(a.jersey) - jerseyRank(b.jersey)
-      : jerseyRank(a.jersey) - jerseyRank(b.jersey) || a.lastName.localeCompare(b.lastName),
-  );
+  const sorted = [...items].sort((a, b) => jerseyRank(a.jersey) - jerseyRank(b.jersey) || a.lastName.localeCompare(b.lastName));
   return (
     <div>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="figurine-testa">
         <div className="flex items-center gap-2">
-          <p className="text-sm text-muted">{items.length} giocatori</p>
+          <p>{items.length === 1 ? "1 giocatore" : `${items.length} giocatori`}</p>
           {hasVideos && (
             <button
               type="button"
               onClick={replay}
               aria-label="Fai ripartire i video"
               title="Fai ripartire i video"
-              className="grid size-8 place-items-center rounded-full border border-border bg-surface text-base text-muted hover:border-primary/60 hover:text-text"
+              className="grid size-10 place-items-center rounded-full bg-surface text-base text-muted hover:border-primary/60 hover:text-text"
             >
               ↻
             </button>
@@ -79,26 +72,11 @@ export function RosterGrid({ items }: { items: RosterGridItem[] }) {
               aria-pressed={stopped}
               aria-label={stopped ? "Fai muovere i video" : "Ferma i video"}
               title={stopped ? "Fai muovere i video" : "Ferma i video"}
-              className="grid size-8 place-items-center rounded-full border border-border bg-surface text-xs text-muted hover:border-primary/60 hover:text-text"
+              className="grid size-10 place-items-center rounded-full bg-surface text-xs text-muted hover:border-primary/60 hover:text-text"
             >
               <span aria-hidden>{stopped ? "▶" : "❚❚"}</span>
             </button>
           )}
-        </div>
-        <div role="group" aria-label="Ordina per" className="linguette">
-          {(["numero", "ruolo"] as const).map((s) => (
-            <button
-              key={s}
-              type="button"
-              aria-pressed={sort === s}
-              disabled={s === "ruolo" && !hasRoles}
-              title={s === "ruolo" && !hasRoles ? "I ruoli non sono ancora stati inseriti" : undefined}
-              onClick={() => setSort(s)}
-              className={cx("rounded-full px-3 py-1 text-sm font-semibold capitalize disabled:opacity-40", sort === s ? "bg-primary text-primary-ink" : "text-muted")}
-            >
-              {s === "numero" ? "Numero" : "Ruolo"}
-            </button>
-          ))}
         </div>
       </div>
       <div ref={grid} className="parete-foto">
