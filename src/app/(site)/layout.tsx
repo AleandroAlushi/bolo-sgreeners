@@ -83,7 +83,6 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
             ))}
           </nav>
         </div>
-        <p className="mx-auto mt-4 hidden max-w-6xl px-4 text-xs text-muted md:block">Dati da box score, Excel storici e Livescore CSI Bologna.</p>
         <div className="mx-auto flex max-w-6xl flex-wrap gap-x-4 gap-y-1 px-4 text-xs text-muted md:mt-2">
           <Link href="/privacy" className="hover:text-text">
             Privacy e cookie

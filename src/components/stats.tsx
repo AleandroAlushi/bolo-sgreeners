@@ -3,10 +3,12 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { PlayerGameLine, TeamMatchStats } from "@/lib/data/matches";
 import { formatMadeAttempted, formatMinutes, formatNumber, formatPct, formatSigned, ratio } from "@/lib/domain/format";
+import { publicMediaUrl } from "@/lib/media";
 import { STAT_INFO, STAT_INFO_BY_KEY, gameScore, lineEff } from "@/lib/domain/advanced";
 import { buildLeaderboard, PER_30_MIN_MINUTES, per30, per30Minutes, thresholdLabel, type StatDefinition, type TotalsRow } from "@/lib/domain/stats";
 import { PlayerAvatar } from "./player";
 import { SortableTable, type SortColumn, type SortRow } from "./sortable-table";
+import { Figure } from "./scene/figure";
 import { Roll } from "./scene/roll";
 import { StatInfo } from "./stat-info";
 import { cx } from "./ui";
@@ -216,9 +218,9 @@ export function TeamComparison({ own, opponent, ownName, opponentName }: { own: 
           const a = r.a ?? 0;
           const b = r.b ?? 0;
           const top = Math.max(a, b, 0.0001);
-          const ours = r.lower ? a <= b : a >= b;
+          const better = a === b ? "pari" : (r.lower ? a < b : a > b) ? "a" : "b";
           return (
-            <li key={r.label} data-nostro={ours ? "" : undefined}>
+            <li key={r.label} data-meglio={better}>
               <strong className="display tabular-nums">{r.text ? r.text(own) : formatNumber(r.a)}</strong>
               <span>{r.label}</span>
               <strong className="display tabular-nums">{r.text ? r.text(opponent) : formatNumber(r.b)}</strong>
@@ -244,10 +246,10 @@ export interface PlayerRef {
 const surname = (name: string) => name.split(" ").slice(1).join(" ") || name;
 
 /** Un elenco di voci: chi è primo e con quanto; toccando la riga si aprono gli altri. */
-export function LeaderList({ defs, rows, players, limit = 5, name = "voci" }: { defs: StatDefinition[]; rows: TotalsRow[]; players: PlayerRef[]; limit?: number; name?: string }) {
+export function LeaderList({ defs, rows, players, limit = 5, name = "voci", busts = 0 }: { defs: StatDefinition[]; rows: TotalsRow[]; players: PlayerRef[]; limit?: number; name?: string; /** quante righe, dalla prima, mostrano il mezzo busto invece della caricatura */ busts?: number }) {
   return (
     <div className="capi pannello">
-      {defs.map((def) => {
+      {defs.map((def, at) => {
         const entries = buildLeaderboard(def, rows, limit).flatMap((e) => {
           const p = players.find((x) => x.id === e.playerId);
           return p ? [{ ...e, p }] : [];
@@ -258,9 +260,15 @@ export function LeaderList({ defs, rows, players, limit = 5, name = "voci" }: { 
         const peers = entries.filter((e) => e.rank === 1);
         const best = Math.max(...entries.map((e) => Math.abs(e.value)), 0.0001);
         return (
-          <details key={def.key} name={name}>
+          <details key={def.key} name={name} data-busto={at < busts ? "" : undefined} data-solo={busts > 0 && at >= busts ? "" : undefined}>
             <summary>
-              <PlayerAvatar name={top.p.display_name} photoPath={top.p.photo_path} crop={top.p.avatar_crop} size={52} decorative />
+              {at < busts ? (
+                <span className="capi-busto">
+                  <Figure key={top.p.slug} slug={top.p.slug} name={top.p.display_name} photo={publicMediaUrl(top.p.photo_path)} />
+                </span>
+              ) : busts > 0 ? null : (
+                <PlayerAvatar name={top.p.display_name} photoPath={top.p.photo_path} crop={top.p.avatar_crop} size={52} decorative />
+              )}
               <span className="capi-chi">
                 <span>{def.label}</span>
                 <b>{peers.length > 1 ? peers.map((e) => surname(e.p.display_name)).join(", ") : top.p.display_name}</b>
@@ -462,13 +470,16 @@ export function TotalsTable({
 }
 
 /** Log partita per partita di un giocatore. */
-export function GameLog({ lines }: { lines: PlayerGameLine[] }) {
+/** Tutte le partite, dalla più recente: prima le ultime dieci, le altre con un tocco. */
+export function GameLog({ lines, names = {} }: { lines: PlayerGameLine[]; names?: Record<string, string> }) {
   const played = lines.filter((l) => l.participation === "played");
   const columns = presentColumns(played);
   return (
     <SortableTable
       columns={sortColumns(columns)}
       firstHeader="Partita"
+      first={10}
+      moreLabel={`Tutte le ${played.length} partite`}
       rows={played.map((l, i) =>
         lineRow(
           columns,
@@ -476,7 +487,7 @@ export function GameLog({ lines }: { lines: PlayerGameLine[] }) {
           <Link href={`/partite/${l.match_id}`} className="block hover:text-primary">
             <span className="block truncate font-semibold">
               {l.own_side === "away" ? "@ " : "vs "}
-              {l.opponent_name}
+              {names[l.opponent_id ?? ""] ?? l.opponent_name}
             </span>
             <span className="block text-[0.8125rem] text-muted">
               {l.match_date ? l.match_date.split("-").reverse().join("/") : "data n.d."} ·{" "}

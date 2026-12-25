@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { onCourtOrder, type CourtLineup, type CourtPlayer } from "@/lib/domain/lineups";
-import { figureUrl } from "@/lib/media";
 import { Ball, ballFrame } from "./ball";
+import { Figure } from "./figure";
 import { Roll } from "./roll";
 import { lessMotion, useSeen } from "./use-scene";
 
@@ -36,17 +36,6 @@ const NET = 1.75;
 const FLOOR = 0.35;
 
 const len = (n: number) => `calc(var(--m) * ${n.toFixed(3)})`;
-
-/** Foto del giocatore: il mezzo busto scontornato o, se non c'è, un tondo con la copertina del video. */
-function Figure({ p }: { p: CourtPlayer }) {
-  const [missing, setMissing] = useState(false);
-  if (missing) {
-    // eslint-disable-next-line @next/next/no-img-element -- foto su Supabase Storage
-    return p.photo ? <img className="campo-tondo" src={p.photo} alt="" /> : <span className="campo-tondo display">{p.name.slice(0, 1)}</span>;
-  }
-  // eslint-disable-next-line @next/next/no-img-element -- mezzo busto già ridotto
-  return <img src={figureUrl(p.slug)} alt="" width={460} height={454} onError={() => setMissing(true)} draggable={false} />;
-}
 
 /**
  * Il campo di casa, la palestra del Salvemini: mattoni, resina verde, ringhiera rossa e finestre
@@ -224,7 +213,7 @@ export function Court({ lineups, title = "I migliori cinque" }: { lineups: Court
             >
               <Link href={`/giocatori/${p.slug}`} aria-label={p.leads || p.score === null ? `${p.name}. ${p.detail}` : `${p.name}, ${p.value}. ${p.detail}`} draggable={false}>
                 <span className="campo-figura">
-                  <Figure p={p} />
+                  <Figure slug={p.slug} name={p.name} photo={p.photo} />
                 </span>
                 <span className="campo-targa">
                   {(p.leads ?? [{ value: p.value, unit: "" }]).map((l) => (

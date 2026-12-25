@@ -1,5 +1,6 @@
 /** Il campo con i giocatori: i migliori cinque per statistica, o la rosa divisa per ruolo. Funzioni pure. */
 import { roleRank } from "./roster";
+import { buildLeaderboard, type StatDefinition, type TotalsRow } from "./stats";
 
 export interface CourtPlayer {
   slug: string;
@@ -53,4 +54,29 @@ export function leadersLineup(lineups: CourtLineup[]): CourtLineup | null {
   }
   const players = [...found.values()];
   return players.length > 1 ? { id: "migliori", label: "I migliori", caption: "Il primo in ognuna delle statistiche principali.", players } : null;
+}
+
+/** Chi va in campo, per una riga di statistiche (null: giocatore senza scheda). */
+export type CourtPerson = Pick<CourtPlayer, "slug" | "name" | "role" | "photo"> & { games?: number | null };
+
+/** I primi cinque per ognuna delle cinque medie principali, con le stesse soglie delle classifiche. */
+export function averageLineups(defs: StatDefinition[], rows: TotalsRow[], person: (playerId: string) => CourtPerson | null): CourtLineup[] {
+  return (
+    [
+      ["ppg", "Punti"],
+      ["rpg", "Rimbalzi"],
+      ["apg", "Assist"],
+      ["spg", "Recuperi"],
+      ["bpg", "Stoppate"],
+    ] as const
+  ).flatMap(([key, label]): CourtLineup[] => {
+    const def = defs.find((d) => d.key === key);
+    const what = UNITS[label];
+    const five = (def ? buildLeaderboard(def, rows, 5).slice(0, 5) : []).flatMap((e): CourtPlayer[] => {
+      const p = person(e.playerId);
+      if (!p || e.value <= 0) return [];
+      return [{ slug: p.slug, name: p.name, role: p.role, photo: p.photo, value: e.display, score: e.value, detail: `${e.display} ${what} a partita${p.games ? `, ${p.games} partite` : ""}` }];
+    });
+    return five.length > 1 ? [{ id: key, label, caption: `I cinque migliori per ${what} a partita.`, players: five }] : [];
+  });
 }

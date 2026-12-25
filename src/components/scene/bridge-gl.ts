@@ -82,7 +82,7 @@ export interface Bridge {
  * d'acciaio, pallone di cuoio che ci rimbalza. Il fondo è trasparente: dietro c'è la foto di Bologna.
  * Restituisce null se il telefono non ha WebGL2.
  */
-export function createBridge(canvas: HTMLCanvasElement, games: SceneGame[], opt: { mood: "day" | "dusk"; top: number; calm: boolean; wait: number }): Bridge | null {
+export function createBridge(canvas: HTMLCanvasElement, games: SceneGame[], opt: { mood: "day" | "dusk"; top: number; calm: boolean; wait: number; /** dopo ogni disegno; `still` quando non si muove più niente e il legno è caricato */ onDraw?: (still: boolean) => void }): Bridge | null {
   const gl = canvas.getContext("webgl2", { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: "low-power" });
   if (!gl) return null;
   const n = games.length;
@@ -115,8 +115,10 @@ export function createBridge(canvas: HTMLCanvasElement, games: SceneGame[], opt:
   gl.bindTexture(gl.TEXTURE_2D, wood);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([170, 120, 80, 255]));
   const img = new Image();
+  let woodReady = false;
   img.onload = () => {
     if (dead) return;
+    woodReady = true;
     gl.bindTexture(gl.TEXTURE_2D, wood);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
     gl.generateMipmap(gl.TEXTURE_2D);
@@ -321,7 +323,8 @@ export function createBridge(canvas: HTMLCanvasElement, games: SceneGame[], opt:
       left -= 0.008;
     }
     draw();
-    if (alive) raf = requestAnimationFrame(loop);
+    opt.onDraw?.(!alive && woodReady);
+    if (alive && !dead) raf = requestAnimationFrame(loop);
   };
   function wake() {
     if (raf || dead) return;

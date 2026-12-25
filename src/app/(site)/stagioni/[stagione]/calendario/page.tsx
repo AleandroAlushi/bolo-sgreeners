@@ -9,7 +9,7 @@ import { sceneGames } from "@/components/scene/games";
 import { EmptyState } from "@/components/ui";
 import { getLeagueResults, getSeasonMatches } from "@/lib/data/matches";
 import { resolveSeason } from "@/lib/data/params";
-import { getSeasonStandings } from "@/lib/data/standings";
+import { getSeasonStandings, teamShortNames } from "@/lib/data/standings";
 
 export async function generateMetadata({ params }: PageProps<"/stagioni/[stagione]/calendario">): Promise<Metadata> {
   const { stagione } = await params;
@@ -37,7 +37,7 @@ async function Calendar({ params }: { params: Promise<{ stagione: string }> }) {
         <p className="text-sm text-muted">Tutte le partite dei Bolo Sgreeners, anche nel tuo calendario.</p>
         <SeasonCalendarButton path={`/ics/stagione/${season.slug}`} />
       </div>
-      <CalendarView matches={matches} />
+      <CalendarView matches={matches} names={teamShortNames(standings)} />
     </div>
   );
 }

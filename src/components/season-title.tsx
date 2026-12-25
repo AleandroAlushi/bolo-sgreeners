@@ -19,6 +19,8 @@ export function SeasonTitle({ slug, className }: { slug: string; className?: str
   const [, , , section, sub] = usePathname().split("/");
   const label = section === "squadra" && sub === "staff" ? "Staff" : section ? SECTIONS[section] : undefined;
   const Tag = (section === "classifica" || section === "giornate") && sub ? "p" : "h1";
+  // la scheda di una squadra o di una partita ha la sua insegna: qui resta solo la stagione
+  if (Tag === "p") return null;
   return (
     <Tag className={className}>
       {/* la stagione si vede nel selettore accanto */}

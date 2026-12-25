@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { leadersLineup, onCourtOrder, type CourtLineup, type CourtPlayer } from "@/lib/domain/lineups";
+import { leadersLineup, onCourtOrder, type CourtLineup, type CourtPlayer, averageLineups } from "@/lib/domain/lineups";
+import type { StatDefinition, TotalsRow } from "@/lib/domain/stats";
 import { staffPrint } from "@/lib/domain/squad";
 
 describe("onCourtOrder", () => {
@@ -29,5 +30,21 @@ describe("leadersLineup", () => {
 describe("staffPrint", () => {
   it("una parola per ruolo", () => {
     expect(["Allenatore", "Vice allenatore", "Dirigente accompagnatore", "Statistiche"].map(staffPrint)).toEqual(["Coach", "Vice", "Dirigente", "Stats"]);
+  });
+});
+
+describe("i top 5 per media", () => {
+  const def = { key: "ppg", label: "Media punti", kind: "per_game", column_name: "points", decimals: 1, higher_is_better: true, min_games: 2, min_minutes: 0, min_attempts: 0 } as unknown as StatDefinition;
+  const row = (id: string, points: number, games: number) => ({ player_id: id, points, points_games: games, games }) as TotalsRow;
+  const person = (id: string) => (id === "senza" ? null : { slug: id, name: id, role: null, photo: null });
+
+  it("ordina per media, con la soglia delle classifiche, e salta chi non ha una scheda", () => {
+    const [l] = averageLineups([def], [row("a", 20, 4), row("b", 30, 3), row("poche", 40, 1), row("senza", 90, 3)], person);
+    expect(l.label).toBe("Punti");
+    expect(l.players.map((p) => [p.slug, p.value])).toEqual([["b", "10,0"], ["a", "5,0"]]);
+  });
+
+  it("con un giocatore solo il campo non si mostra", () => {
+    expect(averageLineups([def], [row("a", 20, 4)], person)).toEqual([]);
   });
 });

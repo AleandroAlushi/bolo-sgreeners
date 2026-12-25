@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { Duel } from "@/components/duel";
 import { LoadingBlock } from "@/components/loading";
 import { MatchRow } from "@/components/match";
 import { sceneGames } from "@/components/scene/games";
@@ -8,10 +9,10 @@ import { SeasonBridge } from "@/components/scene/season-bridge";
 import { LeaderList } from "@/components/stats";
 import { StatsGate } from "@/components/stats-lock";
 import { EmptyState, MoreLink, SectionTitle, StatCard } from "@/components/ui";
-import { getSeasonMatches } from "@/lib/data/matches";
+import { getSeasonMatches, type MatchView } from "@/lib/data/matches";
 import { resolveSeason } from "@/lib/data/params";
 import { getSeason } from "@/lib/data/seasons";
-import { getSeasonStandings } from "@/lib/data/standings";
+import { getSeasonStandings, teamShortNames } from "@/lib/data/standings";
 import { getSeasonStats, getStatDefinitions } from "@/lib/data/stats";
 import { formatNumber } from "@/lib/domain/format";
 import type { TotalsRow } from "@/lib/domain/stats";
@@ -23,6 +24,10 @@ export async function generateMetadata({ params }: PageProps<"/stagioni/[stagion
     ? { title: `Stagione ${season.slug}`, description: `Bolo Sgreeners ${season.slug}: record ${season.wins}-${season.losses}, risultati, classifiche e statistiche.` }
     : { title: "Stagione non trovata" };
 }
+
+const record = (games: MatchView[]) => `${games.filter((m) => m.own_result === "W").length}-${games.filter((m) => m.own_result === "L").length}`;
+const mean = (games: MatchView[], key: "own_score" | "opponent_score") => games.reduce((s, m) => s + m[key]!, 0) / games.length;
+const widest = (games: MatchView[]) => Math.max(0, ...games.map((m) => m.own_score! - m.opponent_score!));
 
 async function Overview({ params }: { params: Promise<{ stagione: string }> }) {
   const season = await resolveSeason(params);
@@ -43,6 +48,9 @@ async function Overview({ params }: { params: Promise<{ stagione: string }> }) {
   }
   const recent = matches.filter((m) => m.involves_own_team && m.own_result).slice(-5).reverse();
   const rows = stats.seasonTotals.filter((t) => t.basis === "match_data") as TotalsRow[];
+  const names = teamShortNames(standings);
+  const ours = matches.filter((m) => m.involves_own_team && m.own_result && m.own_score !== null && m.opponent_score !== null);
+  const split = [ours.filter((m) => m.own_side === "home"), ours.filter((m) => m.own_side !== "home")];
   const leaderDefs = ["ppg", "rpg", "apg", "spg", "bpg"].map((k) => defs.find((d) => d.key === k)).filter((d) => d !== undefined);
 
   return (
@@ -63,6 +71,8 @@ async function Overview({ params }: { params: Promise<{ stagione: string }> }) {
         />
       </div>
 
+      {/* con una fase sola direbbe le stesse cose del riquadro sopra */}
+      {season.competitions.length > 1 && (
       <section>
         <SectionTitle>Il cammino</SectionTitle>
         <ol className="cammino pannello">
@@ -81,7 +91,9 @@ async function Overview({ params }: { params: Promise<{ stagione: string }> }) {
           })}
         </ol>
       </section>
+      )}
 
+      <div className="casa">
       {recent.length > 0 && (
         <section>
           <SectionTitle action={<MoreLink href={`${base}/calendario`}>Calendario completo</MoreLink>}>
@@ -89,22 +101,39 @@ async function Overview({ params }: { params: Promise<{ stagione: string }> }) {
           </SectionTitle>
           <div className="pannello">
             {recent.map((m) => (
-              <MatchRow key={m.id} match={m} />
+              <MatchRow key={m.id} match={m} showPhase={season.competitions.length > 1} name={names[m.opponent_id ?? ""]} />
             ))}
           </div>
         </section>
       )}
 
-      {rows.length > 0 && leaderDefs.length > 0 && (
+      {split.every((g) => g.length > 0) && (
+        <section>
+          <SectionTitle>In casa e fuori</SectionTitle>
+          <Duel
+            left={{ name: "In casa", note: record(split[0]) }}
+            right={{ name: "In trasferta", note: record(split[1]) }}
+            rows={[
+              { label: "Punti fatti", a: mean(split[0], "own_score"), b: mean(split[1], "own_score"), digits: 1 },
+              { label: "Punti subiti", a: mean(split[0], "opponent_score"), b: mean(split[1], "opponent_score"), digits: 1, lower: true },
+              { label: "Vittoria più larga", a: widest(split[0]), b: widest(split[1]) },
+            ]}
+          />
+        </section>
+      )}
+
+      {/* nella stagione in corso i migliori sono già nella Home */}
+      {!season.is_current && rows.length > 0 && leaderDefs.length > 0 && (
         <section>
           <SectionTitle action={<MoreLink href={`${base}/statistiche`}>Statistiche</MoreLink>}>
             I migliori
           </SectionTitle>
           <StatsGate>
-            <LeaderList defs={leaderDefs} rows={rows} players={stats.players} />
+            <LeaderList defs={leaderDefs} rows={rows} players={stats.players} busts={5} />
           </StatsGate>
         </section>
       )}
+      </div>
     </div>
   );
 }

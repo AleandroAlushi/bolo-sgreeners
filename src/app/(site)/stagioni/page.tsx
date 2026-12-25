@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { sceneGames } from "@/components/scene/games";
-import { SeasonPlanks } from "@/components/scene/season-planks";
+import { BridgeStill } from "@/components/scene/bridge-still";
 import { Badge, EmptyState, PageHeader } from "@/components/ui";
 import { getSeasonMatches } from "@/lib/data/matches";
 import { getSeasons } from "@/lib/data/seasons";
@@ -30,7 +30,7 @@ export default async function SeasonsPage() {
             .at(0);
           return (
             <Link key={s.id} href={`/stagioni/${s.slug}`} className="card group block overflow-hidden transition-colors hover:border-primary/40">
-              <SeasonPlanks games={sceneGames(matches[i])} />
+              <BridgeStill games={sceneGames(matches[i])} />
               <div className="p-5">
                 <div className="flex items-start justify-between gap-3">
                   <div>
@@ -42,19 +42,19 @@ export default async function SeasonsPage() {
                 {s.played > 0 ? (
                   <dl className="mt-4 grid grid-cols-4 gap-2 text-center">
                     <div>
-                      <dt className="text-[0.8rem] text-muted">Record</dt>
+                      <dt className="text-xs text-muted">Record</dt>
                       <dd className="display text-2xl">{s.wins}-{s.losses}</dd>
                     </div>
                     <div>
-                      <dt className="text-[0.8rem] text-muted">Partite</dt>
+                      <dt className="text-xs text-muted">Partite</dt>
                       <dd className="display text-2xl">{s.played}</dd>
                     </div>
                     <div>
-                      <dt className="text-[0.8rem] text-muted">PF/G</dt>
+                      <dt className="text-xs text-muted">PF/G</dt>
                       <dd className="display text-2xl">{formatNumber(s.pointsFor / s.played, 1)}</dd>
                     </div>
                     <div>
-                      <dt className="text-[0.8rem] text-muted">PS/G</dt>
+                      <dt className="text-xs text-muted">PS/G</dt>
                       <dd className="display text-2xl">{formatNumber(s.pointsAgainst / s.played, 1)}</dd>
                     </div>
                   </dl>

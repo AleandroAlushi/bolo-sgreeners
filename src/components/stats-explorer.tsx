@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { PER_30_MIN_MINUTES, per30, per30Minutes, type StatDefinition, type TotalsRow } from "@/lib/domain/stats";
+import { buildLeaderboard, PER_30_MIN_MINUTES, per30, per30Minutes, type StatDefinition, type TotalsRow } from "@/lib/domain/stats";
 import { LeaderList, TotalsTable, type PlayerRef, type TotalsMode } from "./stats";
 import { SectionTitle, cx } from "./ui";
 
@@ -22,6 +22,17 @@ interface Props {
   /** record della stagione o di sempre (terza scheda) */
   records?: ReactNode;
 }
+
+/** I leader divisi per argomento; `lead` è la statistica che apre il gruppo. */
+const GROUPS = [
+  { label: "Punti", categories: ["scoring"], lead: "ppg" },
+  { label: "Rimbalzi", categories: ["rebounding"], lead: "rpg" },
+  { label: "Assist", categories: ["playmaking"], lead: "apg" },
+  { label: "Difesa", categories: ["defense"], lead: "spg" },
+  { label: "Al tiro", categories: ["shooting"], lead: "fg3m" },
+  { label: "Presenze e minuti", categories: ["presence"], lead: "mpg" },
+  { label: "Impatto", categories: ["impact"], lead: "plus_minus" },
+];
 
 type View = "leader" | "totali" | "record";
 
@@ -109,7 +120,19 @@ export function StatsExplorer({ defs, seasonRows, competitionRows, competitions,
 
       {view === "leader" && (
         <section>
-          <LeaderList defs={boards} rows={rows} players={players} />
+          <div className="capi-gruppi">
+            {GROUPS.map((g) => {
+              const inGroup = boards.filter((d) => (GROUPS.find((x) => x.categories.includes(d.category)) ?? GROUPS.at(-1)) === g).sort((a, b) => Number(b.key === g.lead) - Number(a.key === g.lead));
+              // un gruppo senza nessuno in classifica (es. le percentuali a inizio stagione) non si mostra
+              if (!inGroup.some((d) => buildLeaderboard(d, rows, 1).length > 0)) return null;
+              return (
+                <section key={g.label}>
+                  <h2 className="display">{g.label}</h2>
+                  <LeaderList defs={inGroup} rows={rows} players={players} busts={1} />
+                </section>
+              );
+            })}
+          </div>
         </section>
       )}
 

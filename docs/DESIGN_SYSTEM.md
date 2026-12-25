@@ -54,6 +54,10 @@ Nelle scene ci sono i colori pieni della divisa: `--campo-verde`,
 | `.tasto` | tasti grandi della diretta a bordo campo |
 | `.linguette` | scelta tra sezioni; la voce attiva ha `aria-current="page"` o `aria-pressed` |
 | `.stat-table` | tabelle: prima colonna fissa, `tr.is-own` per la nostra riga, dentro un contenitore `overflow-x-auto` |
+| `Duel` | due colonne di numeri a confronto con le barre dal centro (partita da giocare, scheda avversaria, casa e trasferta) |
+| `LeaderList` | classifiche dei giocatori; con `busts` le prime righe hanno il mezzo busto grande e le altre solo il testo |
+| `ScrollX` | tabelle che scorrono di lato: il bordo destro sfuma finché c'è altro da vedere |
+| `BridgeStill` | il ponte vero di una stagione, fermo (archivio) |
 | `Icona` | oggetti 3D al posto delle emoji: campanella, coppa, lucchetto, segnaposto, cronometro, fischietto, cornetto, torta, mattone. Con misura |
 | `icons.tsx` | icone a tratto per barra, menu e pulsanti |
 | `Notice`, `EmptyState` | avvisi e sezioni senza dati |
@@ -73,6 +77,12 @@ trama, orli, asta e corda. Il **banner della partita** (`banner.tsx`) lo usa dal
 scritto è stampato sul telo, quindi prende pieghe e luce. Si ferma da solo quando non si muove più, e
 senza WebGL resta il testo. La **maglietta dello staff** è lo stesso telo, reso una volta sola con
 `scripts/scene/maglietta.mts`; il nome lo stampa `staff-shirt.tsx`.
+
+### I tiri liberi
+
+`free-throws.tsx`: il gioco della pagina Staff usa la stessa palestra e lo stesso canestro a strati di
+`Court`, visti dalla lunetta. Il pallone segue una parabola vera vista in prospettiva; a seconda di
+quanto si sbaglia la mira fa solo retina, balla sul ferro ed entra, prende il ferro o è un air ball.
 
 ### La stanza
 
@@ -120,5 +130,6 @@ schermo del telefono (VoiceOver, TalkBack).
 2. Prova al telefono (320 e 390 px di larghezza): niente scorrimento laterale della pagina.
 3. Arrivaci dalla Home e da un'altra sezione, non solo con l'indirizzo diretto.
 4. Immagini con `alt`, pulsanti solo-icona con `aria-label`, tutto usabile con Tab e Invio.
-5. Niente note che spiegano come sono calcolati i dati: sul sito pubblico solo cose utili a chi
+5. Per le avversarie il **nome breve** (`teamShortNames`), lo stesso in ogni pagina, senza sponsor.
+6. Niente note che spiegano come sono calcolati i dati: sul sito pubblico solo cose utili a chi
    guarda.

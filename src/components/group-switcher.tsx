@@ -22,7 +22,7 @@ export function GroupSwitcher({
   const id = useId();
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <div className="flex min-w-0 items-center gap-2">
           <label htmlFor={id} className="text-[0.875rem] text-muted">
             Girone

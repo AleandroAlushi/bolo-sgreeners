@@ -39,8 +39,9 @@
   color-scheme: dark;
 }
 
-/* il testo piu' piccolo del sito: 13 pixel, sotto non si legge sul telefono */
-@theme {
+/* il testo piu' piccolo del sito: 13 pixel, sotto non si legge sul telefono. Sta qui e non in @theme, che
+   qui non sostituiva il valore di partenza (12 pixel) */
+:root {
   --text-xs: 0.8125rem;
 }
 @theme inline {

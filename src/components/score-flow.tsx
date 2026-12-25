@@ -143,7 +143,7 @@ export function ScoreFlowChart({ flow, ownName, opponentName }: { flow: ScoreFlo
             <line key={f} x1={pad.l} x2={W - pad.r} y1={y(top * f)} y2={y(top * f)} stroke="currentColor" className="text-border" strokeDasharray="2 4" />
           ))}
           {[0.5, 1].map((f) => (
-            <text key={f} x={pad.l - 6} y={y(top * f) + 4} textAnchor="end" className="fill-current text-[12px] text-muted">
+            <text key={f} x={pad.l - 6} y={y(top * f) + 4} textAnchor="end" className="fill-current text-[13px] text-muted">
               {Math.round(top * f)}
             </text>
           ))}

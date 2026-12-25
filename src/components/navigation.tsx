@@ -55,8 +55,8 @@ export function BottomNavView({ seasonSlug, pathname: given }: { seasonSlug: str
   const base = seasonBase(pathname, seasonSlug);
   const items: { href: string; label: string; icon: ReactNode; match: (p: string) => boolean }[] = [
     { href: "/", label: "Home", icon: <NavBridge />, match: (p) => p === "/" },
-    { href: `${base}/calendario`, label: "Partite", icon: <NavHoop />, match: (p) => p.endsWith("/calendario") || p.startsWith("/partite") },
-    { href: `${base}/classifica`, label: "Classifica", icon: <NavPodium />, match: (p) => p.endsWith("/classifica") },
+    { href: `${base}/calendario`, label: "Partite", icon: <NavHoop />, match: (p) => p.endsWith("/calendario") || p.includes("/giornate") || p.startsWith("/partite") },
+    { href: `${base}/classifica`, label: "Classifica", icon: <NavPodium />, match: (p) => p.includes("/classifica") },
     { href: `${base}/statistiche`, label: "Stats", icon: <NavShots />, match: (p) => p.endsWith("/statistiche") },
     { href: `${base}/squadra`, label: "Squadra", icon: <NavJersey />, match: (p) => p.startsWith("/giocatori") || p.includes("/squadra") },
   ];
@@ -109,7 +109,8 @@ export function TopNavLinksView({ seasonSlug, pathname: given }: { seasonSlug: s
             pathname === it.href ||
             (it.href.endsWith("/squadra") && (pathname.startsWith(it.href) || pathname.startsWith("/giocatori"))) ||
             (it.href.endsWith("/statistiche") && pathname === "/statistiche") ||
-            (it.href.endsWith("/calendario") && pathname.startsWith("/partite"));
+            (it.href.endsWith("/classifica") && pathname.startsWith(it.href)) ||
+            (it.href.endsWith("/calendario") && (pathname.startsWith("/partite") || pathname.includes("/giornate")));
           return (
             <li key={it.href}>
               <Link

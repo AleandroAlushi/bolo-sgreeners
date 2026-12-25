@@ -11,9 +11,9 @@ import { getSeasons } from "@/lib/data/seasons";
 import { resolveSeason } from "@/lib/data/params";
 import { getRecordsData, getSeasonStats, getStatDefinitions } from "@/lib/data/stats";
 import { teamGameRecords, topPerformances } from "@/lib/domain/records";
-import { leadersLineup, type CourtLineup, type CourtPlayer } from "@/lib/domain/lineups";
+import { averageLineups, leadersLineup } from "@/lib/domain/lineups";
 import { publicMediaUrl, videoPosterUrl } from "@/lib/media";
-import { buildLeaderboard, type TotalsRow } from "@/lib/domain/stats";
+import type { TotalsRow } from "@/lib/domain/stats";
 
 export async function generateMetadata({ params }: PageProps<"/stagioni/[stagione]/statistiche">): Promise<Metadata> {
   const { stagione } = await params;
@@ -46,32 +46,11 @@ async function Stats({ params }: { params: Promise<{ stagione: string }> }) {
     );
   }
   // il campo: i primi cinque per ognuna delle cinque medie principali, con le stesse soglie delle classifiche
-  const lineups = (
-    [
-      ["ppg", "Punti", "punti"],
-      ["rpg", "Rimbalzi", "rimbalzi"],
-      ["apg", "Assist", "assist"],
-      ["spg", "Recuperi", "recuperi"],
-      ["bpg", "Stoppate", "stoppate"],
-    ] as const
-  ).flatMap(([key, label, what]): CourtLineup[] => {
-    const def = defs.find((d) => d.key === key);
-    const five = (def ? buildLeaderboard(def, matchRows as TotalsRow[], 5).slice(0, 5) : []).flatMap((e): CourtPlayer[] => {
-      const r = roster.find((x) => x.player_id === e.playerId);
-      if (!r?.player_slug || e.value <= 0) return [];
-      return [
-        {
-          slug: r.player_slug,
-          name: r.nickname ?? r.last_name ?? "",
-          role: r.role,
-          value: e.display,
-          score: e.value,
-          detail: `${e.display} ${what} a partita${r.games ? `, ${r.games} partite` : ""}`,
-          photo: videoPosterUrl(r.season_video_path) ?? publicMediaUrl(r.season_photo_path ?? r.photo_path),
-        },
-      ];
-    });
-    return five.length > 1 ? [{ id: key, label, caption: `I cinque migliori per ${what} a partita.`, players: five }] : [];
+  const lineups = averageLineups(defs, matchRows as TotalsRow[], (id) => {
+    const r = roster.find((x) => x.player_id === id);
+    return r?.player_slug
+      ? { slug: r.player_slug, name: r.nickname ?? r.last_name ?? "", role: r.role, games: r.games, photo: videoPosterUrl(r.season_video_path) ?? publicMediaUrl(r.season_photo_path ?? r.photo_path) }
+      : null;
   });
   // si apre sul migliore di ogni statistica, poi i primi cinque una statistica alla volta
   const leaders = leadersLineup(lineups);

@@ -5,6 +5,7 @@ import type { MatchView, PeriodScore } from "@/lib/data/matches";
 import { formatDate, formatTime } from "@/lib/domain/format";
 import { publicMediaUrl } from "@/lib/media";
 import { IconClock, IconPin } from "./icons";
+import { ScrollX } from "./scroll-x";
 import { Badge, cx } from "./ui";
 
 const STOP = new Set(["csi", "basket", "basketball", "the", "di", "la", "le", "il", "e", "snc", "bar", "a"]);
@@ -75,7 +76,7 @@ export function matchSubtitle(m: MatchView) {
 }
 
 /** Riga del calendario: data grande, avversario, risultato. Le nostre partite hanno più peso delle altre. */
-export function MatchRow({ match: m, showPhase = true }: { match: MatchView; showPhase?: boolean }) {
+export function MatchRow({ match: m, showPhase = true, season = false, name }: { match: MatchView; showPhase?: boolean; season?: boolean; /** nome breve dell'avversaria, senza sponsor */ name?: string }) {
   const own = m.involves_own_team;
   const [day, month] = m.match_date ? formatDate(m.match_date, "day-month").split(" ") : ["—", "da fissare"];
   const played = m.status === "played" || m.status === "forfeit";
@@ -91,8 +92,8 @@ export function MatchRow({ match: m, showPhase = true }: { match: MatchView; sho
         <span />
       )}
       <span className="riga-chi">
-        <b>{own ? m.opponent_name : `${m.home_team_name} – ${m.away_team_name}`}</b>
-        {[showPhase && matchSubtitle(m), own && m.home_away_confirmed && (m.own_side === "home" ? "in casa" : "in trasferta")].filter(Boolean).join(", ")}
+        <b>{own ? (name ?? m.opponent_name) : `${m.home_team_name} – ${m.away_team_name}`}</b>
+        {[season && m.season_slug, showPhase && matchSubtitle(m), own && m.home_away_confirmed && (m.own_side === "home" ? "in casa" : "in trasferta")].filter(Boolean).join(", ")}
         {m.verification === "to_verify" && <span className="text-warning"> da verificare</span>}
       </span>
       <span className="riga-esito">
@@ -177,7 +178,7 @@ export function MatchCard({ match: m, label }: { match: MatchView; label: string
 }
 
 /** Tabella dei punteggi per periodo. */
-export function PeriodScores({ match: m, periods }: { match: MatchView; periods: PeriodScore[] }) {
+export function PeriodScores({ match: m, periods }: { match: Pick<MatchView, "home_team_id" | "away_team_id" | "home_team_name" | "away_team_name" | "home_is_own" | "away_is_own" | "home_score" | "away_score">; periods: Pick<PeriodScore, "team_id" | "period" | "points">[] }) {
   const maxPeriod = Math.max(0, ...periods.map((p) => p.period));
   if (maxPeriod === 0) return null;
   const labels = Array.from({ length: maxPeriod }, (_, i) => (i < 4 ? `Q${i + 1}` : `OT${i - 3}`));
@@ -186,7 +187,7 @@ export function PeriodScores({ match: m, periods }: { match: MatchView; periods:
     { id: m.away_team_id!, name: m.away_team_name!, own: m.away_is_own, total: m.away_score },
   ];
   return (
-    <div className="overflow-x-auto overscroll-x-none">
+    <ScrollX>
       <table className="stat-table">
         <thead>
           <tr>
@@ -200,7 +201,7 @@ export function PeriodScores({ match: m, periods }: { match: MatchView; periods:
         <tbody>
           {rows.map((r) => (
             <tr key={r.id} className={r.own ? "is-own" : undefined}>
-              <td className="max-w-[10rem] truncate font-semibold">{r.name}</td>
+              <td className="parziali-nome font-semibold">{r.name}</td>
               {labels.map((l, i) => (
                 <td key={l} className="tabular-nums">{periods.find((p) => p.team_id === r.id && p.period === i + 1)?.points ?? "–"}</td>
               ))}
@@ -209,6 +210,6 @@ export function PeriodScores({ match: m, periods }: { match: MatchView; periods:
           ))}
         </tbody>
       </table>
-    </div>
+    </ScrollX>
   );
 }

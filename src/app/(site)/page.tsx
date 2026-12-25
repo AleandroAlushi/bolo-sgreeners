@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { LiveBanner } from "@/components/live/live-match";
 import { NotifyToggle } from "@/components/notify-toggle";
-import { MatchRow, ResultBadge, TeamBadge } from "@/components/match";
+import { TeamBadge } from "@/components/match";
 import { Countdown } from "@/components/scene/countdown";
 import { sceneGames } from "@/components/scene/games";
 import { SeasonBridge } from "@/components/scene/season-bridge";
@@ -39,7 +39,7 @@ export default async function HomePage() {
   // a inizio stagione lo storico mostra la stagione precedente
   const previous = lastThisSeason ? null : (await getSeasons()).find((s) => s.id !== featured.id && s.played > 0);
   const historyMatches = previous ? await getSeasonMatches(previous.id) : matches;
-  const last = lastThisSeason ?? (previous ? lastAndNext(historyMatches, today).last : null);
+  const average = previous ?? featured;
   const historySlug = previous?.slug ?? featured.slug;
   // forma: ultime cinque giocate, dalla più vecchia alla più recente
   const form = historyMatches
@@ -91,6 +91,8 @@ export default async function HomePage() {
         <LiveBanner matchId={next.id!} matchDate={next.match_date} ownName="Sgreeners" opponentName={next.opponent_name ?? "Avversari"} />
       )}
 
+      <div className="casa">
+        <div>
       {next?.involves_own_team && nextGame && (
         <Link href={`/partite/${next.id}`} className="prossima pannello press">
           <span className="prossima-quando display">
@@ -116,41 +118,46 @@ export default async function HomePage() {
         </Link>
       )}
 
-      {last && (
+      {form.length > 0 && (
         <section>
-          <SectionTitle action={<MoreLink href={`/stagioni/${historySlug}/calendario`}>Tutte le partite</MoreLink>}>Ultima giocata</SectionTitle>
+          <SectionTitle action={<MoreLink href={`/stagioni/${historySlug}/calendario`}>Tutte le partite</MoreLink>}>
+            {form.length === 5 ? "Ultime cinque" : "Ultime partite"}
+          </SectionTitle>
           <div className="pannello">
-          <MatchRow match={last} />
-          <div className="pannello-piede">
-            {form.length > 1 && (
-              <div className="flex items-center gap-2">
-                <span className="text-sm text-muted">Forma</span>
-                <span className="flex gap-1">
-                  {form.map((m) => (
-                    <ResultBadge key={m.id} result={m.own_result} />
-                  ))}
+            <ol className="cinque">
+              {form.map((m) => (
+                <li key={m.id} data-esito={m.own_result}>
+                  <Link href={`/partite/${m.id}`} className="press" aria-label={`${m.opponent_name}, ${m.own_result === "W" ? "vinta" : "persa"} ${m.own_score} a ${m.opponent_score}`}>
+                    <TeamBadge name={m.opponent_name ?? "?"} slug={m.opponent_slug} logo={m.own_side === "home" ? m.away_team_logo : m.home_team_logo} size={44} />
+                    <strong className="display tabular-nums">{m.own_score}</strong>
+                    <span className="display tabular-nums">{m.opponent_score}</span>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+            {average.played > 0 && (
+              <p className="pannello-piede">
+                <span>
+                  <strong className="display text-2xl leading-none text-text">{formatNumber(average.pointsFor / average.played, 1)}</strong> fatti e{" "}
+                  <strong className="display text-2xl leading-none text-text">{formatNumber(average.pointsAgainst / average.played, 1)}</strong> subiti a partita
                 </span>
-              </div>
-            )}
-            {featured.played > 0 && (
-              <p className="text-sm text-muted">
-                <strong className="display text-2xl leading-none text-text">{formatNumber(featured.pointsFor / featured.played, 1)}</strong> fatti e{" "}
-                <strong className="display text-2xl leading-none text-text">{formatNumber(featured.pointsAgainst / featured.played, 1)}</strong> subiti a partita
               </p>
             )}
-          </div>
           </div>
         </section>
       )}
 
+        </div>
       {leaderDefs.length > 0 && matchRows.length > 0 && (
         <section>
           <SectionTitle action={<MoreLink href={`${base}/statistiche`}>Tutte</MoreLink>}>I migliori</SectionTitle>
           <StatsGate>
-            <LeaderList defs={leaderDefs} rows={matchRows} players={stats.players} name="home" />
+            <LeaderList defs={leaderDefs} rows={matchRows} players={stats.players} name="home" busts={5} />
           </StatsGate>
         </section>
       )}
+
+      </div>
 
       {/* solo dove le notifiche funzionano (su iPhone spiega come aggiungere l'app alla Home) */}
       <NotifyToggle />

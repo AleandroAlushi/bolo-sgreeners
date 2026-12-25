@@ -16,6 +16,7 @@ import { PlayerTotals } from "@/components/stats-explorer";
 import { Badge, EmptyState, SectionTitle, StatCard, cx } from "@/components/ui";
 import { getPlayerProfile, getPlayers } from "@/lib/data/players";
 import { getFeaturedSeason, getSeasons } from "@/lib/data/seasons";
+import { getSeasonStandings, teamShortNames } from "@/lib/data/standings";
 import { formatNumber } from "@/lib/domain/format";
 import { recordScopes, type RecordLine } from "@/lib/domain/records";
 import type { TotalsRow } from "@/lib/domain/stats";
@@ -93,6 +94,9 @@ async function Profile({ params }: { params: Promise<{ slug: string }> }) {
     .sort((a, b) => (competitionNames.get(a.competition_id!) ?? "").localeCompare(competitionNames.get(b.competition_id!) ?? ""))
     .map((t) => ({ ...(t as TotalsRow), label: competitionNames.get(t.competition_id!) ?? "?" }));
 
+  // nomi brevi delle avversarie, dalla stagione più vecchia alla più recente (vale l'ultimo)
+  const ordered = [...seasons].sort((a, b) => a.slug.localeCompare(b.slug));
+  const names = teamShortNames((await Promise.all(ordered.map((s) => getSeasonStandings(s.id)))).flat());
   const played = gameLog.filter((l) => l.participation === "played");
   // stagione più recente con almeno 3 partite con i punti registrati
   const trendSeason = [...new Set(played.filter((l) => l.points !== null).map((l) => l.season_slug!))]
@@ -140,7 +144,7 @@ async function Profile({ params }: { params: Promise<{ slug: string }> }) {
             <PlayerAvatar name={fullName} photoPath={null} size={84} />
           )}
           <div className="min-w-0">
-            <h1 className="display text-[clamp(2.3rem,12vw,3rem)] leading-[0.85] lg:text-7xl">
+            <h1 className="display text-[clamp(2rem,11.2vw,3rem)] leading-[0.85] lg:text-7xl">
               {player.first_name}
               <br />
               {player.last_name}
@@ -268,7 +272,7 @@ async function Profile({ params }: { params: Promise<{ slug: string }> }) {
         {played.length > 0 && (
           <section className="space-y-4">
             <SectionTitle eyebrow="Forma">Andamento</SectionTitle>
-            <RecentForm lines={gameLog} />
+            <RecentForm lines={gameLog} names={names} />
             {trendSeason && <PointsTrend lines={gameLog} season={trendSeason} />}
           </section>
         )}
@@ -296,7 +300,7 @@ async function Profile({ params }: { params: Promise<{ slug: string }> }) {
         {played.length > 0 && (
           <section>
             <SectionTitle eyebrow={`${played.length} partite`}>Partita per partita</SectionTitle>
-            <GameLog lines={gameLog} />
+            <GameLog lines={gameLog} names={names} />
           </section>
         )}
         </div>

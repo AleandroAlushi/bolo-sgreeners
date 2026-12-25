@@ -14,10 +14,12 @@ export interface BoardTeam {
   points: number;
   record: string;
   href: string | null;
+  /** colore della fascia playoff (standings.tsx) */
+  zone?: string | null;
 }
 
 /** La classifica sul tabellone: tutto parte da sinistra, la linea arancio è lunga quanto i punti. */
-export function StandingsBoard({ teams }: { teams: BoardTeam[] }) {
+export function StandingsBoard({ teams, legend }: { teams: BoardTeam[]; legend?: ReactNode }) {
   const [ref, seen] = useSeen<HTMLElement>(0.15);
   const max = Math.max(1, ...teams.map((t) => t.points));
   return (
@@ -26,7 +28,10 @@ export function StandingsBoard({ teams }: { teams: BoardTeam[] }) {
         {teams.map((t, i) => {
           const body = (
             <>
-              <b className="display">{t.position}</b>
+              <b className="display">
+                {t.zone && <i className={t.zone} aria-hidden />}
+                {t.position}
+              </b>
               {t.badge}
               <span className="graduatoria-nome">
                 {t.name}
@@ -50,6 +55,7 @@ export function StandingsBoard({ teams }: { teams: BoardTeam[] }) {
           );
         })}
       </ol>
+      {legend && <div className="graduatoria-fasce">{legend}</div>}
     </section>
   );
 }

@@ -256,7 +256,7 @@ export function RosterCard({
         }
       >
         <span className="block truncate text-xs text-text/75">{firstName}</span>
-        <span className="display block truncate text-3xl leading-[0.9] group-hover:text-primary">{lastName}</span>
+        <span className="figurina-nome display block truncate group-hover:text-primary">{lastName}</span>
         <span className="mt-1 flex items-baseline justify-between gap-2">
           {nickname ? <span className="accent-serif truncate text-sm text-text/85">{nickname}</span> : <span />}
           {role && <span className="shrink-0 text-[0.8125rem] font-semibold text-secondary">{role}</span>}
@@ -313,7 +313,7 @@ export function StaffCard({
         }
       >
         <span className="block truncate text-xs text-text/75">{firstName}</span>
-        <span className="display block truncate text-3xl leading-[0.9]">{lastName}</span>
+        <span className="figurina-nome display block truncate">{lastName}</span>
         {extra && <span className="mt-1 block truncate text-xs text-text/80">{extra}</span>}
         {playerSlug && (
           <Link href={`/giocatori/${playerSlug}`} className="pointer-events-auto mt-1 block truncate text-xs font-semibold text-primary hover:underline">

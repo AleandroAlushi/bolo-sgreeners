@@ -260,14 +260,14 @@ function Flow({
           <line key={f} x1={pad.l} x2={W - pad.r} y1={y(maxY * f)} y2={y(maxY * f)} stroke="currentColor" className="text-border" strokeDasharray="2 4" />
         ))}
         {[0.5, 1].map((f) => (
-          <text key={f} x={pad.l - 6} y={y(maxY * f) + 4} textAnchor="end" className="fill-current text-[12px] text-muted">
+          <text key={f} x={pad.l - 6} y={y(maxY * f) + 4} textAnchor="end" className="fill-current text-[13px] text-muted">
             {Math.round(maxY * f)}
           </text>
         ))}
         {periodEnds.map((t, i) => (
           <g key={t}>
             <line x1={x(t)} x2={x(t)} y1={pad.t} y2={H - pad.b} stroke="currentColor" className="text-border" />
-            <text x={x(t) - 4} y={H - 6} textAnchor="end" className="fill-current text-[12px] text-muted">
+            <text x={x(t) - 4} y={H - 6} textAnchor="end" className="fill-current text-[13px] text-muted">
               {periodShort(i + 1, periods)}
             </text>
           </g>

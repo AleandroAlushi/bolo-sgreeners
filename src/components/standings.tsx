@@ -56,15 +56,14 @@ export function StandingsTable({ data, seasonSlug, format }: { data: Competition
     const qtot = Number(r.extra?.quoziente_totale ?? NaN);
     const href = hrefOf(r.team_id, r.is_own_team);
     const cls = cx(
-      "line-clamp-2 min-w-0 text-[0.78rem] font-semibold leading-tight sm:line-clamp-none sm:truncate sm:text-sm",
+      "line-clamp-2 min-w-0 text-[0.8125rem] font-semibold leading-tight sm:line-clamp-none sm:truncate sm:text-sm",
       r.is_own_team && "text-primary",
       href && "underline-offset-2 hover:text-primary hover:underline",
     );
     const label = (
       <>
-        {/* da telefono il nome stabile della squadra, senza sponsor */}
-        <span className="sm:hidden">{data.shortNames[r.team_id] ?? r.name}</span>
-        <span className="hidden sm:inline">{r.name}</span>
+        {/* il nome stabile della squadra, senza sponsor, come nel resto del sito */}
+        {data.shortNames[r.team_id] ?? r.name}
       </>
     );
     const zone = format ? zoneOf(format, zonePos(r)) : null;
@@ -127,7 +126,7 @@ export function StandingsTable({ data, seasonSlug, format }: { data: Competition
         columns={columns}
         rows={rows}
         firstHeader="Squadra"
-        headClassName="w-[9.5rem] min-w-[9.5rem] max-w-[9.5rem] whitespace-normal sm:w-auto sm:min-w-[12rem] sm:max-w-[16rem] sm:whitespace-nowrap"
+        headClassName="w-[11rem] min-w-[11rem] max-w-[11rem] whitespace-normal sm:w-auto sm:min-w-[12rem] sm:max-w-[16rem] sm:whitespace-nowrap"
       />
       {format && <ZoneLegend format={format} />}
     </div>

@@ -77,7 +77,7 @@ export function TeamRecords({ scopes, games }: { scopes: RecordScope[]; games?: 
               <h3>{label} in una partita</h3>
               <ol>
                 {top.map((r) => (
-                  <li key={`${r.matchId}-${r.playerSlug}`}>
+                  <li key={`${r.matchId}-${r.playerSlug}`} data-primo={r.value === top[0].value ? "" : undefined}>
                     <strong className="display tabular-nums">{r.value}</strong>
                     <span>
                       {r.playerSlug ? <Link href={`/giocatori/${r.playerSlug}`}>{r.playerName}</Link> : <b>{r.playerName}</b>}
