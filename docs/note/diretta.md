@@ -1,0 +1,23 @@
+# Diretta e statistiche a bordo campo
+
+Parte delle note di lavoro: indice in [NOTE.md](../../NOTE.md).
+
+## Diretta
+
+- **Statistiche live (dal 25/11/2026):** solo admin e "Statistiche" (Aleandro e Peppo). L'account di squadra `team` non le vede più: niente link nell'Area squadra, pagine e permessi del database (`is_staff()`) riservati. Le pagine restano in `/area-squadra/live`, ma ci si arriva dall'admin.
+- **Statistiche a bordo campo (diretta):** il fallo ferma il tempo da solo ed è in rosso; i falli di chi è in campo si vedono accanto ai punti (giallo a 3, rosso da 4). "📊 Statistiche" apre il tabellino della partita in corso (minuti, punti, falli, tiri…), senza i brick. Nella scelta del giocatore i riquadri sono grandi. Se si cambia quarto per sbaglio, finché non si registra niente nel nuovo quarto c'è "↶ Torna al quarto precedente". I minuti si mostrano in minuti e secondi (15:54), anche nei box score e nelle medie.
+- **Copia di sicurezza della diretta (dal 01/12/2026):** il telefono di chi prende le statistiche fa una copia della partita ogni 2 minuti di gioco (a orologio fermo ogni 2 minuti veri), a ogni cambio di quarto e prima di "Salva", che non la cancella. Tiene le ultime 5 partite. Pulsante **💾 Copia** accanto a "📊 Statistiche": ora dell'ultima copia, "Scarica il file" (JSON da tenere o da mandare a Claude per sistemare i dati) e, se nella copia ci sono azioni che mancano, "Rimettile in invio". Codice in `src/lib/live/backup.ts`.
+- **Salvataggio della diretta (dal 30/11/2026):** "Salva" aspetta che tutte le azioni siano arrivate al server; se ne resta qualcuna solo sul telefono non salva e lo dice. Anche il server rifiuta il salvataggio se ha meno azioni del telefono. Se l'invio è bloccato con la rete presente, il motivo compare in rosso sotto il tabellone.
+  - Il 30/11 (BSG–BOR) gli ultimi 5 minuti non erano arrivati e il salvataggio aveva svuotato il telefono: 71-38 invece di 77-42. Causa (dai log di Supabase): dalle 22:35 ogni invio dava errore 400, perché in un gruppo con un brick le altre azioni arrivavano con `brick` null. Ricostruiti con l'utente e poi corretti con il referto (marcatori canestro per canestro, tempi stimati).
+  - Il referto CSI si legge così: numero di maglia cerchiato = tiro da 3; punteggio cerchiato = fine del quarto. I numeri sul referto possono essere quelli vecchi (es. Speedy 9, Bertuz 8, Simo 20, Sammy 69).
+- **Rimbalzo dopo il tiro sbagliato (dal 01/12/2026):** dopo un tiro sbagliato (anche TL e brick) il tiro è già salvato e si apre "Rimbalzo?": Offensivo / Difensivo, con sotto di chi è. Se è nostro si sceglie il giocatore (solo i nostri in campo), se è loro si salva subito. Palla fuori: si tocca fuori dalla finestra o "Nessun rimbalzo". I pulsanti Rimb. dif. e Rimb. off. restano.
+- **Loud ass brick 🧱:** pulsante rosso nella diretta, battuta della squadra per airball e tabellate. Si sceglie il tiro (TL, 2, 3) e chi l'ha sbagliato: nelle statistiche resta un tiro sbagliato normale. Il brick è una cosa a parte, che vediamo solo noi: sotto il pulsante cresce un muro, un mattone per brick con il nome di chi l'ha tirato; toccandolo si vede chi l'ha costruito, con le figurine. Non compare nel tabellino né nelle statistiche. Colonna `live_events.brick`.
+- **Chat della diretta:** nella pagina della partita, sotto il punteggio, solo mentre la diretta è aperta. Niente account: chi scrive mette il suo nome, salvato sul telefono.
+  - Il database (`live_chat_send`) rifiuta parolacce, insulti e bestemmie (anche scritti con numeri o lettere ripetute, es. c4zzzo), link, nomi offensivi, più di un messaggio ogni 3 secondi o 8 al minuto, doppioni.
+  - Admin e Statistiche, entrati con il loro account, vedono sotto ogni messaggio **Nascondi** e **Blocca** (blocca quel telefono e nasconde tutti i suoi messaggi) e il pulsante **Chiudi la chat**.
+  - Niente blocco per indirizzo IP: in palestra molti usano lo stesso Wi-Fi e si bloccherebbe tutta la tribuna. Chi cancella i dati del browser può tornare a scrivere: per quello c'è "Chiudi la chat".
+  - Il nome non è verificato: chiunque può scrivere come "Teo". Scelta voluta, per semplicità.
+  - **Colori dei nomi:** uno per persona in ordine di arrivo: verde neon, arancione, azzurrino, giallo, poi da capo (la quinta persona riprende il verde neon). Variabili `--chat-1…4` in `globals.css`, più scure nel tema chiaro. Accanto al proprio nome c'è "(tu)".
+  - Admin e Statistiche: **Nascondi** e **Blocca** compaiono toccando il messaggio.
+  - Il pulsante **−** riduce la chat a una riga (con il numero di messaggi), il **+** la riapre; il telefono se lo ricorda.
+  - La chat **non** va nella schermata di chi prende le statistiche (`/area-squadra/live`), per non distrarlo.

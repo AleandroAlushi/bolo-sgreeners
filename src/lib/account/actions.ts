@@ -3,7 +3,7 @@
 /**
  * Registrazione e accesso dei tifosi: Google oppure email e password (con email di conferma).
  * Le email (conferma, password dimenticata) le manda Supabase tramite il server di posta di Gmail (SMTP): modelli e impostazioni
- * nella dashboard di Supabase, vedi NOTE.md.
+ * nella dashboard di Supabase, vedi docs/note/account-e-privacy.md.
  */
 import { redirect } from "next/navigation";
 import { z } from "zod";

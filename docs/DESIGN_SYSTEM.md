@@ -1,5 +1,11 @@
 # Design system — Bolo Sgreeners
 
+> **⚠️ Aspetto in rifacimento (dal 25/12/2026).** Questa guida descrive il sito com'è oggi e serve per
+> le piccole correzioni. **Per il nuovo stile non vale** ciò che riguarda l'aspetto: colori di fondo,
+> sfumature e bagliori, font, sopratitoli `.eyebrow`, forme e card. Restano validi l'accessibilità, i
+> due temi, l'uso dei nomi al posto dei colori scritti a mano e la checklist. Verrà riscritta quando
+> il nuovo stile sarà scelto (vedi "Restyling" in [NOTE.md](../NOTE.md)).
+
 Come è fatta la grafica del sito e come usarla quando aggiungi una pagina o un componente.
 Lo stile nasce dalle grafiche Instagram della squadra e dal logo: fondo nero, sfumature luminose
 verde → giallo → arancio con la grana, numeri condensati enormi, corsivo serif per gli accenti.
@@ -135,7 +141,7 @@ Esempi: `team-tabs.tsx`, `calendar-tabs.tsx`.
 
 Classe `.stat-table` dentro un contenitore `overflow-x-auto`: prima colonna fissa, intestazioni
 piccole maiuscole, la riga dei nostri con `tr.is-own`. Per l'ordinamento toccando l'intestazione
-c'è `sortable-table.tsx`. Ordine delle colonne: vedi `NOTE.md` ("Statistiche").
+c'è `sortable-table.tsx`. Ordine delle colonne: vedi `docs/note/statistiche.md`.
 
 ### Icone
 

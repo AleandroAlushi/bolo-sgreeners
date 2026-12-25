@@ -14,6 +14,7 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     "src/lib/supabase/database.types.ts",
     // Cartelle locali fuori dal repository (in .gitignore), con script privati
+    ".claude/skills/",
     "data/private/",
     "data/sources/",
     "data/build/**",
