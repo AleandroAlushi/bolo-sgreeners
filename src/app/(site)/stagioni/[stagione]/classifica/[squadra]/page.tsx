@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Duel } from "@/components/duel";
 import { LoadingBlock } from "@/components/loading";
-import { TeamBadge } from "@/components/match";
+import { RowScore, TeamBadge } from "@/components/match";
 import { EmptyState, SectionTitle, StatCard } from "@/components/ui";
 import { resolveSeason } from "@/lib/data/params";
 import { getRoundMatches } from "@/lib/data/rounds";
@@ -167,9 +167,7 @@ async function Team({ params }: { params: Promise<{ stagione: string; squadra: s
                 <span className="riga-esito">
                   {played(g) ? (
                     <>
-                      <b className="display tabular-nums">
-                        {g.scoreFor}–{g.scoreAgainst}
-                      </b>
+                      <RowScore a={g.scoreFor} b={g.scoreAgainst} />
                       <span>{won(g) ? "vinta" : "persa"}</span>
                     </>
                   ) : (

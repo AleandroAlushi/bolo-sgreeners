@@ -1,7 +1,7 @@
 /**
  * Un telo vero: una griglia di punti legati fra loro (Verlet), appesa ad alcuni punti fissi.
  * Le pieghe non sono disegnate, vengono dal peso e da come è appeso. Lo usano il banner della
- * partita (banner.tsx) e la maglietta dello staff (scripts/scene/maglietta.mts). Unità: 1 = 100 pixel.
+ * partita (banner.tsx) e le maglie dello spogliatoio (cloth-line.ts). Unità: 1 = 100 pixel.
  */
 export interface ClothOptions {
   width: number;

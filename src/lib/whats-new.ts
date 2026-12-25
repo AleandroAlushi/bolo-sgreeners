@@ -17,8 +17,8 @@ export interface WhatsNewItem {
 }
 
 export const WHATS_NEW: { id: string; date: string; items: WhatsNewItem[] } = {
-  id: "2026-12-25",
-  date: "25 dicembre 2026",
+  id: "2026-12-26",
+  date: "26 dicembre 2026",
   items: [
     { art: "archivio", title: "Benvenuti nel palazzetto", text: "Il sito è tutto nuovo, con i titoli nel carattere disegnato da Tommaso Pedretti. Nella home la stagione è un ponte: trascina il dito e il pallone salta da una partita all'altra." },
     { art: "sempre", title: "I migliori in campo", text: "Il primo di ogni statistica nella nostra palestra, poi i top 5. Anche di tutte le stagioni insieme.", section: "statistiche" },

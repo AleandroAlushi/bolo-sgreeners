@@ -87,9 +87,6 @@ body {
 }
 
 @layer components {
-  .neon-line {
-    background: var(--sg-neon-line);
-  }
   /* titoli in Printoni, numeri in Teko come quelli stampati sulla maglia */
   .display {
     font-family: var(--font-display);
@@ -130,9 +127,6 @@ body {
   }
   .text-gradient {
     color: var(--sg-primary);
-  }
-  .text-gold-gradient {
-    color: var(--sg-gold);
   }
   .card {
     background: var(--sg-surface);

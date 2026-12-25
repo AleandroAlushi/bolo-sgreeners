@@ -1,7 +1,7 @@
 import type { CompetitionGroup } from "@/lib/data/groups";
 import { buildBracket, zoneOf, type OwnPath, type PlayoffFormat, type SeedTeam } from "@/lib/domain/playoff";
 import { TeamBadge } from "./match";
-import { Badge, SectionTitle, cx } from "./ui";
+import { SectionTitle, cx } from "./ui";
 
 /** "D2" → "2ª girone D" */
 const seedLabel = (seed: string) => `${seed.slice(1)}ª girone ${seed[0]}`;

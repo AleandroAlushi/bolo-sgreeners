@@ -22,10 +22,10 @@ float rum(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h
 
 export const FS = `${LUCE}
 in vec3 vP,vN; in vec2 vT; in float vC; out vec4 o;
-uniform sampler2D uTex; uniform vec2 uSize; uniform float uRod, uNylon; uniform vec2 uPins[4]; uniform int uPinCount;
+uniform sampler2D uTex; uniform vec2 uSize; uniform float uRod, uNylon, uDritto; uniform vec2 uPins[4]; uniform int uPinCount;
 void main(){
   vec4 t=texture(uTex,vT); if(t.a<.004) discard;
-  vec2 m=vT*uSize; vec3 n=normalize(vN); if(n.z<0.) n=-n; vec2 b=vec2(0.); // il rovescio della stoffa prende la luce come il dritto
+  vec2 m=vT*uSize; vec3 n=normalize(vN); if(n.z<0.&&uDritto<.5) n=-n; vec2 b=vec2(0.); // il rovescio della stoffa prende la luce come il dritto
   // trama: si vede solo da vicino, quando i fili sono piu' larghi di un pixel
   vec2 f=m*mix(330.,390.,uNylon); float fine=1.-smoothstep(1.1,2.3,max(fwidth(f.x),fwidth(f.y))); vec2 filo=vec2(cos(f.x+3.14159*floor(f.y/3.14159)),cos(f.y)); b+=filo*mix(.008,.1,uNylon)*fine;
   float mosso=rum(m*9.)+.5*rum(m*23.); b+=(vec2(rum(m*9.+vec2(.4,0.)),rum(m*9.+vec2(0.,.4)))-rum(m*9.))*.13;

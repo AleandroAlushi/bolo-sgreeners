@@ -80,17 +80,30 @@ const limb = (len: number, top: number, belly: number, end: number) =>
     }),
   );
 
-/** la maglia indossata: il disegno piano, gonfiato attorno al busto */
+/**
+ * La maglia indossata: il disegno piano, gonfiato attorno al busto. Davanti e dietro sono due pezzi che si
+ * toccano sulla cucitura delle spalle e lungo i fianchi, sotto le braccia: lì la profondità è zero per entrambi.
+ */
 function shirtMesh(back: boolean) {
   const m = new Mesh();
-  const [nu, nv] = [30, 34];
-  const at = (u: number, v: number): V3 => {
+  const [nu, nv] = [40, 44];
+  const at = (u: number, s: number): V3 => {
     const x = (u - 0.5) * 2;
-    const round = Math.sqrt(Math.max(0, 1 - (x / 0.985) ** 2));
-    // in alto passa sopra le spalle, a metà segue la schiena, in fondo cade larga
-    const depth = 0.165 * Math.min(1, 0.3 + Math.sqrt(v / 0.17) * 0.7) * (1 - 0.1 * Math.exp(-(((v - 0.62) / 0.2) ** 2)));
-    const folds = 0.007 * Math.sin(x * 9 + v * 7) * v + 0.006 * Math.sin(x * 17 - v * 4) * v * v;
-    return [x * 0.325 * (1 - 0.05 * Math.exp(-(((v - 0.6) / 0.2) ** 2))), SHOULDER + 0.075 - v * 0.8 - 0.03 * Math.abs(x) * (v < 0.1 ? 1 : 0), (back ? 1 : -1) * (depth * round + folds + 0.004)];
+    // la cucitura della spalla scende verso il braccio (shirt-art.ts), un filo dentro il bordo del disegno
+    const seam = 0.044 + 0.0225 * Math.max(0, Math.min(1, (Math.abs(x) - 0.317) / 0.289));
+    // file più fitte vicino alla spalla, dove la stoffa gira
+    const v = seam + (1 - seam) * s ** 1.6;
+    const over = Math.min(1, Math.sqrt((v - seam) / 0.1));
+    const side = 0.885 + 0.033 * Math.max(0, (v - 0.343) / 0.627);
+    const round = Math.sqrt(Math.max(0, 1 - (x / side) ** 2));
+    const depth = 0.172 * over * (1 - 0.1 * Math.exp(-(((v - 0.62) / 0.2) ** 2)));
+    const folds = (0.007 * Math.sin(x * 9 + v * 7) * v + 0.006 * Math.sin(x * 17 - v * 4) * v * v) * Math.min(1, round * 3);
+    return [x * 0.325 * (1 - 0.05 * Math.exp(-(((v - 0.6) / 0.2) ** 2))), SHOULDER + 0.092 - v * 0.8 - 0.03 * Math.abs(x) * Math.max(0, 1 - s * 3), (back ? 1 : -1) * (depth * round + folds)];
+  };
+  /** a che altezza del disegno corrisponde una fila */
+  const row = (u: number, s: number) => {
+    const seam = 0.044 + 0.0225 * Math.max(0, Math.min(1, (Math.abs(u - 0.5) * 2 - 0.317) / 0.289));
+    return seam + (1 - seam) * s ** 1.6;
   };
   const e = 0.012;
   for (let j = 0; j <= nv; j++)
@@ -98,7 +111,7 @@ function shirtMesh(back: boolean) {
       const [u, v] = [i / nu, j / nv];
       const n = cross(sub(at(Math.min(1, u + e), v), at(Math.max(0, u - e), v)), sub(at(u, Math.max(0, v - e)), at(u, Math.min(1, v + e))));
       const p = norm(n);
-      m.vert(at(u, v), back ? p : [-p[0], -p[1], -p[2]], back ? u : 1 - u, v);
+      m.vert(at(u, v), back ? p : [-p[0], -p[1], -p[2]], back ? u : 1 - u, row(u, v));
     }
   for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) m.quad(j * (nu + 1) + i, (j + 1) * (nu + 1) + i, (j + 1) * (nu + 1) + i + 1, j * (nu + 1) + i + 1);
   return m;
@@ -274,6 +287,7 @@ export class Mannequins {
     gl.uniform1f(this.cloth.u("uRod"), 0);
     gl.uniform1f(this.cloth.u("uNylon"), 0.95);
     gl.uniform1i(this.cloth.u("uPinCount"), 0);
+    gl.uniform1f(this.cloth.u("uDritto"), 1);
     gl.uniform1f(this.cloth.u("uVela"), p.show);
     gl.activeTexture(gl.TEXTURE0);
     gl.uniform1i(this.cloth.u("uTex"), 0);

@@ -61,7 +61,8 @@ Si leggono **solo quando il lavoro riguarda quell'argomento**. Una decisione nuo
 - **Regole di aspetto:** riscritte in `docs/DESIGN_SYSTEM.md`.
 - **In primo piano** le foto di partita e i video veri; le caricature in profili e sorprese.
 - **Chi fa cosa:** Hallmark per lo stile (su misura, non uno dei suoi temi pronti); Emil Kowalski per tocco, gesti e movimenti di ogni giorno; genjutsu `cast` solo per i pochi momenti spettacolari; Hairline per il ponte; unslop-anything per il voto e il controllo finale. Non usare genjutsu `bunshin` (consuma moltissimo). Non usare insieme a Hallmark la skill `frontend-design` (doppione). Le skill stanno in `.claude/skills/` (versioni in `VERSIONI.txt`), solo in locale. Se due skill si contraddicono, vale questa pagina.
-- Il sito vero non cambia finché l'utente non ha scelto uno stile e dato l'ok.
+- **Punteggi nelle righe delle partite (26/12/2026):** verde chi vince, rosso chi perde (`RowScore` in `match.tsx`).
+- Il restyling è online dal 26/12/2026 (PR #110).
 
 ## Regole che valgono sempre
 

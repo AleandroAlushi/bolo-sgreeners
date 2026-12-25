@@ -4,9 +4,8 @@ import Link from "next/link";
 import type { MatchView, PeriodScore } from "@/lib/data/matches";
 import { formatDate, formatTime } from "@/lib/domain/format";
 import { publicMediaUrl } from "@/lib/media";
-import { IconClock, IconPin } from "./icons";
 import { ScrollX } from "./scroll-x";
-import { Badge, cx } from "./ui";
+import { Badge } from "./ui";
 
 const STOP = new Set(["csi", "basket", "basketball", "the", "di", "la", "le", "il", "e", "snc", "bar", "a"]);
 
@@ -75,6 +74,16 @@ export function matchSubtitle(m: MatchView) {
   return [m.competition_short_name ?? m.competition_name, roundText(m)].filter(Boolean).join(" · ");
 }
 
+/** Il risultato in una riga: verde il punteggio di chi ha vinto, rosso quello di chi ha perso. */
+export function RowScore({ a, b }: { a: number | null; b: number | null }) {
+  const side = (mine: number | null, other: number | null) => (mine === null || other === null || mine === other ? undefined : mine > other ? "vince" : "perde");
+  return (
+    <b className="display tabular-nums">
+      <span data-lato={side(a, b)}>{a}</span>–<span data-lato={side(b, a)}>{b}</span>
+    </b>
+  );
+}
+
 /** Riga del calendario: data grande, avversario, risultato. Le nostre partite hanno più peso delle altre. */
 export function MatchRow({ match: m, showPhase = true, season = false, name }: { match: MatchView; showPhase?: boolean; season?: boolean; /** nome breve dell'avversaria, senza sponsor */ name?: string }) {
   const own = m.involves_own_team;
@@ -99,7 +108,7 @@ export function MatchRow({ match: m, showPhase = true, season = false, name }: {
       <span className="riga-esito">
         {played ? (
           <>
-            <b className="display tabular-nums">{own ? `${m.own_score}–${m.opponent_score}` : `${m.home_score}–${m.away_score}`}</b>
+            <RowScore a={own ? m.own_score : m.home_score} b={own ? m.opponent_score : m.away_score} />
             {own && m.own_result && <span>{m.own_result === "W" ? "vinta" : "persa"}</span>}
           </>
         ) : (
@@ -125,56 +134,6 @@ export function statusLabel(status: string | null | undefined) {
     default:
       return "";
   }
-}
-
-/** Card grande per ultima/prossima partita, nello stile dei post "Final Score". */
-export function MatchCard({ match: m, label }: { match: MatchView; label: string }) {
-  const played = m.status === "played" || m.status === "forfeit";
-  const side = (home: boolean) => ({
-    name: home ? m.home_team_name! : m.away_team_name!,
-    slug: home ? m.home_team_slug : m.away_team_slug,
-    own: home ? m.home_is_own : m.away_is_own,
-    logo: home ? m.home_team_logo : m.away_team_logo,
-    score: home ? m.home_score : m.away_score,
-  });
-  const teams = [side(true), side(false)];
-  const winnerHome = played && (m.home_score ?? 0) > (m.away_score ?? 0);
-  return (
-    <Link href={`/partite/${m.id}`} className="glow-panel lift group block rounded-2xl border border-border hover:border-primary/50">
-      <div className="p-4 sm:p-5">
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <p className="eyebrow text-secondary">{label}</p>
-          {played ? <ResultBadge result={m.own_result} /> : <Badge tone="secondary">{statusLabel(m.status)}</Badge>}
-        </div>
-        <p className="accent-serif text-3xl leading-none text-text/90">{played ? "Final Score" : "Next Game"}</p>
-        <div className="mt-3 space-y-1.5">
-          {teams.map((t, i) => (
-            <div key={i} className="flex items-center gap-3">
-              <TeamBadge name={t.name} slug={t.slug} own={t.own} logo={t.logo} size={40} />
-              <p className={cx("min-w-0 flex-1 truncate font-semibold", t.own && "text-primary")}>{t.name}</p>
-              {played && (
-                <p className={cx("display text-6xl leading-[0.85] tabular-nums", (i === 0) === winnerHome ? "text-text" : "text-text/45")}>{t.score}</p>
-              )}
-            </div>
-          ))}
-        </div>
-        <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 border-t border-white/10 pt-3 text-xs text-text/70">
-          <span>{m.match_date ? formatDate(m.match_date) : "Data da fissare"}</span>
-          {m.start_time && (
-            <span className="inline-flex items-center gap-1">
-              <IconClock size={13} /> {formatTime(m.start_time)}
-            </span>
-          )}
-          {m.venue_name && (
-            <span className="inline-flex items-center gap-1">
-              <IconPin size={13} /> {m.venue_name}
-            </span>
-          )}
-          <span>{matchSubtitle(m)}</span>
-        </div>
-      </div>
-    </Link>
-  );
 }
 
 /** Tabella dei punteggi per periodo. */

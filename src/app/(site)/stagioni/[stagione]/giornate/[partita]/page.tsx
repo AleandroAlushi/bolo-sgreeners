@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { LoadingBlock } from "@/components/loading";
-import { PeriodScores, TeamBadge } from "@/components/match";
+import { PeriodScores, RowScore, TeamBadge } from "@/components/match";
 import { MatchPreview } from "@/components/match-preview";
 import { Icona } from "@/components/scene/icona";
 import { jerseyName } from "@/components/scene/jersey";
@@ -138,7 +138,7 @@ async function LeagueMatch({ params }: { params: Promise<{ stagione: string; par
                     <b>In casa di {names[r.home_team_id ?? ""] ?? r.home_name}</b>
                     {roundLabel(r)}
                   </span>
-                  <span className="riga-esito">{played(r) ? <b className="display tabular-nums">{`${r.home_score}–${r.away_score}`}</b> : "da giocare"}</span>
+                  <span className="riga-esito">{played(r) ? <RowScore a={r.home_score} b={r.away_score} /> : "da giocare"}</span>
                 </>
               );
               return r.href ? (

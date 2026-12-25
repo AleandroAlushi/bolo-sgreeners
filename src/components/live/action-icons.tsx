@@ -106,11 +106,3 @@ export const IconSub = () => (
     <path d="M20 16H6M9.5 12.5 6 16l3.5 3.5" />
   </Svg>
 );
-
-/** Mattone (loud ass brick). */
-export const IconBrick = () => (
-  <Svg>
-    <rect x="2.5" y="7" width="19" height="10" rx="1.2" />
-    <path d="M2.5 12h19M9 7v5M15 12v5" strokeWidth={1.3} />
-  </Svg>
-);
