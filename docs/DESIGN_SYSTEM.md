@@ -39,7 +39,9 @@ Nelle scene ci sono i colori pieni della divisa: `--campo-verde`,
 
 ## Caratteri
 
-- **Teko** (`.display`): titoli e numeri, come sulla maglia. Sempre maiuscolo e grande.
+- **Printoni** (`.display`): i titoli, solo le lettere maiuscole. L'ha disegnato Tommaso Pedretti (credito nel piè di pagina: non toglierlo); il file ha solo
+  maiuscole, senza accenti: quello che manca lo mette Teko (`--font-display` li tiene insieme).
+- **Teko** (`.display` per i numeri, `--font-maglia`): numeri, soprannomi e maglie, come sulla divisa.
 - **Sofia Sans**: tutto il resto. Testo da 15 px in su, mai sotto i 13; niente etichette minuscole in maiuscolo spaziato.
 
 ## Componenti
@@ -73,10 +75,19 @@ I pannelli con una tabella hanno il fondo pieno, perché la prima colonna resta 
 ### La stoffa
 
 `cloth.ts` simula un telo (punti legati fra loro, peso, vento) e `cloth-gl.ts` lo disegna in WebGL con
-trama, orli, asta e corda. Il **banner della partita** (`banner.tsx`) lo usa dal vivo: quello che c'è
-scritto è stampato sul telo, quindi prende pieghe e luce. Si ferma da solo quando non si muove più, e
-senza WebGL resta il testo. La **maglietta dello staff** è lo stesso telo, reso una volta sola con
-`scripts/scene/maglietta.mts`; il nome lo stampa `staff-shirt.tsx`.
+trama, orli, asta e corda. Quello che c'è scritto è stampato sulla stoffa, quindi prende pieghe e luce.
+Tutto si ferma da solo quando non si muove più, e senza WebGL resta il testo.
+
+- **Banner della partita** (`banner.tsx`, fisica in `banner-game.ts`): il pallone si trascina e si
+  scaglia, o si tocca il punto da colpire. Il telo si piega, l'asta oscilla. Tre colpi sul chiodo e il
+  banner cade ripiegandosi a fisarmonica; due manichini di legno snodati (`mannequin.ts`), con la maglia
+  di due giocatori a caso, entrano e lo tirano su con le corde. È una sorpresa: non scriverla sul sito.
+- **Spogliatoio** (`jersey-line.tsx`, `cloth-line.ts`): tutte le maglie in un solo disegno WebGL. Il
+  disegno della maglia è in `shirt-art.ts`, copiato dalla divisa vera: nome piccolo ad arco,
+  numero alto e stretto della stessa altezza per tutti. Le maglie sono **tutte grandi uguali** (taglie provate
+  e tolte). Lo staff ha la maglietta bianca con il logo a colori (solo un filo
+  nero attorno alle linee), il cognome arancio come sulle maglie dei giocatori e il ruolo.
+- I numeri e i nomi sulle maglie restano in Teko (`--font-maglia`), qualunque sia il font dei titoli.
 
 ### I tiri liberi
 
@@ -98,7 +109,7 @@ solo aprendo la pagina direttamente.
 ### Immagini generate
 
 `scripts/scene/`: `render.mts` (pallone, maglia, canestro), `icons.mts` (icone), `menu.mts` (menu),
-`palestra.mts` (resina, ringhiera, finestre), `maglietta.mts`, `fondale.mts` (sfondo e grana), `carica-figure.ts` (mezzi busti su Supabase). Licenze in
+`palestra.mts` (resina, ringhiera, finestre), `maglia.mts` (la maglia ferma, per menu e telefoni senza WebGL), `fondale.mts` (sfondo e grana), `carica-figure.ts` (mezzi busti su Supabase). Licenze in
 `public/scene/CREDITI.txt`; l'attribuzione delle foto di Bologna nel piè di pagina è obbligatoria.
 
 ## Movimento

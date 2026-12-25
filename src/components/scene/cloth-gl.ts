@@ -6,12 +6,13 @@
 import type { Cloth } from "./cloth";
 import { Mesh, lookAt, mul, perspective, program, upload, type Drawable, type M4, type V3 } from "./gl";
 
-const VS = `
+export const VS = `
 layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec2 aT; layout(location=3) in float aC;
-uniform mat4 uM; out vec3 vP,vN; out vec2 vT; out float vC;
-void main(){ vP=aP; vN=aN; vT=aT; vC=aC; gl_Position=uM*vec4(aP,1.); }`;
+uniform mat4 uM; uniform vec3 uBuco; out vec3 vP,vN; out vec2 vT; out float vC;
+// uBuco: dove il telo affonda (x, y) e quanto si stringe lì: visto di fronte, un avvallamento si capisce solo così
+void main(){ vP=aP; vN=aN; vT=aT; vC=aC; vec3 p=aP; p.xy=mix(p.xy,uBuco.xy,uBuco.z*smoothstep(.02,1.1,-p.z)); gl_Position=uM*vec4(p,1.); }`;
 
-const LUCE = `
+export const LUCE = `
 // fari in alto a sinistra, muro caldo dietro, un po' di rimbalzo dal parquet
 const vec3 L=vec3(-.417,.695,.585);
 vec3 ambiente(vec3 n){ return mix(vec3(.3,.17,.09),vec3(.36,.37,.36),n.y*.5+.5); }
@@ -19,12 +20,12 @@ vec3 pellicola(vec3 c){ c*=.62; c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14); return 
 float h2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
 float rum(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }`;
 
-const FS = `${LUCE}
+export const FS = `${LUCE}
 in vec3 vP,vN; in vec2 vT; in float vC; out vec4 o;
 uniform sampler2D uTex; uniform vec2 uSize; uniform float uRod, uNylon; uniform vec2 uPins[4]; uniform int uPinCount;
 void main(){
   vec4 t=texture(uTex,vT); if(t.a<.004) discard;
-  vec2 m=vT*uSize; vec3 n=normalize(vN); vec2 b=vec2(0.);
+  vec2 m=vT*uSize; vec3 n=normalize(vN); if(n.z<0.) n=-n; vec2 b=vec2(0.); // il rovescio della stoffa prende la luce come il dritto
   // trama: si vede solo da vicino, quando i fili sono piu' larghi di un pixel
   vec2 f=m*mix(330.,390.,uNylon); float fine=1.-smoothstep(1.1,2.3,max(fwidth(f.x),fwidth(f.y))); vec2 filo=vec2(cos(f.x+3.14159*floor(f.y/3.14159)),cos(f.y)); b+=filo*mix(.008,.1,uNylon)*fine;
   float mosso=rum(m*9.)+.5*rum(m*23.); b+=(vec2(rum(m*9.+vec2(.4,0.)),rum(m*9.+vec2(0.,.4)))-rum(m*9.))*.13;
@@ -49,13 +50,14 @@ void main(){
   float faro=mix(.72,1.1,exp(-dot(vP.xy-vec2(-.5,.6),vP.xy-vec2(-.5,.6))*.16));
   float buio=(1.-.55*vC)*mix(1.06,1.,uNylon); luce=mix(pow(luce,1.7)*1.12,luce,uNylon); base*=mix(vec3(.95,1.,1.09),vec3(1.),uNylon);
   vec3 c=base*(luce*vec3(2.5,2.28,1.95)*faro+ambiente(n)*.82)*buio*(.94+.06*mosso);
-  c*=1.-.28*smoothstep(.0,.5,uRod)*smoothstep(uRod*1.9,uRod,m.y)*step(uRod,m.y);
+  // dove la stoffa affonda all'indietro la luce dei fari non arriva
+  c*=mix(1.,.34,smoothstep(-.06,-.75,vP.z)); c*=1.-.28*smoothstep(.0,.5,uRod)*smoothstep(uRod*1.9,uRod,m.y)*step(uRod,m.y);
   // il nylon ha un velo lucido largo, il cotone quasi niente
   c+=vec3(1.,.93,.82)*(pow(ha,9.)*.075+pow(ha,40.)*.05)*uNylon*faro*buio+vec3(.6,.42,.26)*pow(1.-max(n.z,0.),3.)*.1;
   o=vec4(pellicola(c)*t.a,t.a);
 }`;
 
-const CORDA = `${LUCE}
+export const CORDA = `${LUCE}
 in vec3 vP,vN; in vec2 vT; in float vC; out vec4 o; uniform int uMat;
 void main(){
   vec3 n=normalize(vN); vec3 b; float gl=0.;
@@ -63,28 +65,100 @@ void main(){
     float g=vT.x*3.+vT.y*.62, k=fract(g)-.5; n=normalize(n+vec3(.55,.3,0.)*k*1.7); b=vec3(.62,.52,.37)*(1.-1.5*k*k*1.6)*(.85+.3*h2(floor(vec2(vT.x*40.,vT.y*9.)))); }
   else if(uMat==2){ // frassino verniciato
     float ve=rum(vec2(vP.x*3.,atan(vN.y,vN.z)*5.+rum(vec2(vP.x*9.,1.))*1.5)*vec2(1.,3.)); b=mix(vec3(.5,.27,.1),vec3(.3,.135,.04),ve); }
+  else if(uMat==3){ // faggio delle mollette, con la vena in verticale
+    float ve=rum(vec2(vP.x*70.,vP.y*6.)); b=mix(vec3(.72,.5,.29),vec3(.52,.32,.16),ve); }
   else { b=vec3(.5,.51,.5); gl=1.; }
   float d=max(dot(n,L),0.); vec3 r=reflect(vec3(0,0,-1),n);
   vec3 c=b*(pow(d,1.1)*vec3(2.3,2.1,1.8)+ambiente(n)*.8); if(uMat==1) c=b*(.18+d*.7+1.7*smoothstep(.75,.96,dot(r,L))+.25*smoothstep(0.,.9,r.y));
-  if(uMat==2) c+=vec3(1.,.9,.75)*pow(max(dot(n,normalize(L+vec3(0,0,1))),0.),26.)*.22;
+  if(uMat>=2) c+=vec3(1.,.9,.75)*pow(max(dot(n,normalize(L+vec3(0,0,1))),0.),26.)*.22;
   o=vec4(pellicola(c),1.);
 }`;
 
-const QUAD = `out vec2 q; void main(){ q=vec2(gl_VertexID==1?2.:0.,gl_VertexID==2?2.:0.); gl_Position=vec4(q*2.-1.,0.,1.); }`;
-const SAGOMA = `in vec3 vP,vN; in vec2 vT; in float vC; out vec4 o; uniform sampler2D uTex; uniform float uFoto; void main(){ o=vec4(uFoto>.5?texture(uTex,vT).a:1.); }`;
-const SFOCA = `in vec2 q; out vec4 o; uniform sampler2D uTex; uniform vec2 uPasso; void main(){ float s=0.,w=0.; for(int i=-8;i<=8;i++){ float k=exp(-float(i*i)/26.); s+=texture(uTex,q+uPasso*float(i)).r*k; w+=k; } o=vec4(s/w); }`;
-const OMBRA = `in vec2 q; out vec4 o; uniform sampler2D uTex; uniform vec2 uSposta; void main(){ float a=texture(uTex,q-uSposta).r; a=pow(a,.9)*.74; o=vec4(vec3(.07,.022,.006)*a,a); }`;
+export const QUAD = `out vec2 q; void main(){ q=vec2(gl_VertexID==1?2.:0.,gl_VertexID==2?2.:0.); gl_Position=vec4(q*2.-1.,0.,1.); }`;
+export const SAGOMA = `in vec3 vP,vN; in vec2 vT; in float vC; out vec4 o; uniform sampler2D uTex; uniform float uFoto; void main(){ o=vec4(uFoto>.5?texture(uTex,vT).a:1.); }`;
+export const SFOCA = `in vec2 q; out vec4 o; uniform sampler2D uTex; uniform vec2 uPasso; void main(){ float s=0.,w=0.; for(int i=-8;i<=8;i++){ float k=exp(-float(i*i)/26.); s+=texture(uTex,q+uPasso*float(i)).r*k; w+=k; } o=vec4(s/w); }`;
+export const OMBRA = `in vec2 q; out vec4 o; uniform sampler2D uTex; uniform vec2 uSposta; void main(){ float a=texture(uTex,q-uSposta).r; a=pow(a,.9)*.74; o=vec4(vec3(.07,.022,.006)*a,a); }`;
 
 export interface HangOptions {
   /** nylon lucido (banner) o cotone opaco (maglietta) */
   nylon: number;
   /** altezza della tasca con l'asta di legno; 0 = niente asta né corda */
   rod: number;
+  /** distanza di chi guarda: più è vicino, più si vede la stoffa che affonda */
+  far?: number;
   /** quanto sta sopra l'asta il gancio a cui è legata la corda */
   hook?: number;
 }
 
+/** dove stanno asta, chiodo e corde in questo momento; senza, tutto al suo posto */
+export interface HangPose {
+  rod: M4;
+  nail: M4;
+  /** la corda, da un nodo all'altro passando per il chiodo */
+  rope: V3[];
+  /** altre corde tese (chi tira su il banner) */
+  pulls: V3[][];
+  /** dove il pallone affonda nel telo: x, y e quanto lo stringe attorno a sé */
+  dent: V3;
+}
+
+/** Un tubo che cambia forma a ogni fotogramma: sempre lo stesso numero di punti, quindi gli stessi buffer. */
+class Cord {
+  private vao: WebGLVertexArrayObject;
+  private buffer: WebGLBuffer;
+  private count = 0;
+  private static readonly N = 90;
+  constructor(
+    private readonly gl: WebGL2RenderingContext,
+    private readonly r: number,
+  ) {
+    this.vao = gl.createVertexArray()!;
+    this.buffer = gl.createBuffer()!;
+  }
+  /** ridistribuisce i punti a distanza costante: la torsione resta regolare */
+  shape(pts: V3[]) {
+    const len = [0];
+    for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]));
+    const all = len[len.length - 1] || 1;
+    const out: V3[] = [];
+    for (let k = 0, i = 1; k < Cord.N; k++) {
+      const d = (all * k) / (Cord.N - 1);
+      while (i < pts.length - 1 && len[i] < d) i++;
+      const u = Math.min(1, Math.max(0, (d - len[i - 1]) / (len[i] - len[i - 1] || 1)));
+      const [a, b] = [pts[i - 1], pts[i]];
+      out.push([a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]);
+    }
+    const m = new Mesh().tube(out, this.r, 8);
+    const { gl } = this;
+    // un giro di corda ogni tre centesimi, qualunque sia la distanza fra i punti
+    const turn = all / (Cord.N - 1) / 0.03;
+    for (let q = 7; q < m.v.length; q += 8) m.v[q] *= turn;
+    if (!this.count) {
+      const d = upload(gl, m);
+      gl.bindVertexArray(d.vao);
+      this.buffer = gl.createBuffer()!;
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(m.v), gl.DYNAMIC_DRAW);
+      [3, 3, 2].reduce((off, size, k) => {
+        gl.vertexAttribPointer(k, size, gl.FLOAT, false, 32, off);
+        return off + size * 4;
+      }, 0);
+      gl.bindVertexArray(null);
+      this.vao = d.vao;
+      this.count = d.count;
+    } else {
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, new Float32Array(m.v));
+    }
+  }
+  get drawable(): Drawable {
+    return { vao: this.vao, count: this.count };
+  }
+}
+
 export class ClothView {
+  private cord: Cord | null = null;
+  private readonly pulls: Cord[] = [];
   private readonly main;
   private readonly rope;
   private readonly flat;
@@ -188,17 +262,14 @@ export class ClothView {
       rope.tube(wrap, R, 10);
       const knot: V3 = [x - side * 0.035, y + 0.085, 0.05];
       ball(rope, knot, [0.034, 0.03, 0.032]);
-      // la corda tesa ha comunque un filo di pancia
-      const arc: V3[] = [];
-      for (let i = 0; i <= 40; i++) {
-        const u = i / 40;
-        arc.push([knot[0] + (top[0] - side * -0.012 - knot[0]) * u, knot[1] + (top[1] - knot[1]) * u - 0.035 * 4 * u * (1 - u), 0.05 - 0.02 * u]);
-      }
-      line(arc, R);
       // capo libero
       line([knot, [x + side * 0.012, y - 0.02, 0.085], [x + side * 0.02, y - 0.17, 0.08]], R * 0.92, 0.02);
       ball(rope, [x + side * 0.02, y - 0.18, 0.08], [0.021, 0.026, 0.021]);
     }
+    // la corda è a parte: si muove (ferma, è tesa fra i nodi e il gancio)
+    this.cord = new Cord(this.gl, R);
+    const tied = (side: number): V3 => [side * (end - 0.09), y + 0.085, 0.05];
+    this.cord.shape([tied(-1), top, tied(1)]);
     // gancio a vite nel mattone, con la rosetta
     const iron = new Mesh();
     ball(iron, [0, top[1] + 0.075, -0.05], [0.05, 0.05, 0.022]);
@@ -229,28 +300,36 @@ export class ClothView {
   }
 
   /** w, h: grandezza della tela in unità del telo; cy: altezza del centro della tela */
-  draw(w: number, h: number, cy: number, withShadow = true) {
+  draw(w: number, h: number, cy: number, withShadow = true, pose?: HangPose, also?: (camera: M4) => void) {
     const { gl, cloth } = this;
     [cloth.pos, cloth.normal, null, cloth.crease].forEach((data, k) => {
       if (!data) return;
       gl.bindBuffer(gl.ARRAY_BUFFER, this.buffers[k]);
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, data);
     });
-    const FAR = 13;
+    const FAR = this.o.far ?? 13;
     const m = mul(perspective(2 * Math.atan(h / 2 / FAR), w / h, 1, 40), lookAt([0, cy, FAR], [0, cy, 0]));
     type Program = ReturnType<typeof program>;
     const at = (p: Program, name: string) => p.u(name);
     const fabric = (p: Program, mvp: M4) => {
       gl.useProgram(p.p);
       gl.uniformMatrix4fv(at(p, "uM"), false, mvp);
+      gl.uniform3fv(at(p, "uBuco"), pose?.dent ?? [0, 0, 0]);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, this.tex);
       gl.uniform1i(at(p, "uTex"), 0);
       gl.bindVertexArray(this.vao);
       gl.drawElements(gl.TRIANGLES, cloth.index.length, gl.UNSIGNED_SHORT, 0);
     };
-    const solid = (d: Drawable | null) => {
+    if (pose) {
+      this.cord?.shape(pose.rope);
+      pose.pulls.forEach((pts, k) => (this.pulls[k] ??= new Cord(gl, 0.02)).shape(pts));
+    }
+    const [rodM, nailM] = pose ? [mul(m, pose.rod), mul(m, pose.nail)] : [m, m];
+    const cords = [this.cord, ...this.pulls.slice(0, pose?.pulls.length ?? 0)];
+    const solid = (d: Drawable | null, p: Program, mvp: M4) => {
       if (!d) return;
+      gl.uniformMatrix4fv(at(p, "uM"), false, mvp);
       gl.bindVertexArray(d.vao);
       gl.vertexAttrib1f(3, 0);
       gl.drawElements(gl.TRIANGLES, d.count, gl.UNSIGNED_SHORT, 0);
@@ -269,9 +348,10 @@ export class ClothView {
       gl.uniform1f(at(this.flat, "uFoto"), 1);
       fabric(this.flat, m);
       gl.uniform1f(at(this.flat, "uFoto"), 0);
-      solid(this.wood);
-      solid(this.ropes);
-      solid(this.iron);
+      solid(this.wood, this.flat, rodM);
+      solid(this.ropes, this.flat, rodM);
+      solid(this.iron, this.flat, nailM);
+      for (const c of cords) if (c) solid(c.drawable, this.flat, m);
       gl.disable(gl.BLEND);
       gl.useProgram(this.blur.p);
       gl.bindVertexArray(null);
@@ -300,13 +380,13 @@ export class ClothView {
     }
     gl.enable(gl.DEPTH_TEST);
     gl.useProgram(this.rope.p);
-    gl.uniformMatrix4fv(at(this.rope, "uM"), false, m);
     gl.uniform1i(at(this.rope, "uMat"), 1);
-    solid(this.iron);
+    solid(this.iron, this.rope, nailM);
     gl.uniform1i(at(this.rope, "uMat"), 2);
-    solid(this.wood);
+    solid(this.wood, this.rope, rodM);
     gl.uniform1i(at(this.rope, "uMat"), 0);
-    solid(this.ropes);
+    solid(this.ropes, this.rope, rodM);
+    for (const c of cords) if (c) solid(c.drawable, this.rope, m);
     gl.useProgram(this.main.p);
     gl.uniform2f(at(this.main, "uSize"), cloth.o.width, cloth.o.height);
     gl.uniform1f(at(this.main, "uRod"), this.o.rod);
@@ -315,6 +395,7 @@ export class ClothView {
     gl.uniform1i(at(this.main, "uPinCount"), this.o.rod > 0 ? 0 : Math.min(4, cloth.o.pins.length));
     cloth.o.pins.slice(0, 4).forEach(([u, v], k) => gl.uniform2f(at(this.main, `uPins[${k}]`), u, v));
     fabric(this.main, m);
+    also?.(m);
     gl.bindVertexArray(null);
   }
 }

@@ -88,6 +88,12 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
             Privacy e cookie
           </Link>
           <CookiePreferencesLink className="hover:text-text" />
+          <span>
+            Carattere dei titoli:{" "}
+            <Link href="/giocatori/tommaso-pedretti" className="hover:text-text">
+              Printoni, di Tommaso Pedretti
+            </Link>
+          </span>
           {/* attribuzione richiesta dalla licenza CC BY 2.0 (public/scene/CREDITI.txt) */}
           <span>
             Foto di Bologna:{" "}

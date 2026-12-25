@@ -17,12 +17,14 @@ export interface ClothOptions {
   stiff: number;
   /** celle dove c'è stoffa (la maglietta non riempie il rettangolo) */
   inside?: (u: number, v: number) => boolean;
-  /** appeso per tutto l'orlo in alto, infilato in un'asta: la stoffa in più fa onde verticali */
-  rail?: boolean;
+  /** quante righe in alto sono la tasca infilata nell'asta: si muovono con lei; la stoffa in più fa onde verticali */
+  rail?: number;
   /** quanto tiene la forma, 0…1: una maglietta è doppia e cucita, un telo no */
   hold?: number;
   /** onde morbide già nella stoffa, più larghe verso il basso */
   wave?: number;
+  /** le pieghe che la stoffa prende da sola (z in ogni punto): ci torna piano dopo ogni movimento */
+  relief?: (u: number, v: number) => number;
   /** peso; 1 = un telo libero */
   weight?: number;
   /** asta nell'orlo in basso */
@@ -39,6 +41,12 @@ export class Cloth {
   private readonly prev: Float32Array;
   private readonly free: Uint8Array;
   private readonly links: { a: Uint16Array; b: Uint16Array; rest: Float32Array; k: Float32Array };
+  /** fin dove la stoffa può andare indietro */
+  wall = -0.1;
+  /** urti con altre cose (il pallone, il pavimento), dopo ogni passo */
+  collide: ((pos: Float32Array, prev: Float32Array, free: Uint8Array) => void) | null = null;
+  private readonly start: Float32Array;
+  private readonly rest: Float32Array | null;
   private wind = 0;
   private clock = 0;
 
@@ -61,17 +69,21 @@ export class Cloth {
         const z = 0.012 * Math.sin(u * 17 + v * 5) + 0.01 * Math.sin(u * 7.3 - v * 9 + 1.7) + 0.008 * Math.sin(u * 29 + 4) + (o.wave ?? 0) * (Math.sin(u * 23 + v * 2.4 + 0.8) * (0.15 + 0.85 * v) + 0.45 * Math.sin(u * 13 - v * 4.2) * (1 - v * 0.5));
         this.pos.set([(u - 0.5) * width * (1 - o.slack), (0.5 - v) * height, z], k * 3);
       }
+    const relief = o.relief;
+    this.rest = relief ? Float32Array.from({ length: n }, (_, k) => relief(this.uv[k * 2], this.uv[k * 2 + 1])) : null;
     for (const [u, v] of o.pins) {
       const k = Math.round(v * (ny - 1)) * nx + Math.round(u * (nx - 1));
       this.free[k] = 0;
       this.pos[k * 3 + 2] = 0;
     }
     if (o.rail)
-      for (let i = 0; i < nx; i++) {
-        this.free[i] = 0;
-        this.pos[i * 3 + 2] = 0.052 + 0.03 * Math.sin(i * 0.52 + 0.6) * Math.sin(i * 0.19 + 1);
+      for (let k = 0; k < nx * o.rail; k++) {
+        const i = k % nx;
+        this.free[k] = 0;
+        this.pos[k * 3 + 2] = 0.052 + 0.03 * Math.sin(i * 0.52 + 0.6) * Math.sin(i * 0.19 + 1);
       }
     this.prev = this.pos.slice();
+    this.start = this.pos.slice(0, nx * 3 * (o.rail || 0));
 
     const a: number[] = [];
     const b: number[] = [];
@@ -108,6 +120,18 @@ export class Cloth {
     this.index = Uint16Array.from(tri);
   }
 
+  /** sposta l'orlo in alto insieme all'asta: di quanto, e di quanto ruota attorno al suo centro (0, cy) */
+  rail(x: number, y: number, z: number, a: number, cy: number) {
+    const [c, s] = [Math.cos(a), Math.sin(a)];
+    for (let p = 0; p < this.start.length; p += 3) {
+      const [dx, dy] = [this.start[p], this.start[p + 1] - cy];
+      this.pos[p] = x + dx * c - dy * s;
+      this.pos[p + 1] = y + cy + dx * s + dy * c;
+      this.pos[p + 2] = z + this.start[p + 2];
+      this.prev.set(this.pos.subarray(p, p + 3), p);
+    }
+  }
+
   /** un colpo d'aria: passa da un lato all'altro e si spegne */
   gust(force: number) {
     this.wind = Math.max(-1.6, Math.min(1.6, this.wind + force));
@@ -120,6 +144,18 @@ export class Cloth {
       for (let i = 0; i < nx; i++) {
         const d = Math.hypot((i / (nx - 1) - u) * 1.8, j / (ny - 1) - v);
         if (d < 0.34) this.prev[(j * nx + i) * 3 + 2] += force * (1 - d / 0.34) ** 2;
+      }
+  }
+
+  /** ciò a cui è appeso accelera di lato: la stoffa resta indietro, più verso l'orlo che in alto */
+  sway(ax: number, az = 0) {
+    const { nx, ny } = this.o;
+    for (let j = 0; j < ny; j++)
+      for (let i = 0; i < nx; i++) {
+        const k = j * nx + i;
+        if (!this.free[k]) continue;
+        this.pos[k * 3] -= ax * (0.25 + (0.75 * j) / ny);
+        this.pos[k * 3 + 2] += (az * j) / ny;
       }
   }
 
@@ -174,9 +210,18 @@ export class Cloth {
           pos[k * 3] += ((this.uv[k * 2] - 0.5) * this.o.width * (1 - this.o.slack) - pos[k * 3]) * hold;
           pos[k * 3 + 1] += ((0.5 - this.uv[k * 2 + 1]) * this.o.height - pos[k * 3 + 1]) * hold;
         }
+    if (this.rest) for (let k = 0; k < nx * ny; k++) if (free[k]) pos[k * 3 + 2] += (this.rest[k] - pos[k * 3 + 2]) * 0.12;
     // il muro è subito dietro
-    for (let p = 2; p < pos.length; p += 3) if (pos[p] < -0.1) pos[p] = -0.1;
+    const { wall } = this;
+    for (let p = 2; p < pos.length; p += 3) if (pos[p] < wall) pos[p] = wall;
+    this.collide?.(pos, prev, free);
     return energy / (nx * ny);
+  }
+
+  /** parte dalla posa di un altro telo uguale, già assestato */
+  adopt(other: Cloth) {
+    this.pos.set(other.pos);
+    this.prev.set(other.prev);
   }
 
   settle(steps: number, rounds = 5) {

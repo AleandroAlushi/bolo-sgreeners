@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { hangShirts, type Line } from "./cloth-line";
 import { Jersey } from "./jersey";
+import { useRevive } from "./use-revive";
 import { lessMotion } from "./use-scene";
 
 /**
@@ -12,6 +14,38 @@ export function JerseyFlip({ front, surname, number, since }: { front: ReactNode
   const card = useRef<HTMLDivElement>(null);
   const s = useRef({ a: 0, to: 0, start: 0, v: 0, x: 0, t: 0, down: false, moved: false, raf: 0 });
   const [back, setBack] = useState(false);
+  const [hung, setHung] = useState(false);
+  const shirt = useRef<HTMLSpanElement>(null);
+  const line = useRef<Line | null>(null);
+  const { life, watch } = useRevive();
+
+  // la maglia in stoffa vera si appende la prima volta che si gira il quadro
+  useEffect(() => {
+    const host = shirt.current;
+    if (!hung || !host) return;
+    const c = document.createElement("canvas");
+    host.append(c);
+    watch(c);
+    const w = host.clientWidth;
+    try {
+      line.current = hangShirts(c, [{ x: w / 2, print: { kind: "canotta", name: surname, number } }], {
+        unit: 86,
+        rope: (x) => 20 + 16 * (x / w) * (1 - x / w),
+        span: [-20, w + 20],
+        hooks: [],
+        calm: lessMotion(),
+      });
+    } catch (e) {
+      console.warn("Maglia 3D non disponibile", e);
+    }
+    if (line.current) host.dataset.tela = "";
+    return () => {
+      delete host.dataset.tela;
+      line.current?.destroy();
+      line.current = null;
+      c.remove();
+    };
+  }, [hung, surname, number, life, watch]);
 
   const draw = () => {
     if (card.current) card.current.style.transform = `rotateY(${s.current.a}deg)`;
@@ -30,6 +64,8 @@ export function JerseyFlip({ front, surname, number, since }: { front: ReactNode
       before = now;
       q.v += (-150 * (q.a - q.to) - 17 * q.v) * dt;
       q.a += q.v * dt;
+      // girando il quadro la maglia resta indietro
+      line.current?.sway(Math.max(-0.02, Math.min(0.02, q.v * 0.00006)));
       if (Math.abs(q.a - q.to) < 0.1 && Math.abs(q.v) < 1) q.a = q.to;
       draw();
       if (q.a !== q.to) q.raf = requestAnimationFrame(step);
@@ -38,11 +74,18 @@ export function JerseyFlip({ front, surname, number, since }: { front: ReactNode
   };
   useEffect(() => {
     const q = s.current;
-    return () => cancelAnimationFrame(q.raf);
+    const el = card.current;
+    return () => {
+      cancelAnimationFrame(q.raf);
+      // chi se ne va mentre gira, al ritorno lo trova dritto e non di taglio
+      Object.assign(q, { a: q.to, v: 0, down: false, moved: false });
+      if (el) el.style.transform = `rotateY(${q.to}deg)`;
+    };
   }, []);
 
   const turnTo = (deg: number) => {
     s.current.to = deg;
+    setHung(true);
     setBack(Math.abs(Math.round(deg / 180)) % 2 === 1);
     settle();
   };
@@ -57,6 +100,7 @@ export function JerseyFlip({ front, surname, number, since }: { front: ReactNode
     if (!q.moved) {
       if (Math.abs(dx) < 6) return;
       q.moved = true;
+      setHung(true);
       cancelAnimationFrame(q.raf);
       e.currentTarget.setPointerCapture(e.pointerId);
     }
@@ -97,8 +141,8 @@ export function JerseyFlip({ front, surname, number, since }: { front: ReactNode
             {front}
           </div>
           <div className="gira-dietro" aria-hidden={!back}>
-            <span className="gira-maglia">
-              <i className="maglia-ombra" />
+            <span ref={shirt} className="gira-maglia" onPointerMove={(e) => line.current?.touch(e.clientX, e.clientY)}>
+              {/* si vede solo dove il 3D non c'è */}
               <Jersey number={number} name={surname} />
             </span>
             {since && <p>{since}</p>}

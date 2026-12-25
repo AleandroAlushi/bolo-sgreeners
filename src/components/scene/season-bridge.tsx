@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createBridge, type Bridge } from "./bridge-gl";
 import type { SceneGame } from "./games";
+import { useRevive } from "./use-revive";
 import { lessMotion } from "./use-scene";
 
 /**
@@ -16,6 +17,7 @@ export function SeasonBridge({ games, children }: { games: SceneGame[]; children
   const [picked, setPicked] = useState(last);
   const stage = useRef<HTMLDivElement>(null);
   const bridge = useRef<Bridge | null>(null);
+  const { life, watch } = useRevive();
 
   useEffect(() => {
     const root = document.documentElement;
@@ -23,6 +25,7 @@ export function SeasonBridge({ games, children }: { games: SceneGame[]; children
     // un canvas nuovo ogni volta: un contesto WebGL chiuso non si riapre
     const canvas = document.createElement("canvas");
     stage.current!.append(canvas);
+    watch(canvas);
     const top = parseFloat(getComputedStyle(stage.current!).getPropertyValue("--cielo")) || 0;
     let b: Bridge | null = null;
     try {
@@ -37,7 +40,7 @@ export function SeasonBridge({ games, children }: { games: SceneGame[]; children
       canvas.remove();
       bridge.current = null;
     };
-  }, [games]);
+  }, [games, life, watch]);
 
   const pick = (i: number) => {
     if (i === picked) return;

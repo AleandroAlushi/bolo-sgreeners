@@ -12,6 +12,7 @@ import { PeriodScores, matchSubtitle, statusLabel } from "@/components/match";
 import { Court } from "@/components/scene/court";
 import { Room } from "@/components/scene/room";
 import { Icona } from "@/components/scene/icona";
+import { jerseyName } from "@/components/scene/jersey";
 import { Scoreboard } from "@/components/scene/scoreboard";
 import { BoxScore, TeamComparison } from "@/components/stats";
 import { StatsGate } from "@/components/stats-lock";
@@ -99,6 +100,8 @@ async function MatchContent({ params }: { params: Promise<{ id: string }> }) {
   const [flow, roster] = m.involves_own_team
     ? await Promise.all([getMatchFlow(id), m.season_id ? getSeasonRoster(m.season_id) : []])
     : [null, []];
+  // chi può rimettere su il banner, se qualcuno lo butta giù
+  const helpers = roster.filter((p) => p.jersey_number && p.last_name && p.is_active !== false).map((p) => ({ nick: p.nickname ?? p.last_name!, name: jerseyName(p.player_slug ?? "", p.last_name!), number: p.jersey_number! }));
   const played = m.status === "played" || m.status === "forfeit";
   const preview = !played && m.involves_own_team ? await matchPreview(m) : null;
   const ownTeamId = m.home_is_own ? m.home_team_id : m.away_is_own ? m.away_team_id : null;
@@ -126,6 +129,7 @@ async function MatchContent({ params }: { params: Promise<{ id: string }> }) {
         </h1>
       </div>
       <Scoreboard
+        helpers={helpers}
         left={{ name: sides[0].name, own: Boolean(sides[0].own), score: played ? m.home_score : null, logo: sides[0].own ? "/brand/logo.png" : publicMediaUrl(sides[0].logo) }}
         right={{ name: sides[1].name, own: Boolean(sides[1].own), score: played ? m.away_score : null, logo: sides[1].own ? "/brand/logo.png" : publicMediaUrl(sides[1].logo) }}
         flow={flow && ownLines.length > 0 ? flow : null}

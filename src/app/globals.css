@@ -64,7 +64,8 @@
   --color-sky: var(--sg-sky);
   --font-serif: var(--font-accent), ui-serif, Georgia, serif;
   --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-display), var(--font-body), ui-sans-serif, sans-serif;
+  /* titoli in Printoni; numeri e tutto quello che Printoni non ha nel carattere della divisa (layout.tsx) */
+  --font-display: var(--font-titoli), var(--font-maglia), var(--font-body), ui-sans-serif, sans-serif;
 }
 
 html,
@@ -89,7 +90,7 @@ body {
   .neon-line {
     background: var(--sg-neon-line);
   }
-  /* titoli e numeri: Teko, come i numeri stampati sulla maglia */
+  /* titoli in Printoni, numeri in Teko come quelli stampati sulla maglia */
   .display {
     font-family: var(--font-display);
     font-weight: 600;
@@ -100,7 +101,7 @@ body {
   }
   /* parole d'accento ("MVP", soprannomi): stesso carattere dei numeri, in arancio dove serve */
   .accent-serif {
-    font-family: var(--font-display);
+    font-family: var(--font-maglia);
     font-weight: 500;
     text-transform: none;
     letter-spacing: 0;

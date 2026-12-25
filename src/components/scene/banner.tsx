@@ -1,8 +1,13 @@
 "use client";
 
-import { useEffect, useRef, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type PointerEvent, type ReactNode, type Ref } from "react";
+import { Ball } from "./ball";
+import { STAGE, playBanner, type BannerGame } from "./banner-game";
 import { Cloth } from "./cloth";
 import { ClothView } from "./cloth-gl";
+import { Mannequins } from "./mannequin";
+import { shirtArt } from "./shirt-art";
+import { useRevive } from "./use-revive";
 import { lessMotion } from "./use-scene";
 
 export interface BannerSide {
@@ -21,12 +26,11 @@ export interface BannerPrint {
   middle: string[];
 }
 
-/** proporzioni del telo e quanto muro si vede attorno, in unità del telo (1 = 100 pixel a 390 di schermo) */
+/** proporzioni del telo, in unità (1 = 100 pixel a 390 di schermo); quanto muro si vede attorno è STAGE in banner-game.ts */
 const W = 3.44;
 const H = 1.98;
 const ROD = 0.13;
 const HOOK = 0.52;
-const STAGE = { w: 3.9, h: 2.84, cy: 0.22 };
 
 const INK = "#f3ead6";
 const ORANGE = "#ec6f0d";
@@ -93,6 +97,17 @@ async function print(canvas: HTMLCanvasElement, p: BannerPrint) {
     c.textBaseline = "alphabetic";
     c.fillText(s, x, y);
   };
+  /** un nome lungo va su due righe, invece di rimpicciolirsi fino a non leggersi */
+  const lines = (s: string, x: number, y: number, size: number, max: number) => {
+    c.font = `700 ${size}px ${body}`;
+    const words = s.split(" ");
+    if (words.length < 2 || c.measureText(s).width <= max) return text(s, x, y, size, INK, body, 700, max);
+    // si spezza dove le due metà vengono più simili
+    const cuts = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(" "), words.slice(i + 1).join(" ")]);
+    const [one, two] = cuts.reduce((best, q) => (Math.max(...q.map((t) => c.measureText(t).width)) < Math.max(...best.map((t) => c.measureText(t).width)) ? q : best));
+    text(one, x, y - size * 0.48, size, INK, body, 700, max);
+    text(two, x, y + size * 0.52, size, INK, body, 700, max);
+  };
   const badge = (s: BannerSide, img: HTMLImageElement | null, x: number, y: number, r: number) => {
     c.beginPath();
     c.arc(x, y, r, 0, Math.PI * 2);
@@ -117,11 +132,11 @@ async function print(canvas: HTMLCanvasElement, p: BannerPrint) {
   const mid = w / 2;
   if (p.note) {
     // la riga in alto interrompe il filetto
-    c.font = `700 50px ${body}`;
-    const wide = Math.min(820, c.measureText(p.note).width) + 60;
+    c.font = `700 62px ${body}`;
+    const wide = Math.min(900, c.measureText(p.note).width) + 60;
     c.fillStyle = GREEN;
     c.fillRect(mid - wide / 2, 84, wide, 44);
-    text(p.note, mid, 122, 50, INK, body, 700, 820);
+    text(p.note, mid, 126, 62, INK, body, 700, 900);
   }
   for (const [s, img, side] of [
     [p.left, a, -1],
@@ -131,12 +146,12 @@ async function print(canvas: HTMLCanvasElement, p: BannerPrint) {
       const x = mid + side * 318;
       const lost = (s.score ?? 0) < Math.max(p.left.score!, p.right.score!);
       badge(s, img, x - 210, 226, 72);
-      text(s.name, x + 66, 244, 54, INK, body, 700, 370);
+      lines(s.name, x + 72, 247, 62, 350);
       text(String(s.score), x, 640, 440, lost ? "#b9c4b2" : ORANGE, display, 600);
     } else {
       const x = mid + side * 398;
       badge(s, img, x, 332, 142);
-      text(s.name, x, 584, 62, INK, body, 700, 480);
+      lines(s.name, x, 574, 66, 440);
     }
   }
   if (played) {
@@ -164,118 +179,215 @@ async function print(canvas: HTMLCanvasElement, p: BannerPrint) {
   c.globalAlpha = 1;
 }
 
+/** Quello che il resto della pagina può chiedere al banner: far rimbalzare il pallone da un lato. */
+export type BannerControl = Pick<BannerGame, "kick">;
+
+/** Chi può rimettere su il banner quando cade: come si chiama, e nome e numero sulla sua maglia. */
+export interface Helper {
+  nick: string;
+  name: string;
+  number: string;
+}
+const pickPair = (all: Helper[]) => {
+  const left = [...all];
+  return [0, 1].flatMap(() => left.splice(Math.floor(Math.random() * left.length), 1));
+};
+
 /**
- * Il banner della partita: un telo infilato in un'asta di legno, appesa al muro con una corda. È stoffa simulata (cloth.ts), quindi
- * ondeggia all'apertura, quando cambia il punteggio e se lo si tocca; poi si ferma e non consuma più.
- * Senza WebGL resta il testo, che c'è sempre anche per i lettori di schermo.
+ * Il banner della partita: un telo infilato in un'asta di legno, appesa a un chiodo con una corda. È stoffa
+ * simulata (cloth.ts), con il pallone, l'asta e il chiodo nella stessa fisica (banner-game.ts): il pallone si
+ * scaglia trascinandolo e lasciandolo andare, o toccando il punto da colpire. Tre colpi sul chiodo e cade.
+ * Da fermo non consuma. Senza WebGL resta il testo, che c'è sempre anche per i lettori di schermo.
  */
-export function Banner({ children, ...data }: BannerPrint & { children: ReactNode }) {
+export function Banner({ children, home, helpers, control, ...data }: BannerPrint & { children: ReactNode; home: number; helpers: Helper[]; control: Ref<BannerControl> }) {
+  const play = useRef<BannerGame | null>(null);
+  useImperativeHandle(control, () => ({ kick: (side, high) => play.current?.kick(side, high) }), []);
   const stage = useRef<HTMLDivElement>(null);
-  const api = useRef<{ show: (p: BannerPrint) => void; touch: (x: number, y: number) => void } | null>(null);
+  const ball = useRef<HTMLButtonElement>(null);
+  const shade = useRef<HTMLSpanElement>(null);
+  const show = useRef<((p: BannerPrint) => void) | null>(null);
   const latest = useRef(data);
+  const people = useRef(helpers);
+  const [pair, setPair] = useState<Helper[]>([]);
+  const [fallen, setFallen] = useState(false);
   const key = JSON.stringify(data);
+  const flick = useRef<{ x: number; y: number; t: number }[]>([]);
+  const dragged = useRef(false);
+  const { life, watch } = useRevive();
 
   useEffect(() => {
     const host = stage.current!;
     const canvas = document.createElement("canvas");
+    watch(canvas);
+    const button = ball.current!;
+    // con "Riduci movimento" il pallone è solo un oggetto di scena
+    const inert = lessMotion();
+    button.tabIndex = inert ? -1 : 0;
+    button.toggleAttribute("aria-hidden", false);
+    if (inert) button.setAttribute("aria-hidden", "true");
     const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: true });
-    if (!gl) return;
-    let view: ClothView;
-    let raf = 0;
     let gone = false;
-    let calm = 0;
-    let drawn = 0;
-    const cloth = new Cloth({ width: W, height: H, nx: 45, ny: 27, pins: [], rail: true, slack: 0.024, stiff: 0.2, bar: true });
-    try {
-      cloth.settle(50);
-      view = new ClothView(gl, cloth, { nylon: 1, rod: ROD, hook: HOOK });
-      view.draw(STAGE.w, STAGE.h, STAGE.cy);
-    } catch (e) {
-      console.warn("Telo 3D non disponibile", e);
-      return;
-    }
+    let cloth: Cloth | null = null;
+    let view: ClothView | null = null;
+    let crew: Mannequins | null = null;
+    if (gl)
+      try {
+        cloth = new Cloth({ width: W, height: H, nx: 45, ny: 27, pins: [], rail: 3, slack: 0.024, stiff: 0.2, bar: true });
+        cloth.settle(50);
+        view = new ClothView(gl, cloth, { nylon: 1, rod: ROD, hook: HOOK, far: 4.6 });
+        crew = new Mannequins(gl);
+      } catch (e) {
+        console.warn("Telo 3D non disponibile", e);
+        cloth = null;
+        view = null;
+        crew = null;
+      }
+    // finché il telo non è stampato si muove solo il pallone
+    const game = playBanner({
+      parts: {
+        host,
+        ball: button,
+        shade: shade.current!,
+        horizon: () => host.closest(".palazzetto")?.querySelector(":scope > .stanza .pavimento")?.getBoundingClientRect().top ?? null,
+      },
+      cloth,
+      view,
+      crew,
+      rod: ROD,
+      hook: HOOK,
+      home,
+      calm: lessMotion(),
+      onFall: () => {
+        setFallen(true);
+        // due giocatori a caso: i manichini mettono la loro maglia
+        const two = pickPair(people.current);
+        setPair(two);
+        void shirtArt({ kind: "canotta", name: "", number: null }).then((art) => !gone && crew?.plain(art));
+        [0, 1].forEach((i) => void shirtArt({ kind: "canotta", name: two[i]?.name ?? "Sgreeners", number: two[i]?.number ?? null }).then((art) => !gone && crew?.dress(i, art)));
+      },
+      onFixed: () => setFallen(false),
+    });
+    play.current = game;
+
     const art = document.createElement("canvas");
     art.width = 1400;
     art.height = Math.round((1400 * H) / W);
-
-    const paint = () => {
-      cloth.shade();
-      view.draw(STAGE.w, STAGE.h, STAGE.cy);
-    };
-    const tick = (now: number) => {
-      raf = requestAnimationFrame(tick);
-      // un passo ogni sessantesimo di secondo, anche sugli schermi a 120
-      if (now - drawn < 13) return;
-      drawn = now;
-      const energy = cloth.step();
-      calm = energy < 2.5e-9 ? calm + 1 : 0;
-      paint();
-      if (calm > 20) {
-        cancelAnimationFrame(raf);
-        raf = 0;
-      }
-    };
-    const wake = () => {
-      calm = 0;
-      if (!raf && !gone && !lessMotion()) raf = requestAnimationFrame(tick);
-    };
     const size = () => {
       const d = Math.min(3, window.devicePixelRatio || 1);
       const w = host.clientWidth;
       if (!w) return;
-      canvas.width = Math.round(w * d);
-      canvas.height = Math.round(((w * STAGE.h) / STAGE.w) * d);
-      paint();
+      // dove c'è spazio la tela si allarga: i manichini entrano camminando dai lati
+      const unit = w / STAGE.w;
+      const extra = Math.max(0, Math.min(1.6, (document.documentElement.clientWidth - w) / 2 / unit));
+      const [cw, ch] = [w + extra * 2 * unit, STAGE.h * unit];
+      canvas.width = Math.round(cw * d);
+      canvas.height = Math.round(ch * d);
+      Object.assign(canvas.style, { left: `${-extra * unit}px`, width: `${cw}px`, height: `${ch}px` });
+      game.resize(extra);
     };
     let turn = 0;
-    const show = async (p: BannerPrint) => {
+    show.current = async (p) => {
+      if (!view) return;
       const mine = ++turn;
       await print(art, p);
       if (gone || mine !== turn) return;
       view.print(art);
-      paint();
-      if (!canvas.isConnected) {
+      const first = !canvas.isConnected;
+      if (first) {
         host.append(canvas);
         host.dataset.tela = "";
-        cloth.gust(1);
-      } else cloth.gust(0.35);
-      wake();
-    };
-    api.current = {
-      show,
-      touch: (x, y) => {
-        const r = host.getBoundingClientRect();
-        const wx = ((x - r.left) / r.width - 0.5) * STAGE.w;
-        const wy = STAGE.cy - ((y - r.top) / r.height - 0.5) * STAGE.h;
-        cloth.poke(wx / W + 0.5, 0.5 - wy / H, 0.03);
-        wake();
-      },
+      }
+      size();
+      game.stir(first ? 1 : 0.35);
     };
     const ro = new ResizeObserver(size);
     ro.observe(host);
     size();
-    void show(latest.current);
+    show.current(latest.current);
+    const t = setTimeout(() => game.kick(home, 0), 280);
     return () => {
       gone = true;
-      cancelAnimationFrame(raf);
+      clearTimeout(t);
       ro.disconnect();
+      game.destroy();
       canvas.remove();
       delete host.dataset.tela;
-      gl.getExtension("WEBGL_lose_context")?.loseContext();
-      api.current = null;
+      gl?.getExtension("WEBGL_lose_context")?.loseContext();
+      show.current = null;
+      play.current = null;
+      // al ritorno il banner è di nuovo appeso
+      setFallen(false);
+      setPair([]);
     };
-  }, []);
+  }, [home, life, watch]);
 
   useEffect(() => {
     const p = JSON.parse(key) as BannerPrint;
     latest.current = p;
-    api.current?.show(p);
+    show.current?.(p);
   }, [key]);
+  useEffect(() => {
+    people.current = helpers;
+  }, [helpers]);
 
-  const touch = (e: PointerEvent) => api.current?.touch(e.clientX, e.clientY);
+  // il pallone segue il dito; al rilascio parte con la velocità degli ultimi istanti
+  const down = (e: PointerEvent) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragged.current = false;
+    flick.current = [{ x: e.clientX, y: e.clientY, t: performance.now() }];
+  };
+  const move = (e: PointerEvent) => {
+    const f = flick.current;
+    if (!f.length) return;
+    if (!dragged.current && Math.hypot(e.clientX - f[0].x, e.clientY - f[0].y) < 7) return;
+    dragged.current = true;
+    f.push({ x: e.clientX, y: e.clientY, t: performance.now() });
+    if (f.length > 12) f.shift();
+    play.current?.hold(e.clientX, e.clientY);
+  };
+  const up = () => {
+    const f = flick.current;
+    flick.current = [];
+    if (!dragged.current || f.length < 2) return;
+    const b = f[f.length - 1];
+    const a = f.find((q) => b.t - q.t < 90) ?? f[0];
+    const dt = performance.now() - b.t > 90 ? 1e9 : Math.max(8, b.t - a.t);
+    play.current?.release(((b.x - a.x) / dt) * 1000, ((b.y - a.y) / dt) * 1000);
+  };
+
   return (
-    <div ref={stage} className="banner" onPointerDown={touch} onPointerMove={(e) => e.buttons > 0 && touch(e)}>
-      <div className="banner-testo">{children}</div>
-    </div>
+    <>
+      <div ref={stage} className="banner" onClick={(e) => play.current?.aim(e.clientX, e.clientY)}>
+        <div className="banner-testo">{children}</div>
+      </div>
+      <div className="partita-parquet">
+        <span ref={shade} className="ombra" aria-hidden />
+        <button
+          ref={ball}
+          type="button"
+          className="partita-palla"
+          aria-label="Tira il pallone contro il banner (freccia su: contro il chiodo)"
+          onPointerDown={down}
+          onPointerMove={move}
+          onPointerUp={up}
+          onPointerCancel={up}
+          onClick={() => {
+            // il clic che chiude un trascinamento non è un altro tiro
+            if (!dragged.current) play.current?.shoot("telo");
+            dragged.current = false;
+          }}
+          onKeyDown={(e) => {
+            if (e.key !== "ArrowUp") return;
+            e.preventDefault();
+            play.current?.shoot("chiodo");
+          }}
+        >
+          <Ball size={46} />
+        </button>
+      </div>
+      <p className="aiutanti-nomi" aria-live="polite">
+        {fallen && pair.length === 2 ? `Ci pensano ${pair[0].nick} e ${pair[1].nick}` : ""}
+      </p>
+    </>
   );
 }

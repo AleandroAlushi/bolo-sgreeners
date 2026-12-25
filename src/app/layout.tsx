@@ -12,9 +12,27 @@ import "./scene.css";
 // Font dentro il sito (src/app/fonts, set latino, licenza OFL): la build non dipende più dal
 // download da Google Fonts, che a volte falliva e bloccava il deploy.
 const body = localFont({ variable: "--font-body", display: "swap", src: "./fonts/SofiaSans-variabile.woff2", weight: "300 800" });
+// Titoli: Printoni, disegnato da Tommaso Pedretti (fonts/LICENSE-Printoni.txt), solo le lettere maiuscole. Numeri, accenti e segni restano nel carattere della divisa
+// (Teko): lì lo zero di Printoni è larghissimo e i numeri non si incolonnano. I due stanno insieme in
+// --font-display (@theme in globals.css); size-adjust porta le maiuscole alla stessa altezza di quelle di Teko.
+const titles = localFont({
+  variable: "--font-titoli",
+  display: "swap",
+  src: "./fonts/Printoni-Regular.otf",
+  // un peso solo, dichiarato per tutti: il browser non deve ingrossarlo da sé
+  weight: "300 800",
+  adjustFontFallback: false,
+  declarations: [
+    { prop: "unicode-range", value: "U+0021, U+003F, U+0041-005A" },
+    { prop: "size-adjust", value: "88.6%" },
+    { prop: "ascent-override", value: "97.1%" },
+    { prop: "descent-override", value: "31.6%" },
+    { prop: "line-gap-override", value: "0%" },
+  ],
+});
 // Teko ha molto spazio sotto le lettere: con queste misure titoli e numeri restano centrati nella riga
-const display = localFont({
-  variable: "--font-display",
+const kit = localFont({
+  variable: "--font-maglia",
   display: "swap",
   src: "./fonts/Teko-variabile.woff2",
   weight: "300 700",
@@ -53,7 +71,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // data-intro lo imposta lo script qui sotto prima del primo disegno: per React non è un errore
-    <html lang="it" suppressHydrationWarning className={`${body.variable} ${display.variable} h-full antialiased`}>
+    <html lang="it" suppressHydrationWarning className={`${body.variable} ${titles.variable} ${kit.variable} h-full antialiased`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: bootScript }} />
         {/* il logo dell'apertura arriva insieme alla pagina, non dopo */}
