@@ -9,7 +9,7 @@ import { lessMotion } from "./use-scene";
 /**
  * Il ponte della stagione davanti a Bologna: un'asse di legno per partita giocata, più bassa se
  * persa; dove si deve ancora giocare c'è solo la struttura. All'apertura il pallone rimbalza fino
- * all'ultima partita, poi segue il dito. Tema chiaro: Bologna di giorno; scuro: al tramonto.
+ * all'ultima partita, poi segue il dito.
  */
 export function SeasonBridge({ games, children }: { games: SceneGame[]; children?: ReactNode }) {
   const last = Math.max(0, games.findLastIndex((g) => g.own !== null));
@@ -19,7 +19,6 @@ export function SeasonBridge({ games, children }: { games: SceneGame[]; children
 
   useEffect(() => {
     const root = document.documentElement;
-    const mood = () => (root.dataset.theme === "light" ? "day" : "dusk");
     const intro = root.dataset.intro !== undefined && performance.now() < 2400;
     // un canvas nuovo ogni volta: un contesto WebGL chiuso non si riapre
     const canvas = document.createElement("canvas");
@@ -27,16 +26,13 @@ export function SeasonBridge({ games, children }: { games: SceneGame[]; children
     const top = parseFloat(getComputedStyle(stage.current!).getPropertyValue("--cielo")) || 0;
     let b: Bridge | null = null;
     try {
-      b = createBridge(canvas, games, { mood: mood(), top, calm: lessMotion(), wait: intro ? 1900 : 350 });
+      b = createBridge(canvas, games, { mood: "dusk", top, calm: lessMotion(), wait: intro ? 1900 : 350 });
     } catch (e) {
       // senza 3D restano la foto, i risultati e la scelta con il dito o la tastiera
       console.warn("Ponte 3D non disponibile", e);
     }
     bridge.current = b;
-    const seen = new MutationObserver(() => b?.mood(mood()));
-    seen.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
     return () => {
-      seen.disconnect();
       b?.destroy();
       canvas.remove();
       bridge.current = null;

@@ -15,9 +15,9 @@ export function PointsTrend({ lines, season }: { lines: PlayerGameLine[]; season
     .filter((l) => l.participation === "played" && l.points !== null && l.season_slug === season)
     .sort((a, b) => (a.match_date ?? "").localeCompare(b.match_date ?? ""));
   if (games.length < 3) return null;
-  const W = 640;
+  const W = 340;
   const H = 180;
-  const pad = { l: 28, r: 12, t: 16, b: 22 };
+  const pad = { l: 24, r: 12, t: 16, b: 22 };
   const max = Math.max(10, ...games.map((g) => g.points!));
   const x = (i: number) => pad.l + (i * (W - pad.l - pad.r)) / (games.length - 1);
   const y = (v: number) => pad.t + (1 - v / max) * (H - pad.t - pad.b);
@@ -32,7 +32,7 @@ export function PointsTrend({ lines, season }: { lines: PlayerGameLine[]; season
           media <span className="display text-3xl leading-none text-accent">{formatNumber(avg, 1)}</span>
         </span>
       </figcaption>
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={`Punti nelle ${games.length} partite della stagione ${season}`}>
+      <svg viewBox={`0 0 ${W} ${H}`} className="mx-auto h-auto w-full max-w-2xl" role="img" aria-label={`Punti nelle ${games.length} partite della stagione ${season}`}>
         <defs>
           <linearGradient id="trend-fill" x1="0" x2="0" y1="0" y2="1">
             <stop offset="0%" stopColor="var(--sg-accent)" stopOpacity="0.28" />
@@ -42,21 +42,21 @@ export function PointsTrend({ lines, season }: { lines: PlayerGameLine[]; season
         {[0, Math.round(max / 2), max].map((v) => (
           <g key={v}>
             <line x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} stroke="var(--sg-border)" strokeWidth="1" />
-            <text x={pad.l - 6} y={y(v) + 4} textAnchor="end" fontSize="11" fill="var(--sg-muted)">
+            <text x={pad.l - 6} y={y(v) + 4} textAnchor="end" fontSize="12" fill="var(--sg-muted)">
               {v}
             </text>
           </g>
         ))}
         <line x1={pad.l} x2={W - pad.r} y1={y(avg)} y2={y(avg)} stroke="var(--sg-secondary)" strokeDasharray="4 4" strokeWidth="1" opacity="0.7" />
         <path d={area} fill="url(#trend-fill)" />
-        <path className="traccia" pathLength={1} d={path} fill="none" stroke="var(--sg-accent)" strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round" />
+        <path className="traccia" pathLength={1} d={path} fill="none" stroke="var(--sg-accent)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
         {games.map((g, i) => (
           <circle key={g.id} cx={x(i)} cy={y(g.points!)} r="3.5" fill={g.own_result === "W" ? "var(--sg-win)" : "var(--sg-loss)"}>
             <title>{`${formatDate(g.match_date)} vs ${g.opponent_name}: ${g.points} punti`}</title>
           </circle>
         ))}
       </svg>
-      <p className="mt-1 text-xs text-muted">Pallini verdi: vittorie · rossi: sconfitte</p>
+      <p className="mt-1 text-sm text-muted">Pallini verdi: vittorie · rossi: sconfitte</p>
     </figure>
   );
 }

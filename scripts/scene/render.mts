@@ -1,5 +1,5 @@
 /**
- * Genera le immagini realistiche delle scene (public/scene): il pallone che rotola, il canestro a strati con il pilone, la maglia e la maglietta dello staff.
+ * Genera le immagini realistiche delle scene (public/scene): il pallone che rotola, il canestro a strati con il pilone e la maglia.
  * Uso: npx tsx scripts/scene/render.mts <cartella di playwright>
  * La luce e il cuoio sono gli stessi del ponte 3D (src/components/scene/gl.ts).
  */
@@ -289,34 +289,7 @@ const png = (await page.evaluate(
       return shots;
     };
     const shots = await light(col, body);
-    // la maglietta dello staff: bianca, come quella vera
-    const COLLO = "M262 34C286 62 320 74 360 74S434 62 458 34";
-    const tee = new Path2D("M262 34C286 62 320 74 360 74S434 62 458 34L556 66C590 80 612 104 630 144L712 316L590 372L560 306C556 460 558 620 564 806C500 822 430 826 360 826S220 822 156 806C162 620 164 460 160 306L130 372L8 316L90 144C108 104 130 80 164 66Z");
-    const teeCol = new OffscreenCanvas(W, H);
-    const t = teeCol.getContext("2d")!;
-    t.fillStyle = "#dcdad6";
-    t.fillRect(0, 0, W, H);
-    for (const f of [1, -1]) {
-      t.save();
-      if (f < 0) {
-        t.translate(W, 0);
-        t.scale(-1, 1);
-      }
-      // cucitura dell'orlo della manica
-      t.strokeStyle = "#b9b6b1";
-      t.lineWidth = 3;
-      t.stroke(new Path2D("M10 288L144 350"));
-      // cucitura tra manica e busto
-      t.strokeStyle = "#aeaba6";
-      t.lineWidth = 4;
-      t.stroke(new Path2D("M166 68C176 150 176 230 160 310"));
-      t.restore();
-    }
-    t.strokeStyle = "#c9c6c1";
-    t.lineWidth = 20;
-    t.stroke(new Path2D(COLLO));
-    const teeShots = await light(teeCol, tee);
-    return { ball: await out(strip), close: await out(close.c), hoop: await out(hoop.c), net: await out(net), post: await out(post.c), jersey: shots[0], light: shots[1], tee: teeShots[0], teeLight: teeShots[1] };
+    return { ball: await out(strip), close: await out(close.c), hoop: await out(hoop.c), net: await out(net), post: await out(post.c), jersey: shots[0], light: shots[1] };
   },
   { BALL, CLOSE, JERSEY, HOOP, POST, FRAMES, SIZE },
 )) as Record<string, string>;
@@ -330,17 +303,16 @@ for (const [name, q, w] of [
   ["hoop", 80, 0],
   ["net", 82, 0],
   ["post", 80, 0],
-  ["tee", 82, 560],
-  ["teeLight", 60, 280],
 ] as const) {
   const img = sharp(Buffer.from(png[name], "base64"));
-  const file = { ball: "pallone", jersey: "maglia", light: "maglia-luce", close: "cuoio", hoop: "canestro", net: "retina", post: "pilone", tee: "maglietta", teeLight: "maglietta-luce" }[name];
+  const file = { ball: "pallone", jersey: "maglia", light: "maglia-luce", close: "cuoio", hoop: "canestro", net: "retina", post: "pilone" }[name];
   const data = await (w ? img.resize(w) : img).webp({ quality: q, alphaQuality: 90 }).toBuffer();
   writeFileSync(`${OUT}${file}.webp`, data);
   console.log(file, Math.round(data.length / 1024), "KB");
 }
 // ombra sul muro
-for (const file of ["maglia", "maglietta"]) {
+{
+  const file = "maglia";
   const shade = await sharp(`${OUT}${file}.webp`).resize(280).extend({ top: 16, bottom: 16, left: 16, right: 16, background: "#0000" }).ensureAlpha().linear([0, 0, 0, 0.62], [8, 4, 2, 0]).blur(7).webp({ quality: 50, alphaQuality: 70 }).toBuffer();
   writeFileSync(`${OUT}${file}-ombra.webp`, shade);
 }

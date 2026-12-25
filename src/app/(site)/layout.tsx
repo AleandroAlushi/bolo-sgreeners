@@ -5,7 +5,6 @@ import { AccountLink, AccountLinkView, TeamAreaLink, TeamAreaLinkView } from "@/
 import { CookieConsent, CookiePreferencesLink } from "@/components/cookie-consent";
 import { Room } from "@/components/scene/room";
 import { SideMenu } from "@/components/scene/side-menu";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { WhatsNew } from "@/components/whats-new";
 import { BottomNav, BottomNavView, FeedbackLink, FeedbackLinkView, TopNavLinks, TopNavLinksView } from "@/components/navigation";
 import { getFeaturedSeason } from "@/lib/data/seasons";
@@ -38,7 +37,6 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
             <Suspense fallback={<TopNavLinksView seasonSlug={seasonSlug} pathname="" />}>
               <TopNavLinks seasonSlug={seasonSlug} />
             </Suspense>
-            <ThemeToggle />
             {/* su telefono feedback e area squadra stanno nel menu laterale */}
             <span className="hidden md:contents">
               <Suspense fallback={<FeedbackLinkView pathname="" />}>
@@ -57,6 +55,7 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
         </div>
       </header>
       <div className="palazzetto">
+        <div className="fondale" aria-hidden />
         <Room />
         <main id="contenuto" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 pb-8 pt-6 outline-none md:pb-16">
           {children}
@@ -95,8 +94,8 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
             Foto di Bologna:{" "}
             <a href="https://www.flickr.com/photos/93953376@N05/30229941274" className="hover:text-text" rel="noreferrer" target="_blank">
               alexpapad
-            </a>{" "}
-            e pablocabezos,{" "}
+            </a>
+            ,{" "}
             <a href="https://creativecommons.org/licenses/by/2.0/deed.it" className="hover:text-text" rel="noreferrer" target="_blank">
               CC BY 2.0
             </a>

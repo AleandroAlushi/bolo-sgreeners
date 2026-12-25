@@ -27,25 +27,25 @@ function PathCard({ path, position, group }: { path: OwnPath; position: number; 
     { label: "Finale", hint: "gara secca", teams: path.finalOpponents, intro: "Una tra" },
   ];
   return (
-    <article className="card pt-4">
-      
-      <header className="mb-3 flex items-center justify-between gap-2">
+    <article className="pannello">
+      <header className="mb-4">
         <p className="display text-4xl leading-none">Il nostro percorso</p>
-        <Badge tone="primary">
-          {position}° nel {group}
-        </Badge>
+        <p className="font-semibold text-primary">
+          {position === 1 ? "Da primi" : position === 2 ? "Da secondi" : `Da ${position}° posto`} nel {group}
+        </p>
       </header>
       <ol className="tappe">
         {steps.map((s) => (
           <li key={s.label} className="relative">
             <span aria-hidden className={cx("tappa", s.label === "Finale" ? "bg-gold" : "bg-primary")} />
-            <p className="font-semibold text-muted">
-              {s.label} · {s.hint}
+            <p className="flex flex-wrap items-baseline justify-between gap-x-3">
+              <span className="display text-2xl leading-none">{s.label}</span>
+              <span className="text-[0.9375rem] text-muted">{s.hint}</span>
             </p>
-            {s.intro && <p className="mt-0.5 text-xs text-muted">{s.intro}</p>}
-            <div className={cx("mt-1.5", s.teams.length > 2 ? "grid grid-cols-2 gap-x-3 gap-y-2" : "space-y-1.5")}>
+            {s.intro && <p className="text-[0.9375rem] text-muted">{s.intro}</p>}
+            <div className="mt-2 space-y-2.5">
               {s.teams.map((t, i) => (
-                <Team key={i} t={t} size={s.teams.length > 2 ? 22 : 28} compact={s.teams.length > 2} />
+                <Team key={i} t={t} size={34} />
               ))}
             </div>
           </li>
@@ -98,7 +98,7 @@ export function PlayoffPath({ format, groups }: { format: PlayoffFormat; groups:
 
       {ownGroup && bracket.own && <PathCard path={bracket.own} position={ownPos!} group={ownGroup.name.replace(/^Girone/, "girone")} />}
 
-      <div className="card mt-4 p-4">
+      <div className="pannello mt-4">
         <p className="display mb-3 text-4xl leading-none">{format.bracket.name}</p>
         <div className="grid gap-4 sm:grid-cols-2">
           {format.bracket.semis.map((semi, i) => (

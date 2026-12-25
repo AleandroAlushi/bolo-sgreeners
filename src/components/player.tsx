@@ -259,7 +259,7 @@ export function RosterCard({
         <span className="display block truncate text-3xl leading-[0.9] group-hover:text-primary">{lastName}</span>
         <span className="mt-1 flex items-baseline justify-between gap-2">
           {nickname ? <span className="accent-serif truncate text-sm text-text/85">{nickname}</span> : <span />}
-          {role && <span className="eyebrow shrink-0 text-[0.62rem] text-secondary">{role}</span>}
+          {role && <span className="shrink-0 text-[0.8125rem] font-semibold text-secondary">{role}</span>}
         </span>
       </Figurina>
     </Link>

@@ -75,14 +75,13 @@ async function Team({ params }: { params: Promise<{ stagione: string; squadra: s
   return (
     <div className="space-y-10">
       <div>
-        <Link href={`/stagioni/${season.slug}/classifica`} className="text-sm text-muted hover:text-text">
-          ← Classifica {season.slug}
+        <Link href={`/stagioni/${season.slug}/classifica`} className="insegna-torna text-[#ffe9cf]">
+          ← Classifica
         </Link>
-        <header className="glow-panel mt-3 flex items-center gap-4 rounded-3xl border border-border p-5 sm:p-7">
+        <header className="pannello mt-1 flex items-center gap-4 sm:!p-7">
           <TeamBadge name={team.name} slug={team.slug} logo={team.logo_path} own={team.is_own_team} size={84} />
           <div className="min-w-0">
-            <p className="eyebrow text-text/80">Avversari · {season.slug}</p>
-            <h1 className="display text-4xl leading-[0.9] sm:text-6xl">{team.name}</h1>
+            <h1 className="display break-words text-[clamp(1.75rem,9.5vw,3.75rem)] leading-[0.9]">{team.name}</h1>
             {places.map((p) => (
               <p key={p.competition} className="mt-1 text-sm text-text/80">
                 <span className="font-semibold text-primary">{p.position}°</span> su {p.total} in {p.competition} · {formatNumber(p.points)} punti
@@ -95,7 +94,7 @@ async function Team({ params }: { params: Promise<{ stagione: string; squadra: s
       {n > 0 ? (
         <section>
           <SectionTitle eyebrow={`${n} partite giocate`}>I numeri</SectionTitle>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          <div className="cifre-giro pannello">
             <StatCard label="Record" value={record(done)} accent="primary" hint={s ? `${s.n} ${s.win ? (s.n === 1 ? "vittoria" : "vittorie") : s.n === 1 ? "sconfitta" : "sconfitte"} di fila` : undefined} />
             <StatCard label="Punti fatti" value={formatNumber(pf / n, 1)} hint={`${pf} in totale`} />
             <StatCard label="Punti subiti" value={formatNumber(pa / n, 1)} hint={`${pa} in totale`} />
@@ -119,7 +118,7 @@ async function Team({ params }: { params: Promise<{ stagione: string; squadra: s
                 className={cx("flex flex-col items-center rounded-xl px-3 py-2 ring-1", won(g) ? "bg-win/15 text-win ring-win/40" : "bg-loss/15 text-loss ring-loss/40")}
               >
                 <span className="display text-2xl leading-none">{won(g) ? "V" : "S"}</span>
-                <span className="mt-0.5 text-[0.65rem] tabular-nums text-text/80">
+                <span className="mt-0.5 text-[0.8125rem] tabular-nums text-text/80">
                   {g.scoreFor}-{g.scoreAgainst}
                 </span>
               </span>
@@ -131,7 +130,7 @@ async function Team({ params }: { params: Promise<{ stagione: string; squadra: s
       {quarters.length === 4 && (
         <section>
           <SectionTitle eyebrow={`media su ${withPeriods.length} partite`}>Quarto per quarto</SectionTitle>
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {quarters.map((q) => (
               <Card key={q.q} as="div" className="p-3 text-center">
                 <p className="text-xs font-semibold text-muted">{q.q + 1}° quarto</p>
@@ -153,7 +152,7 @@ async function Team({ params }: { params: Promise<{ stagione: string; squadra: s
       {vsOwn.length > 0 && (
         <section>
           <SectionTitle eyebrow="Con box score">Contro i Bolo Sgreeners</SectionTitle>
-          <div className="card divide-y divide-border/60 p-1">
+          <div className="pannello divide-y divide-border/60 !py-1">
             {vsOwn.map((m) => (
               <MatchRow key={m.id} match={m} />
             ))}
@@ -163,12 +162,12 @@ async function Team({ params }: { params: Promise<{ stagione: string; squadra: s
 
       <section>
         <SectionTitle eyebrow={`${games.length} partite in calendario`}>Risultati</SectionTitle>
-        <ul className="card divide-y divide-border/60 p-1">
+        <ul className="pannello divide-y divide-border/60 !py-1">
           {games.map((g) => {
             const href = teamHref(g.opponentId, g.opponentIsOwn);
             return (
               <li key={g.id} className="flex items-center gap-3 px-3 py-2.5">
-                <span className="w-14 shrink-0 text-[0.7rem] leading-tight text-muted">
+                <span className="w-14 shrink-0 text-[0.875rem] leading-tight text-muted">
                   {g.date ? formatDate(g.date, "day-month") : "–"}
                   <span className="block truncate">{g.roundLabel?.replace(" giornata", "")}</span>
                 </span>
@@ -187,7 +186,7 @@ async function Team({ params }: { params: Promise<{ stagione: string; squadra: s
                       <span className="text-sm font-semibold">
                         {g.scoreFor}-{g.scoreAgainst}
                       </span>
-                      <span className={cx("grid size-6 place-items-center rounded-full text-[0.65rem] font-bold", won(g) ? "bg-win text-on-accent" : "bg-loss text-white")}>
+                      <span className={cx("grid size-6 place-items-center rounded-full text-[0.75rem] font-bold", won(g) ? "bg-win text-on-accent" : "bg-loss text-white")}>
                         {won(g) ? "V" : "S"}
                       </span>
                     </>

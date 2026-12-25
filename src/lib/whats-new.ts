@@ -23,7 +23,7 @@ export const WHATS_NEW: { id: string; date: string; items: WhatsNewItem[] } = {
     { art: "archivio", title: "Benvenuti nel palazzetto", text: "Il sito è tutto nuovo. Nella home la stagione è un ponte: trascina il dito e il pallone salta da una partita all'altra." },
     { art: "sempre", title: "I migliori in campo", text: "Il primo di ogni statistica nella nostra palestra, poi i top 5 di punti, rimbalzi, assist, recuperi e stoppate.", section: "statistiche" },
     { art: "squadra", title: "Figurine, ruoli e spogliatoio", text: "Le figurine che si muovono, la squadra in campo ruolo per ruolo e le maglie appese, staff compreso.", section: "squadra" },
-    { art: "calendario", title: "Calendario e tabellone", text: "Più alto il rimbalzo, più largo lo scarto. E nelle partite puoi rivivere tutti i canestri.", section: "calendario" },
+    { art: "calendario", title: "Il banner della partita", text: "Un telo vero appeso al muro, con risultato o conto alla rovescia: toccalo. E nelle partite giocate puoi rivivere tutti i canestri.", section: "calendario" },
     { art: "area", title: "Un menu nuovo", text: "In alto a sinistra: profilo, area squadra, archivio e segnalazioni." },
   ],
 };

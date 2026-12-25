@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { Jersey } from "./jersey";
+import { StaffShirt } from "./staff-shirt";
 import { lessMotion } from "./use-scene";
 
 export interface HungJersey {
@@ -10,7 +11,7 @@ export interface HungJersey {
   href: string;
   name: string;
   number?: string;
-  /** maglietta dello staff: la parola stampata al posto del numero */
+  /** maglietta dello staff: il ruolo, per chi usa il lettore di schermo */
   staff?: string;
 }
 
@@ -80,11 +81,11 @@ export function JerseyLine({ jerseys }: { jerseys: HungJersey[] }) {
           </svg>
           <ul>
             {jerseys.map((j, i) => (
-              <li key={j.id} style={{ left: 24 + i * W, top: yAt(24 + i * W + W / 2) - 6 }}>
+              <li key={j.id} data-staff={j.staff ? "" : undefined} style={{ left: 24 + i * W, top: yAt(24 + i * W + W / 2) - 6 }}>
                 <Link href={j.href} aria-label={`${j.number ?? j.staff}, ${j.name}`} draggable={false}>
                   <span data-maglia>
                     <i className={j.staff ? "maglia-ombra maglietta-ombra" : "maglia-ombra"} />
-                    <Jersey number={j.number} name={j.name} staff={j.staff} />
+                    {j.staff ? <StaffShirt name={j.name} /> : <Jersey number={j.number} name={j.name} />}
                     <i className="molletta" />
                     <i className="molletta" />
                   </span>

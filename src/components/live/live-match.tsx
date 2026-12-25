@@ -231,9 +231,9 @@ function Flow({
   nowT: number;
 }) {
   if (s.timeline.length < 2) return null;
-  const W = 640;
-  const H = 220;
-  const pad = { l: 36, r: 10, t: 12, b: 22 };
+  const W = 340;
+  const H = 200;
+  const pad = { l: 26, r: 10, t: 12, b: 24 };
   const byTime = s.usesClock && s.timeline.every((p) => p.t !== null);
   const xs = s.timeline.map((p) => (byTime ? p.t! : p.i));
   // asse del tempo fino al minuto in corso (almeno 3 minuti): il grafico si allarga con la partita
@@ -255,25 +255,25 @@ function Flow({
           <span className="text-secondary">{opponentName}</span>
         </p>
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Andamento del punteggio">
+      <svg viewBox={`0 0 ${W} ${H}`} className="mx-auto h-auto w-full max-w-2xl" role="img" aria-label="Andamento del punteggio">
         {[0.25, 0.5, 0.75, 1].map((f) => (
           <line key={f} x1={pad.l} x2={W - pad.r} y1={y(maxY * f)} y2={y(maxY * f)} stroke="currentColor" className="text-border" strokeDasharray="2 4" />
         ))}
         {[0.5, 1].map((f) => (
-          <text key={f} x={pad.l - 6} y={y(maxY * f) + 4} textAnchor="end" className="fill-current text-[18px] text-muted">
+          <text key={f} x={pad.l - 6} y={y(maxY * f) + 4} textAnchor="end" className="fill-current text-[12px] text-muted">
             {Math.round(maxY * f)}
           </text>
         ))}
         {periodEnds.map((t, i) => (
           <g key={t}>
             <line x1={x(t)} x2={x(t)} y1={pad.t} y2={H - pad.b} stroke="currentColor" className="text-border" />
-            <text x={x(t) - 4} y={H - 6} textAnchor="end" className="fill-current text-[18px] text-muted">
+            <text x={x(t) - 4} y={H - 6} textAnchor="end" className="fill-current text-[12px] text-muted">
               {periodShort(i + 1, periods)}
             </text>
           </g>
         ))}
-        <path d={path("opp")} fill="none" stroke="var(--sg-secondary)" strokeWidth={3} strokeLinejoin="round" />
-        <path d={path("own")} fill="none" stroke="var(--campo-arancio)" strokeWidth={5} strokeLinejoin="round" />
+        <path d={path("opp")} fill="none" stroke="var(--sg-secondary)" strokeWidth={2} strokeLinejoin="round" />
+        <path d={path("own")} fill="none" stroke="var(--campo-arancio)" strokeWidth={3} strokeLinejoin="round" />
       </svg>
     </div>
   );

@@ -2,8 +2,8 @@
 
 /*
  * Bolo Sgreeners: i colori della divisa. Verde del campo, arancio del pallone e dei numeri,
- * azzurro del ponte; il fondo scuro e' un verde profondo, non il nero.
- * I tre "campi" pieni (--campo-*) sono uguali nei due temi e si usano nelle scene (scene.css).
+ * azzurro del ponte; il fondo e' un verde quasi nero. Il sito ha un tema solo, scuro (scelta della squadra).
+ * I tre "campi" pieni (--campo-*) si usano nelle scene (scene.css).
  */
 :root {
   --campo-verde: #45ad3b;
@@ -17,11 +17,11 @@
   --chat-2: #ffa347;
   --chat-3: #8fd6ee;
   --chat-4: #f2d65c;
-  --sg-bg: #0c2a20;
-  --sg-surface: #12382b;
-  --sg-surface-2: #194636;
-  --sg-surface-3: #215442;
-  --sg-border: #2b5f4b;
+  --sg-bg: #07170f;
+  --sg-surface: #0e261c;
+  --sg-surface-2: #17362a;
+  --sg-surface-3: #204636;
+  --sg-border: #dcffe91f;
   --sg-text: #f4f9ef;
   --sg-muted: #abc7b8;
   --sg-primary: #6fd163; /* verde Sgreeners, schiarito per leggersi sul fondo */
@@ -39,66 +39,10 @@
   color-scheme: dark;
 }
 
-/* Tema chiaro: bianco e azzurro chiarissimo, con gli stessi campi pieni */
-:root[data-theme="light"] {
-  --sg-bg: #edf7fa;
-  --sg-surface: #ffffff;
-  --sg-surface-2: #e3f1f5;
-  --sg-surface-3: #d3e7ed;
-  --sg-border: #c3dbe2;
-  --sg-text: #0a2219;
-  --sg-muted: #48645a;
-  /* come testo sul bianco arrivano almeno a 4,5:1 */
-  --sg-primary: #21752a;
-  --sg-primary-ink: #ffffff;
-  --sg-on-accent: #ffffff;
-  --sg-secondary: #0b6482;
-  --sg-accent: #ad4e05;
-  --sg-gold: #7a5810;
-  --sg-sky: #0b6482;
-  --sg-win: #21752a;
-  --sg-loss: #b8281c;
-  --sg-warning: #8a4b08;
-  color-scheme: light;
-  --chat-1: #21752a;
-  --chat-2: #ad4e05;
-  --chat-3: #0b6482;
-  --chat-4: #6b6000;
+/* il testo piu' piccolo del sito: 13 pixel, sotto non si legge sul telefono */
+@theme {
+  --text-xs: 0.8125rem;
 }
-/* i pannelli "maglia" restano scuri nei due temi */
-.glow-panel {
-  --sg-bg: #0a2219;
-  --sg-surface: #12382b;
-  --sg-surface-2: #194636;
-  --sg-surface-3: #215442;
-  --sg-border: #2b5f4b;
-  --sg-text: #f4f9ef;
-  --sg-muted: #abc7b8;
-  --sg-primary: #6fd163;
-  --sg-primary-ink: #07200f;
-  --sg-on-accent: #07200f;
-  --sg-secondary: #8fd6ee;
-  --sg-accent: #ffa347;
-  --sg-gold: #f2c659;
-  --sg-sky: #8fd6ee;
-  --sg-win: #6fd163;
-  --sg-loss: #ff8a7a;
-  --sg-warning: #f7cb52;
-  color: var(--sg-text);
-  color-scheme: dark;
-}
-/* il logo nasce su fondo scuro: nel tema chiaro gli si lascia il suo fondo */
-:root[data-theme="light"] .logo-chip {
-  background: #0a2219;
-  border-radius: 0.5rem;
-  padding: 2px 4px;
-}
-/* icona del pulsante tema: luna nel tema scuro, sole in quello chiaro */
-:root:not([data-theme="light"]) .theme-when-light,
-:root[data-theme="light"] .theme-when-dark {
-  display: none;
-}
-
 @theme inline {
   --color-bg: var(--sg-bg);
   --color-surface: var(--sg-surface);
@@ -469,6 +413,7 @@ html {
     animation: none !important;
   }
 }
+
 
 
 

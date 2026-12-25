@@ -34,7 +34,7 @@ pull request e da un controllo prima di andare online.
 ## Regole
 
 - **Grafica:** colori, font e componenti sono in [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md).
-  Niente colori scritti a mano: usa i nomi del design system, così funzionano tema chiaro e scuro.
+  Niente colori scritti a mano: usa i nomi del design system.
 - **Segreti:** non mettere mai chiavi, token o file `.env*` nei commit. La chiave *service role* di
   Supabase non serve per sviluppare: usa il database locale.
 - **Dati personali:** date di nascita e foto originali stanno in `data/private/`, che non è su

@@ -446,7 +446,7 @@ export function TotalsTable({
             ) : (
               <span className="block truncate font-semibold">{r.label}</span>
             )}
-            {r.sublabel && <span className="block truncate text-[0.7rem] text-muted">{r.sublabel}</span>}
+            {r.sublabel && <span className="block truncate text-[0.8125rem] text-muted">{r.sublabel}</span>}
           </>
         ),
         cells: visible.map((c) => c.render(r)),
@@ -478,7 +478,7 @@ export function GameLog({ lines }: { lines: PlayerGameLine[] }) {
               {l.own_side === "away" ? "@ " : "vs "}
               {l.opponent_name}
             </span>
-            <span className="block text-[0.7rem] text-muted">
+            <span className="block text-[0.8125rem] text-muted">
               {l.match_date ? l.match_date.split("-").reverse().join("/") : "data n.d."} ·{" "}
               <span className={l.own_result === "W" ? "text-win" : l.own_result === "L" ? "text-loss" : ""}>
                 {l.own_result === "W" ? "V" : l.own_result === "L" ? "S" : ""} {l.own_score}-{l.opponent_score}

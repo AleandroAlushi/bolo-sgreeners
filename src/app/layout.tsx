@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
-import { THEME_COLORS, themeBootScript } from "@/lib/theme";
+import { THEME_COLOR, bootScript } from "@/lib/theme";
 import { env } from "@/lib/env";
 import { RotateHint } from "@/components/rotate-hint";
 import { Intro } from "@/components/scene/intro";
@@ -43,24 +43,24 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: THEME_COLORS.dark,
+  themeColor: THEME_COLOR,
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  colorScheme: "dark light",
+  colorScheme: "dark",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    // data-theme lo imposta lo script qui sotto prima del primo disegno: per React non è un errore
+    // data-intro lo imposta lo script qui sotto prima del primo disegno: per React non è un errore
     <html lang="it" suppressHydrationWarning className={`${body.variable} ${display.variable} h-full antialiased`}>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
+        <script dangerouslySetInnerHTML={{ __html: bootScript }} />
         {/* il logo dell'apertura arriva insieme alla pagina, non dopo */}
         <link rel="preload" href="/brand/logo-160.png" as="image" fetchPriority="high" />
       </head>
       <body className="flex min-h-dvh flex-col">
-        {/* i palloni che rimbalzano all'apertura: solo CSS, una volta per visita (themeBootScript) */}
+        {/* i palloni che rimbalzano all'apertura: solo CSS, una volta per visita (bootScript) */}
         <Intro />
         {/* telefono in orizzontale: il sito è fatto per il verticale, tranne la diretta (data-allow-landscape) */}
         <RotateHint />

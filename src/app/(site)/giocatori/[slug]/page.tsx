@@ -225,7 +225,7 @@ async function Profile({ params }: { params: Promise<{ slug: string }> }) {
                           </span>
                         )}
                       </span>
-                      <span className={cx("mt-1.5 block text-balance text-[0.65rem] leading-tight tabular-nums", latest ? "font-semibold text-primary" : "text-text/70")}>
+                      <span className={cx("mt-1.5 block text-balance text-[0.8125rem] leading-tight tabular-nums", latest ? "font-semibold text-primary" : "text-text/70")}>
                         {r.label}
                       </span>
                     </PhotoButton>

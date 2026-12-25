@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useSyncExternalStore, type ReactNode } from "react";
-import { IconArchive, IconCalendar, IconChart, IconHome, IconMessage, IconTrophy, IconUsers } from "./icons";
+import { IconArchive, IconMessage } from "./icons";
+import { NavBridge, NavHoop, NavJersey, NavPodium, NavShots } from "./nav-icons";
 import { Ball } from "./scene/ball";
 import { cx } from "./ui";
 
@@ -53,11 +54,11 @@ export function BottomNavView({ seasonSlug, pathname: given }: { seasonSlug: str
   const pathname = useKnownPath(given);
   const base = seasonBase(pathname, seasonSlug);
   const items: { href: string; label: string; icon: ReactNode; match: (p: string) => boolean }[] = [
-    { href: "/", label: "Home", icon: <IconHome />, match: (p) => p === "/" },
-    { href: `${base}/calendario`, label: "Partite", icon: <IconCalendar />, match: (p) => p.endsWith("/calendario") || p.startsWith("/partite") },
-    { href: `${base}/classifica`, label: "Classifica", icon: <IconTrophy />, match: (p) => p.endsWith("/classifica") },
-    { href: `${base}/statistiche`, label: "Stats", icon: <IconChart />, match: (p) => p.endsWith("/statistiche") },
-    { href: `${base}/squadra`, label: "Squadra", icon: <IconUsers />, match: (p) => p.startsWith("/giocatori") || p.includes("/squadra") },
+    { href: "/", label: "Home", icon: <NavBridge />, match: (p) => p === "/" },
+    { href: `${base}/calendario`, label: "Partite", icon: <NavHoop />, match: (p) => p.endsWith("/calendario") || p.startsWith("/partite") },
+    { href: `${base}/classifica`, label: "Classifica", icon: <NavPodium />, match: (p) => p.endsWith("/classifica") },
+    { href: `${base}/statistiche`, label: "Stats", icon: <NavShots />, match: (p) => p.endsWith("/statistiche") },
+    { href: `${base}/squadra`, label: "Squadra", icon: <NavJersey />, match: (p) => p.startsWith("/giocatori") || p.includes("/squadra") },
   ];
   const active = items.findIndex((it) => it.match(pathname));
   return (

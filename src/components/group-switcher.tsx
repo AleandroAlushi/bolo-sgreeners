@@ -24,7 +24,7 @@ export function GroupSwitcher({
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
-          <label htmlFor={id} className="eyebrow text-[0.65rem] text-muted">
+          <label htmlFor={id} className="text-[0.875rem] text-muted">
             Girone
           </label>
           <div className="relative">

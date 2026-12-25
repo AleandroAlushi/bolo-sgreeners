@@ -43,7 +43,7 @@ function Block({ title, hint, children }: { title: string; hint?: string; childr
 }
 
 function Thumb({ src, video, label }: { src: string | null; video?: boolean; label: string }) {
-  if (!src) return <div className="flex aspect-[4/5] w-24 items-center justify-center rounded-lg border border-dashed border-border text-center text-[0.65rem] text-muted">{label}</div>;
+  if (!src) return <div className="flex aspect-[4/5] w-24 items-center justify-center rounded-lg border border-dashed border-border text-center text-[0.8125rem] text-muted">{label}</div>;
   return video ? (
     <video src={publicMediaUrl(src)!} poster={videoPosterUrl(src) ?? undefined} autoPlay muted loop playsInline className="aspect-[4/5] w-24 rounded-lg object-cover" />
   ) : (

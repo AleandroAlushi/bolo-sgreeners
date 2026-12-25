@@ -206,7 +206,7 @@ async function LeagueMatch({ params }: { params: Promise<{ stagione: string; par
             {h2h.map((r) => {
               const row = (
                 <>
-                  <span className="w-16 shrink-0 text-[0.7rem] leading-tight text-muted">
+                  <span className="w-16 shrink-0 text-[0.875rem] leading-tight text-muted">
                     {r.match_date ? formatDate(r.match_date, "day-month") : "–"}
                     <span className="block truncate">{roundLabel(r).replace(" giornata", "")}</span>
                   </span>

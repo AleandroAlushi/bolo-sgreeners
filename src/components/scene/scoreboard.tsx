@@ -1,23 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ScoreFlow } from "@/lib/live/flow";
 import { Ball, ballFrame } from "./ball";
-import { Roll } from "./roll";
+import { Banner, type BannerSide } from "./banner";
+import { daysWords, useDaysTo } from "./countdown";
 import { lessMotion } from "./use-scene";
 
-interface Side {
-  name: string;
-  own: boolean;
-  badge: ReactNode;
-  score: number | null;
-}
-
 /**
- * Il tabellone della partita, appeso al muro del palazzetto, e il pallone sul parquet: rimbalza
- * verso la squadra che segna. Dove c'è l'andamento, "Rivivi la partita" rifà tutti i canestri.
+ * Il banner della partita, appeso al muro con due corde, e il pallone sul parquet: rimbalza verso la
+ * squadra che segna. Dove c'è l'andamento, "Rivivi la partita" rifà tutti i canestri.
  */
-export function Scoreboard({ left, right, flow, middle, info }: { left: Side; right: Side; flow: ScoreFlow | null; middle: ReactNode; info: ReactNode }) {
+export function Scoreboard({ left, right, flow, date, note }: { left: BannerSide; right: BannerSide; flow: ScoreFlow | null; date: string | null; note: string }) {
+  const days = useDaysTo(date);
   const floor = useRef<HTMLDivElement>(null);
   const ball = useRef<HTMLSpanElement>(null);
   const shade = useRef<HTMLSpanElement>(null);
@@ -126,29 +121,19 @@ export function Scoreboard({ left, right, flow, middle, info }: { left: Side; ri
   const l = live ? live.l : left.score;
   const r = live ? live.r : right.score;
   return (
-    <section className="scena partita" aria-label="Il tabellone">
-      <div className="tabellone">
-        <div className="tabellone-info">{live ? <span className="display">{live.label}</span> : info}</div>
-        <div className="tabellone-lato" data-perde={played && (l ?? 0) < (r ?? 0) ? "" : undefined}>
-          {left.badge}
-          <span>{left.name}</span>
-          {played && (
-            <strong className="display">
-              <Roll text={l ?? 0} />
-            </strong>
-          )}
-        </div>
-        <div className="tabellone-lato" data-perde={played && (r ?? 0) < (l ?? 0) ? "" : undefined}>
-          {right.badge}
-          <span>{right.name}</span>
-          {played && (
-            <strong className="display">
-              <Roll text={r ?? 0} />
-            </strong>
-          )}
-        </div>
-        {!played && <p className="tabellone-attesa display">{middle}</p>}
-      </div>
+    <section className="scena partita" aria-label="Il banner della partita">
+      <Banner left={{ ...left, score: l }} right={{ ...right, score: r }} note={live ? live.label : note} middle={played ? [] : date ? daysWords(days) : ["da", "fissare"]}>
+        <p>{note}</p>
+        <p>
+          {left.name}
+          {played && <strong className="display">{l}</strong>}
+        </p>
+        <p>
+          {right.name}
+          {played && <strong className="display">{r}</strong>}
+        </p>
+        {!played && <p className="display">{date ? daysWords(days).join(" ") : "da fissare"}</p>}
+      </Banner>
       <div ref={floor} className="partita-parquet" aria-hidden>
         <span ref={shade} className="ombra" />
         <span ref={ball}>

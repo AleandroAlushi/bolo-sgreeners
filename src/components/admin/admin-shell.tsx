@@ -20,6 +20,7 @@ export function AdminShell({ menu, children }: { menu?: ReactNode; children: Rea
         </div>
       </header>
       <div className="palazzetto">
+        <div className="fondale" aria-hidden />
         <Room />
         <div className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">{children}</div>
       </div>

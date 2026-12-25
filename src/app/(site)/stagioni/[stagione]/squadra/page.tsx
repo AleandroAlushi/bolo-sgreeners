@@ -47,7 +47,7 @@ async function Roster({ params }: { params: Promise<{ stagione: string }> }) {
       )}
       {jerseys.length > 2 && (
         <section className="mt-10">
-          <SectionTitle eyebrow={shirts.length > 0 ? "Giocatori e staff" : undefined}>Lo spogliatoio</SectionTitle>
+          <SectionTitle>Lo spogliatoio</SectionTitle>
           <div className="finestra spogliatoio">
             <Room />
             <JerseyLine jerseys={[...jerseys, ...shirts]} />

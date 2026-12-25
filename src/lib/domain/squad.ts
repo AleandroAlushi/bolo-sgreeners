@@ -64,7 +64,7 @@ export function rosterItems(roster: RosterEntry[], seasonSlug: string, firstSeas
 /** Chi non è attivo (es. uno dello staff che gioca una partita perché mancano giocatori) non ha la figurina. */
 export const activeRoster = (roster: RosterEntry[]) => roster.filter((p) => p.is_active !== false);
 
-/** Il ruolo dello staff stampato sulla maglietta: una parola, come sulle felpe vere. */
+/** Il ruolo dello staff in una parola. */
 export function staffPrint(role: string): string {
   if (/^vice/i.test(role)) return "Vice";
   if (/allenatore|coach/i.test(role)) return "Coach";

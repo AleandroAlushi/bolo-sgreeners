@@ -24,9 +24,9 @@ function spot(u: number, v: number) {
 const PLACES: Record<number, ReturnType<typeof spot>[]> = {
   1: [spot(0, 5.2)],
   2: [spot(-2.3, 5.2), spot(2.3, 5.2)],
-  3: [spot(0, 8.4), spot(-3.5, 4.6), spot(3.5, 4.6)],
-  4: [spot(0, 9.4), spot(-3.9, 6.2), spot(3.9, 6.2), spot(0, 2.6)],
-  5: [spot(0, 9.9), spot(-3.85, 7.1), spot(3.6, 6.4), spot(-2.2, 2.3), spot(2.2, 2)],
+  3: [spot(0, 8.4), spot(-3.3, 4.6), spot(3.3, 4.6)],
+  4: [spot(0, 9.4), spot(-3.35, 6), spot(3.35, 6), spot(0, 2.4)],
+  5: [spot(0, 10.6), spot(-3.28, 6.9), spot(3.22, 7.1), spot(-2.2, 1.8), spot(1.95, 1.4)],
 };
 /** dove sta il pallone quando un giocatore lo tiene, e il ferro (sopra il piano) */
 const HANDS = 1.9;
@@ -51,7 +51,7 @@ function Figure({ p }: { p: CourtPlayer }) {
 /**
  * Il campo di casa, la palestra del Salvemini: mattoni, resina verde, ringhiera rossa e finestre
  * alte (scripts/scene/palestra.mts, scene.css). Cinque giocatori ai loro posti. Si sceglie la statistica (o il ruolo) e i giocatori
- * cambiano; il pallone fa il giro, dall'ultimo al migliore, e finisce a canestro.
+ * cambiano, toccandone uno si apre il profilo; il pallone fa il giro, dall'ultimo al migliore, e finisce a canestro.
  */
 export function Court({ lineups, title = "I migliori cinque" }: { lineups: CourtLineup[]; title?: string }) {
   const [id, setId] = useState(lineups[0]?.id);
@@ -59,8 +59,6 @@ export function Court({ lineups, title = "I migliori cinque" }: { lineups: Court
   const five = onCourtOrder(lineup.players).slice(0, 5);
   const count = five.length;
   const best = five.reduce<CourtPlayer | null>((m, p) => (p.score !== null && (m === null || p.score > (m.score ?? 0)) ? p : m), null);
-  const [picked, setPicked] = useState<string | null>(null);
-  const shown = five.find((p) => p.slug === picked) ?? best ?? lineup.players[0];
   const [ref, seen] = useSeen<HTMLElement>(0.35);
   const ball = useRef<HTMLSpanElement>(null);
   const hoop = useRef<HTMLDivElement>(null);
@@ -162,10 +160,7 @@ export function Court({ lineups, title = "I migliori cinque" }: { lineups: Court
   // Next tiene in memoria la pagina quando si cambia sezione: tornando si riparte dal primo gruppo
   const first = lineups[0]?.id;
   useEffect(
-    () => () => {
-      setId(first);
-      setPicked(null);
-    },
+    () => () => setId(first),
     [first],
   );
 
@@ -178,10 +173,7 @@ export function Court({ lineups, title = "I migliori cinque" }: { lineups: Court
             key={l.id}
             type="button"
             aria-pressed={l.id === lineup.id}
-            onClick={() => {
-              setId(l.id);
-              setPicked(null);
-            }}
+            onClick={() => setId(l.id)}
           >
             {l.label}
           </button>
@@ -230,29 +222,22 @@ export function Court({ lineups, title = "I migliori cinque" }: { lineups: Court
               }}
               data-migliore={best?.slug === p.slug ? "" : undefined}
             >
-              <button type="button" aria-pressed={shown.slug === p.slug} aria-label={p.leads ? `${p.name}. ${p.detail}` : `${p.name}, ${p.value}. ${p.detail}`} onClick={() => setPicked(p.slug)}>
+              <Link href={`/giocatori/${p.slug}`} aria-label={p.leads || p.score === null ? `${p.name}. ${p.detail}` : `${p.name}, ${p.value}. ${p.detail}`} draggable={false}>
                 <span className="campo-figura">
-                  <i className="ombra" />
                   <Figure p={p} />
                 </span>
                 <span className="campo-targa">
-                  {p.leads ? (
-                    p.leads.map((l) => (
-                      <span key={l.unit} className="campo-primo">
-                        <strong className="display">
-                          <Roll text={l.value} />
-                        </strong>
-                        {l.unit}
-                      </span>
-                    ))
-                  ) : (
-                    <strong className="display">
-                      <Roll text={p.value} />
-                    </strong>
-                  )}
-                  {p.name}
+                  {(p.leads ?? [{ value: p.value, unit: "" }]).map((l) => (
+                    <span key={l.unit}>
+                      <strong className="display">
+                        <Roll text={l.value} />
+                      </strong>
+                      {l.unit}
+                    </span>
+                  ))}
+                  <b>{p.name}</b>
                 </span>
-              </button>
+              </Link>
             </li>
           ))}
         </ul>
@@ -260,13 +245,7 @@ export function Court({ lineups, title = "I migliori cinque" }: { lineups: Court
           <Ball size={30} />
         </span>
       </div>
-      <div className="campo-lettura pannello" aria-live="polite">
-        <Link href={`/giocatori/${shown.slug}`} className="press">
-          <b className="display">{shown.name}</b>
-          <span>{shown.detail}</span>
-        </Link>
-        <p>{lineup.caption}</p>
-      </div>
+      <p className="sr-only">{lineup.caption}</p>
     </section>
   );
 }

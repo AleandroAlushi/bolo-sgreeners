@@ -9,7 +9,6 @@ import { mapLinks } from "@/lib/domain/ics";
 import { LoadingBlock } from "@/components/loading";
 import { PeriodScores, TeamBadge, matchSubtitle, statusLabel } from "@/components/match";
 import { Court } from "@/components/scene/court";
-import { Countdown } from "@/components/scene/countdown";
 import { Room } from "@/components/scene/room";
 import { Icona } from "@/components/scene/icona";
 import { Scoreboard } from "@/components/scene/scoreboard";
@@ -106,19 +105,11 @@ async function MatchContent({ params }: { params: Promise<{ id: string }> }) {
         </h1>
       </div>
       <Scoreboard
-        left={{ name: sides[0].name, own: Boolean(sides[0].own), score: played ? m.home_score : null, badge: <TeamBadge name={sides[0].name} slug={sides[0].slug} own={sides[0].own} logo={sides[0].logo} size={52} /> }}
-        right={{ name: sides[1].name, own: Boolean(sides[1].own), score: played ? m.away_score : null, badge: <TeamBadge name={sides[1].name} slug={sides[1].slug} own={sides[1].own} logo={sides[1].logo} size={52} /> }}
+        left={{ name: sides[0].name, own: Boolean(sides[0].own), score: played ? m.home_score : null, logo: sides[0].own ? "/brand/logo.png" : publicMediaUrl(sides[0].logo) }}
+        right={{ name: sides[1].name, own: Boolean(sides[1].own), score: played ? m.away_score : null, logo: sides[1].own ? "/brand/logo.png" : publicMediaUrl(sides[1].logo) }}
         flow={flow && ownLines.length > 0 ? flow : null}
-        middle={m.match_date ? <Countdown date={m.match_date} /> : "da fissare"}
-        info={
-          <>
-            <span>{matchSubtitle(m)}</span>
-            <span>
-              {statusLabel(m.status)}
-              {(m.periods_recorded ?? 0) > 4 && ", dopo i supplementari"}
-            </span>
-          </>
-        }
+        date={m.match_date}
+        note={[matchSubtitle(m), m.status === "scheduled" ? null : statusLabel(m.status), (m.periods_recorded ?? 0) > 4 ? "dopo i supplementari" : null].filter(Boolean).join("  –  ")}
       />
       <section className="pannello luogo">
         <Icona name="cronometro" size={42} />

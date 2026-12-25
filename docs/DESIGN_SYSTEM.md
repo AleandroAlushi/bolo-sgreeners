@@ -15,13 +15,13 @@ basket. Fa eccezione il ponte su Bologna: è l'ingresso e il simbolo di ogni sta
 | [`src/components/scene/`](../src/components/scene) | stanza, ponte, campo, maglie, icone, menu |
 
 > **Regola d'oro:** nei componenti non scrivere un colore a mano (`#19d35e`, `text-green-500`…). Usa i
-> nomi qui sotto (`text-primary`, `bg-surface`…): così tema chiaro e scuro funzionano da soli. Fanno
-> eccezione i materiali e le scritte sopra le scene, che sono uguali nei due temi e stanno in `scene.css`.
+> nomi qui sotto (`text-primary`, `bg-surface`…). Fanno eccezione i materiali e le scritte sopra le
+> scene, che stanno in `scene.css`.
 
 ## Colori
 
-Variabili CSS (`--sg-*`) che Tailwind espone come classi (`bg-*`, `text-*`, `border-*`). Il valore
-cambia con il tema: scuro di default, chiaro con il pulsante sole/luna.
+Variabili CSS (`--sg-*`) che Tailwind espone come classi (`bg-*`, `text-*`, `border-*`). Il sito ha
+**un tema solo, scuro**: quello chiaro è stato tolto (scelta della squadra).
 
 | Nome Tailwind | A cosa serve |
 | --- | --- |
@@ -34,13 +34,13 @@ cambia con il tema: scuro di default, chiaro con il pulsante sole/luna.
 | `gold` | finali e premi |
 | `win`, `loss`, `warning` | vittoria, sconfitta o errore, attenzione |
 
-Nelle scene ci sono i colori pieni della divisa, uguali nei due temi: `--campo-verde`,
+Nelle scene ci sono i colori pieni della divisa: `--campo-verde`,
 `--campo-arancio`, `--campo-azzurro`.
 
 ## Caratteri
 
 - **Teko** (`.display`): titoli e numeri, come sulla maglia. Sempre maiuscolo e grande.
-- **Sofia Sans**: tutto il resto. Testo da 15 px in su; niente etichette minuscole in maiuscolo spaziato.
+- **Sofia Sans**: tutto il resto. Testo da 15 px in su, mai sotto i 13; niente etichette minuscole in maiuscolo spaziato.
 
 ## Componenti
 
@@ -59,6 +59,21 @@ Nelle scene ci sono i colori pieni della divisa, uguali nei due temi: `--campo-v
 | `Notice`, `EmptyState` | avvisi e sezioni senza dati |
 | `Drawer` | cassetto da sinistra (menu del sito e dell'admin) |
 
+### Il vetro
+
+I pannelli sono di vetro scuro: lasciano vedere `.fondale`, la palestra fuori fuoco ferma dietro a tutto.
+L'immagine è **già sfocata** (`scripts/scene/fondale.mts`), quindi non serve `backdrop-filter`, che su
+molti telefoni fa scattare lo scorrimento. Il filo di luce sul bordo e la grana sono in `.pannello`.
+I pannelli con una tabella hanno il fondo pieno, perché la prima colonna resta ferma sopra le altre.
+
+### La stoffa
+
+`cloth.ts` simula un telo (punti legati fra loro, peso, vento) e `cloth-gl.ts` lo disegna in WebGL con
+trama, orli, asta e corda. Il **banner della partita** (`banner.tsx`) lo usa dal vivo: quello che c'è
+scritto è stampato sul telo, quindi prende pieghe e luce. Si ferma da solo quando non si muove più, e
+senza WebGL resta il testo. La **maglietta dello staff** è lo stesso telo, reso una volta sola con
+`scripts/scene/maglietta.mts`; il nome lo stampa `staff-shirt.tsx`.
+
 ### La stanza
 
 `Room` disegna muro e pavimento una volta sola; l'altezza dell'orizzonte è `--orizzonte`. Le pagine con
@@ -73,7 +88,7 @@ solo aprendo la pagina direttamente.
 ### Immagini generate
 
 `scripts/scene/`: `render.mts` (pallone, maglia, canestro), `icons.mts` (icone), `menu.mts` (menu),
-`palestra.mts` (resina, ringhiera, finestre), `carica-figure.ts` (mezzi busti su Supabase). Licenze in
+`palestra.mts` (resina, ringhiera, finestre), `maglietta.mts`, `fondale.mts` (sfondo e grana), `carica-figure.ts` (mezzi busti su Supabase). Licenze in
 `public/scene/CREDITI.txt`; l'attribuzione delle foto di Bologna nel piè di pagina è obbligatoria.
 
 ## Movimento
@@ -102,9 +117,8 @@ schermo del telefono (VoiceOver, TalkBack).
 ## Checklist per una pagina nuova
 
 1. `PageHeader` in cima, sezioni con `SectionTitle`, contenuti in `.pannello`.
-2. Prova la pagina **sia nel tema scuro sia in quello chiaro**.
-3. Prova al telefono (320 e 390 px di larghezza): niente scorrimento laterale della pagina.
-4. Arrivaci dalla Home e da un'altra sezione, non solo con l'indirizzo diretto.
-5. Immagini con `alt`, pulsanti solo-icona con `aria-label`, tutto usabile con Tab e Invio.
-6. Niente note che spiegano come sono calcolati i dati: sul sito pubblico solo cose utili a chi
+2. Prova al telefono (320 e 390 px di larghezza): niente scorrimento laterale della pagina.
+3. Arrivaci dalla Home e da un'altra sezione, non solo con l'indirizzo diretto.
+4. Immagini con `alt`, pulsanti solo-icona con `aria-label`, tutto usabile con Tab e Invio.
+5. Niente note che spiegano come sono calcolati i dati: sul sito pubblico solo cose utili a chi
    guarda.
