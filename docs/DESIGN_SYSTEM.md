@@ -106,6 +106,15 @@ Una scena sola in WebGL (`season-bridge.tsx`, `bridge-gl.ts`), tutta dello stess
 - **Targa**: un pezzo del ponte, della tinta dell'asse scelta (`plankColour`) e appesa al suo bordo con un filo di luce. Sotto serve spazio:
   non deve sembrare parte della prossima partita.
 
+### La squadra
+
+- **Lame** (`Blade` in `player.tsx`, classi `.lama*` e `.vetro*`): ogni giocatore, e ogni persona dello staff, sta in un vetro inclinato
+  con il video dentro; davanti ha la sua asse di vetro con numero, cognome e ruolo, come i risultati sul ponte. Le tinte vanno
+  dall'azzurro all'arancio lungo la rosa (`rampColour` in `scene/ramp.ts`). Mai numeri appoggiati sopra la foto.
+- I mattoni arancioni dei video sono smorzati da una luce fredda in `multiply`; al centro i colori dei visi restano veri.
+- **Spogliatoio**: da un bordo all'altro dello schermo, senza riquadro. Sul telefono le maglie sono più piccole, se ne vedono tre.
+  Rete traspirante e pieghe della canotta sono nello shader (`uMaglia` in `cloth-gl.ts`): senza, da vicino sembra plastica.
+
 ### La stoffa
 
 `cloth.ts` simula un telo (punti legati fra loro, peso, vento) e `cloth-gl.ts` lo disegna in WebGL con

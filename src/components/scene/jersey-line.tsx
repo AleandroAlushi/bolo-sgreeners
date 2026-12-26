@@ -17,12 +17,18 @@ export interface HungJersey {
 }
 
 /** pixel per un'unità di stoffa; quanto sono larghe canotta e maglietta (il busto è uguale, la maglietta ha le maniche) */
-const UNIT = 96;
+const LARGE = 96;
+/** sul telefono le maglie sono più piccole: se ne vedono tre insieme, come da lontano */
+const SMALL = 68;
 const WIDTH = { canotta: 1.8, maglietta: 2.7 };
-const HEIGHT = 348;
-const TOP = 34;
 const DIP = 20;
 const GAP = 14;
+const wideScreen = () => window.matchMedia("(min-width: 48rem)");
+const onWidth = (cb: () => void) => {
+  const mq = wideScreen();
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+};
 
 /**
  * Lo spogliatoio: le maglie appese a una corda, in stoffa simulata (cloth-line.ts). Scorrendo restano
@@ -37,6 +43,10 @@ export function JerseyLine({ jerseys }: { jerseys: HungJersey[] }) {
   /** effetti leggeri: al posto della stoffa che si muove, le foto delle stesse maglie */
   const light = useSyncExternalStore(onEffects, lightEffects, () => false);
 
+  const UNIT = useSyncExternalStore(onWidth, () => (wideScreen().matches ? LARGE : SMALL), () => SMALL);
+  const TOP = UNIT === LARGE ? 34 : 28;
+  const HEIGHT = Math.round(UNIT * 3.28 + TOP);
+
   const { spots, width, hooks } = useMemo(() => {
     const wides = jerseys.map((j) => WIDTH[j.staff ? "maglietta" : "canotta"] * UNIT);
     const spots = wides.map((wide, i) => ({ wide, x: 26 + wides.slice(0, i).reduce((s, w) => s + w + GAP, 0) + wide / 2 }));
@@ -44,7 +54,7 @@ export function JerseyLine({ jerseys }: { jerseys: HungJersey[] }) {
     // un gancio ogni quattro maglie, nello spazio fra l'una e l'altra
     const hooks = [-6, ...spots.flatMap((s, i) => (i % 4 === 3 && i < spots.length - 1 ? [s.x + s.wide / 2 + GAP / 2] : [])), at + 18];
     return { spots, width: at + 12, hooks };
-  }, [jerseys]);
+  }, [jerseys, UNIT]);
 
   useEffect(() => {
     const el = road.current!;
@@ -115,7 +125,7 @@ export function JerseyLine({ jerseys }: { jerseys: HungJersey[] }) {
       c.remove();
       line.current = null;
     };
-  }, [jerseys, spots, hooks, width, light, life, watch]);
+  }, [jerseys, spots, hooks, width, light, life, watch, UNIT, TOP, HEIGHT]);
 
   return (
     <div className="scena filo">

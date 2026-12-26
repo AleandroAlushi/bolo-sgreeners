@@ -1,5 +1,6 @@
 import type { SceneGame } from "./games";
 import { Pace, setEffects } from "./pace";
+import { RAMP, rampColour } from "./ramp";
 import { BALL_GLSL, lookAt, Mesh, model, mul, norm, ortho, perspective, program, project, upload, type Drawable, type M4, type V3 } from "./gl";
 
 /*
@@ -120,16 +121,13 @@ const LOST = lin("#5c6967");
 const TO_PLAY = lin("#1c3a33");
 const STEEL: V3 = [0.075, 0.09, 0.092];
 /** dalla prima giocata all'ultima: azzurro, verde, giallo, arancio, come le lame e il logo */
-const COLOURS = ["#1fa6dc", "#1fb866", "#a9bf14", "#f0801a"];
-const STOPS = COLOURS.map(lin);
+const STOPS = RAMP.map(lin);
 /** la tinta di un'asse, per quello che la pagina le lega (la targa) */
 export function plankColour(games: SceneGame[], i: number) {
   const last = Math.max(0, games.findLastIndex((g) => g.own !== null));
   const g = games[i];
   if (!g || g.own === null || g.own < (g.opp ?? 0)) return "#a9bdb6";
-  const x = Math.min(0.999, last ? i / last : 1) * (COLOURS.length - 1);
-  const k = Math.floor(x);
-  return `color-mix(in srgb, ${COLOURS[k + 1]} ${Math.round((x - k) * 100)}%, ${COLOURS[k]})`;
+  return rampColour(last ? i / last : 1);
 }
 function paint(t: number): V3 {
   const x = Math.min(0.999, Math.max(0, t)) * (STOPS.length - 1);

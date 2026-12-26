@@ -6,6 +6,7 @@ import { publicMediaUrl } from "@/lib/media";
 import { setVideosStopped, useVideosStopped } from "./loop-video";
 import { LockedPlayer } from "./odyssey";
 import { RosterCard, type RosterBadge } from "./player";
+import { rampColour } from "./scene/ramp";
 
 export interface RosterGridItem {
   slug: string;
@@ -18,12 +19,12 @@ export interface RosterGridItem {
   /** video in loop della stagione, al posto della foto */
   videoPath?: string | null;
   badges: RosterBadge[];
-  /** in viaggio fino a questa data (aaaa-mm-gg), con la nota per la figurina */
+  /** in viaggio fino a questa data (aaaa-mm-gg), con la nota per la lama */
   awayUntil?: string | null;
   awayNote?: string | null;
 }
 
-/** Le figurine della rosa, in ordine di numero (la vista per ruolo è il campo: squadra/ruolo). */
+/** La rosa in ordine di numero: una lama di vetro a testa, dall'azzurro all'arancio come le assi del ponte. */
 export function RosterGrid({ items }: { items: RosterGridItem[] }) {
   const hasVideos = items.some((i) => i.videoPath);
   const grid = useRef<HTMLDivElement>(null);
@@ -53,43 +54,26 @@ export function RosterGrid({ items }: { items: RosterGridItem[] }) {
   const sorted = [...items].sort((a, b) => jerseyRank(a.jersey) - jerseyRank(b.jersey) || a.lastName.localeCompare(b.lastName));
   return (
     <div>
-      <div className="figurine-testa">
-        <div className="flex items-center gap-2">
-          <p>{items.length === 1 ? "1 giocatore" : `${items.length} giocatori`}</p>
-          {hasVideos && (
-            <button
-              type="button"
-              onClick={replay}
-              aria-label="Fai ripartire i video"
-              title="Fai ripartire i video"
-              className="grid size-10 place-items-center rounded-full bg-surface text-base text-muted hover:border-primary/60 hover:text-text"
-            >
-              ↻
-            </button>
-          )}
-          {hasVideos && (
-            <button
-              type="button"
-              onClick={() => setVideosStopped(!stopped)}
-              aria-pressed={stopped}
-              aria-label={stopped ? "Fai muovere i video" : "Ferma i video"}
-              title={stopped ? "Fai muovere i video" : "Ferma i video"}
-              className="grid size-10 place-items-center rounded-full bg-surface text-xs text-muted hover:border-primary/60 hover:text-text"
-            >
-              <span aria-hidden>{stopped ? "▶" : "❚❚"}</span>
-            </button>
-          )}
+      {hasVideos && (
+        <div className="lame-video">
+          <button type="button" onClick={replay} aria-label="Fai ripartire i video" title="Fai ripartire i video">
+            <svg viewBox="0 0 24 24" aria-hidden><path d="M5 12a7 7 0 1 0 2.2-5.1M7 3v4.2h4.2" /></svg>
+          </button>
+          <button type="button" onClick={() => setVideosStopped(!stopped)} aria-pressed={stopped} aria-label={stopped ? "Fai muovere i video" : "Ferma i video"} title={stopped ? "Fai muovere i video" : "Ferma i video"}>
+            <svg viewBox="0 0 24 24" aria-hidden>{stopped ? <path d="M8 5.5v13l10-6.5z" className="fill-current" /> : <path d="M8.5 6v12M15.5 6v12" />}</svg>
+          </button>
         </div>
-      </div>
-      <div ref={grid} className="parete-foto">
-        {sorted.map(({ awayUntil: until, awayNote: note, ...p }) => {
+      )}
+      <div ref={grid} className="lame-parete">
+        {sorted.map(({ awayUntil: until, awayNote: note, ...p }, i) => {
+          const tint = { ["--asse" as string]: rampColour(i / Math.max(1, sorted.length - 1)) };
           const awayUntil = trial === p.slug ? "9999-12-31" : until;
           const awayNote = trial === p.slug ? (note ?? "Torno a marzo") : note;
           // lontano per un po': personaggio da sbloccare con il minigioco; dopo la data torna normale
           if (awayUntil && (today === null || today <= awayUntil)) {
             return (
+              <div key={p.slug} style={tint}>
               <LockedPlayer
-                key={p.slug}
                 slug={p.slug}
                 name={p.nickname ?? p.firstName}
                 silhouette={publicMediaUrl(`easter-egg/sagome/${p.slug}.png`)!}
@@ -98,9 +82,14 @@ export function RosterGrid({ items }: { items: RosterGridItem[] }) {
                 trial={trial === p.slug}
                 unlocked={<RosterCard {...p} badges={[...p.badges, "unlocked"]} />}
               />
+              </div>
             );
           }
-          return <RosterCard key={p.slug} {...p} />;
+          return (
+            <div key={p.slug} style={tint}>
+              <RosterCard {...p} />
+            </div>
+          );
         })}
       </div>
     </div>

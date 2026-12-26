@@ -22,7 +22,7 @@ float rum(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h
 
 export const FS = `${LUCE}
 in vec3 vP,vN; in vec2 vT; in float vC; out vec4 o;
-uniform sampler2D uTex; uniform vec2 uSize; uniform float uRod, uNylon, uDritto; uniform vec2 uPins[4]; uniform int uPinCount;
+uniform sampler2D uTex; uniform vec2 uSize; uniform float uRod, uNylon, uDritto, uMaglia; uniform vec2 uPins[4]; uniform int uPinCount;
 void main(){
   vec4 t=texture(uTex,vT); if(t.a<.004) discard;
   vec2 m=vT*uSize; vec3 n=normalize(vN); if(n.z<0.&&uDritto<.5) n=-n; vec2 b=vec2(0.); // il rovescio della stoffa prende la luce come il dritto
@@ -44,6 +44,14 @@ void main(){
     vec2 r=m-uPins[i]*uSize; float l=length(r), a=atan(r.y,abs(r.x)); vec2 lato=vec2(-r.y,-r.x)/max(l,.001);
     b+=lato*sin(a*13.+2.*rum(r*3.))*exp(-l*2.6)*smoothstep(0.,.2,l)*.1;
   }
+  float fondo=0.;
+  if(uMaglia>.0){
+    // una canotta vera appesa: pieghe lunghe che scendono dalle spalle e si aprono verso l'orlo, piu' grinze corte ai fianchi
+    float giu=smoothstep(.1,.95,vT.y), s=uMaglia*17.3; vec2 q=vec2(m.x*mix(6.2,4.2,giu)+.55*sin(m.y*1.3+s)+s,m.y*.55);
+    float e=.06, a=rum(q)+.45*rum(q*vec2(2.3,1.6)+7.), a1=rum(q+vec2(e,0.))+.45*rum((q+vec2(e,0.))*vec2(2.3,1.6)+7.);
+    b.x-=(a1-a)/e*mix(.26,.62,giu); fondo=smoothstep(.78,.30,a)*mix(.35,.8,giu);
+    vec2 g=vec2(m.x*3.1+m.y*4.2,m.y*3.4-m.x*2.1)+s; float k0=rum(g*1.7), k1=rum(g*1.7+vec2(.12,.12)); b+=vec2(k1-k0)*1.1*(1.-giu*.6);
+  }
   n=normalize(n+vec3(b,0.));
   vec3 base=pow(t.rgb/max(t.a,.001),vec3(2.2));
   float d=dot(n,L), luce=pow(max(0.,(d+.22)/1.22),1.35); vec3 h=normalize(L+vec3(0,0,1)); float ha=max(dot(n,h),0.);
@@ -52,8 +60,14 @@ void main(){
   vec3 c=base*(luce*vec3(2.5,2.28,1.95)*faro+ambiente(n)*.82)*buio*(.94+.06*mosso);
   // dove la stoffa affonda all'indietro la luce dei fari non arriva
   c*=mix(1.,.34,smoothstep(-.06,-.75,vP.z)); c*=1.-.28*smoothstep(.0,.5,uRod)*smoothstep(uRod*1.9,uRod,m.y)*step(uRod,m.y);
+  if(uMaglia>.0){
+    c*=1.-.62*fondo;
+    // rete traspirante: file sfalsate di forellini, solo dove i pixel bastano a disegnarli
+    vec2 r=m*vec2(31.,36.); r.x+=.5*mod(floor(r.y),2.); float px=max(fwidth(m.x)*31.,fwidth(m.y)*36.);
+    float foro=1.-smoothstep(.10,.34,length(fract(r)-.5)); c*=1.-.50*foro*(1.-smoothstep(.30,.62,px));
+  }
   // il nylon ha un velo lucido largo, il cotone quasi niente
-  c+=vec3(1.,.93,.82)*(pow(ha,9.)*.075+pow(ha,40.)*.05)*uNylon*faro*buio+vec3(.6,.42,.26)*pow(1.-max(n.z,0.),3.)*.1;
+  c+=vec3(1.,.93,.82)*(pow(ha,9.)*.075+pow(ha,40.)*.05)*uNylon*(uMaglia>.0?.42:1.)*faro*buio+vec3(.6,.42,.26)*pow(1.-max(n.z,0.),3.)*.1;
   o=vec4(pellicola(c)*t.a,t.a);
 }`;
 

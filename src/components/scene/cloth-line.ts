@@ -326,6 +326,7 @@ export function hangShirts(canvas: HTMLCanvasElement, shirts: HungShirt[], o: Li
       gl.uniform2f(fabric.u("uSize"), cut.width, cut.height);
       // la canotta è tessuto tecnico, appena lucido; la maglietta è cotone
       gl.uniform1f(fabric.u("uNylon"), it.print.kind === "canotta" ? 0.95 : 0);
+      gl.uniform1f(fabric.u("uMaglia"), it.print.kind === "canotta" ? 0.2 + it.n : 0);
       gl.uniform1i(fabric.u("uPinCount"), 2);
       cut.pegs.forEach(([u, v], k) => gl.uniform2f(fabric.u(`uPins[${k}]`), u, v));
       cloth(fabric, it);

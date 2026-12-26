@@ -3,12 +3,12 @@ import { Suspense } from "react";
 import { LoadingBlock } from "@/components/loading";
 import { PhotoViewer } from "@/components/photo-viewer";
 import { StaffCard } from "@/components/player";
+import { rampColour } from "@/components/scene/ramp";
 import { StaffEasterEgg, type EvilCard } from "@/components/staff-easter-egg";
 import { TeamTabs } from "@/components/team-tabs";
 import { EmptyState } from "@/components/ui";
 import { resolveSeason } from "@/lib/data/params";
-import { getSeasonRoster, getSeasonStaff } from "@/lib/data/players";
-import { activeRoster, hasRoles } from "@/lib/domain/squad";
+import { getSeasonStaff } from "@/lib/data/players";
 import { publicMediaUrl } from "@/lib/media";
 
 /** Easter egg dei tiri liberi: le versioni "evil" di coach e vice 2026-27, nello storage del sito. */
@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: PageProps<"/stagioni/[stagion
 
 async function Staff({ params }: { params: Promise<{ stagione: string }> }) {
   const season = await resolveSeason(params);
-  const [staff, roster] = await Promise.all([getSeasonStaff(season.id), getSeasonRoster(season.id)]);
+  const staff = await getSeasonStaff(season.id);
   // foto apribili in grande: solo chi ce l'ha, nell'ordine delle card
   // (solo le foto di questa stagione, non quella predefinita della persona)
   const withPhoto = staff.filter((s) => s.season_photo_path);
@@ -37,15 +37,15 @@ async function Staff({ params }: { params: Promise<{ stagione: string }> }) {
       : [];
   return (
     <>
-      <TeamTabs seasonSlug={season.slug} active="staff" roles={hasRoles(activeRoster(roster))} />
+      <TeamTabs seasonSlug={season.slug} active="staff" />
       {staff.length === 0 ? (
         <EmptyState title="Staff non disponibile">Lo staff di questa stagione non è ancora stato inserito.</EmptyState>
       ) : (
         <PhotoViewer photos={withPhoto.map((s) => ({ url: publicMediaUrl(s.season_photo_path)!, caption: `${s.first_name} ${s.last_name} · ${s.role} · ${season.slug}` }))}>
-          <div className="parete-foto">
-            {staff.map((s) => (
+          <div className="lame-parete">
+            {staff.map((s, i) => (
+            <div key={`${s.staff_id}-${s.role}`} style={{ ["--asse" as string]: rampColour(i / Math.max(1, staff.length - 1)) }}>
             <StaffCard
-              key={`${s.staff_id}-${s.role}`}
               firstName={s.first_name!}
               lastName={s.last_name!}
               role={s.role!}
@@ -62,6 +62,7 @@ async function Staff({ params }: { params: Promise<{ stagione: string }> }) {
                 ) : undefined
               }
             />
+            </div>
             ))}
           </div>
         </PhotoViewer>

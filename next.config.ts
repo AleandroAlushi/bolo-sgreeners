@@ -48,6 +48,8 @@ const nextConfig: NextConfig = {
     // la sezione "Roster" è diventata "Squadra" (roster + staff)
     return [
       { source: "/stagioni/:stagione/roster", destination: "/stagioni/:stagione/squadra", permanent: true },
+      // "Per ruolo" è stata tolta: chi ha il vecchio link trova la squadra
+      { source: "/stagioni/:stagione/squadra/ruolo", destination: "/stagioni/:stagione/squadra", permanent: false },
       // il gioco Head Basket è stato tolto (docs/note/gioco.md): chi ha ancora il link torna alla home
       { source: "/head-basket/:resto*", destination: "/", permanent: false },
     ];
