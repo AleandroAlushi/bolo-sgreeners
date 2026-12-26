@@ -1,4 +1,4 @@
-export type ArtName = "profilo" | "area" | "archivio" | "giocatori" | "sempre" | "idee" | "squadra" | "calendario" | "classifica";
+export type ArtName = "profilo" | "area" | "archivio" | "giocatori" | "sempre" | "idee" | "squadra" | "calendario" | "classifica" | "gioco";
 
 /** Le immagini delle funzioni (public/scene/menu), composte con gli stessi materiali delle scene. */
 export function MenuArt({ name, className }: { name: ArtName; className?: string }) {

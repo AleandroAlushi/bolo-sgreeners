@@ -108,6 +108,7 @@ export function SideMenu({ seasonSlug }: { seasonSlug: string | null }) {
   const signedIn = useSignedIn();
   const items: { href: string; art: ArtName; name: string; text: string }[] = [
     { href: signedIn ? "/account" : "/accedi", art: "profilo", name: signedIn ? "Il tuo profilo" : "Accedi", text: signedIn ? "Dati e preferenze" : "Entra o crea il profilo" },
+    { href: "/gioco", art: "gioco", name: "Solo retina", text: "Il gioco: dal cortile al ponte" },
     { href: "/area-squadra", art: "area", name: "Area squadra", text: "Riservata a giocatori e staff" },
     { href: seasonSlug ? `/stagioni/${seasonSlug}` : "/stagioni", art: "calendario", name: "Stagione in corso", text: "Il cammino, partita per partita" },
     { href: "/stagioni", art: "archivio", name: "Archivio stagioni", text: "Tutti gli anni, uno per uno" },

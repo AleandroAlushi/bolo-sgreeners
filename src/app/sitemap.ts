@@ -11,6 +11,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: url("/") },
     { url: url("/stagioni") },
     { url: url("/giocatori") },
+    { url: url("/gioco") },
     { url: url("/privacy") },
     ...seasons.flatMap((s) =>
       ["", "/calendario", "/classifica", "/squadra", "/squadra/ruolo", "/squadra/staff", "/statistiche"].map((sub) => ({ url: url(`/stagioni/${s.slug}${sub}`) })),

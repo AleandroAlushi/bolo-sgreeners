@@ -16,6 +16,8 @@ export interface ShirtPrint {
   number?: string | null;
   /** maglietta: il ruolo in una parola */
   role?: string | null;
+  /** canotta: quella bianca da trasferta */
+  away?: boolean;
 }
 export interface ShirtCut {
   /** misure della stoffa, in unità del telo */
@@ -120,9 +122,11 @@ function layered(c: Ctx, w: number, h: number, draw: (k: Ctx) => void, fill: str
 
 function paintJersey(c: Ctx, p: ShirtPrint, cut: ShirtCut, font: string) {
   const { w, h, outline } = cut;
+  // la bianca da trasferta: stesso taglio, bordi e scritte azzurri
+  const [cloth, trim, seam, fill, rim] = p.away ? ["#eceeea", "#5f9dc0", "#b9c4c6", "#4f97bd", "#f7f8f5"] : [NIGHT, "#0b0c0f", "#444954", ORANGE, BLUE];
   c.save();
   c.clip(outline);
-  c.fillStyle = NIGHT;
+  c.fillStyle = cloth;
   c.fillRect(0, 0, w, h);
   // fianchi: azzurro sotto il braccio, poi verde, poi arancio all'orlo
   for (const side of [1, -1]) {
@@ -152,16 +156,16 @@ function paintJersey(c: Ctx, p: ShirtPrint, cut: ShirtCut, font: string) {
     curve(c, () => { c.moveTo(80, 300); c.bezierCurveTo(108, 430, 114, 700, 102, 980); }, 1.6, "#3a3e47", [9, 6]);
     // giromanica: bordo a coste
     const arm = (d: number) => () => { c.moveTo(142 + d, 40); c.bezierCurveTo(152 + d, 150, 146 + d, 262 + d * 0.5, 36, 336 + d); };
-    curve(c, arm(4), 30, "#0b0c0f");
-    curve(c, arm(20), 1.8, "#444954", [8, 6]);
+    curve(c, arm(4), 30, trim);
+    curve(c, arm(20), 1.8, seam, [8, 6]);
     curve(c, arm(9), 1.4, "#272a31");
     c.restore();
   }
   // collo dietro, basso e tondo
   const neck = (d: number) => () => { c.moveTo(246 - d, 18); c.bezierCurveTo(268 - d * 0.6, 66 + d, 312, 80 + d, 360, 80 + d); c.bezierCurveTo(408, 80 + d, 452 + d * 0.6, 66 + d, 474 + d, 18); };
-  curve(c, neck(5), 34, "#0b0c0f");
+  curve(c, neck(5), 34, trim);
   curve(c, neck(11), 1.4, "#272a31");
-  curve(c, neck(25), 1.8, "#444954", [8, 6]);
+  curve(c, neck(25), 1.8, seam, [8, 6]);
   // orlo doppio
   for (const d of [26, 34]) curve(c, () => { c.moveTo(20, 950 - d); c.bezierCurveTo(130, 964 - d, 590, 964 - d, 700, 950 - d); }, 1.7, "#4a4f5a", [9, 6]);
 
@@ -193,9 +197,9 @@ function paintJersey(c: Ctx, p: ShirtPrint, cut: ShirtCut, font: string) {
           k.restore();
         }
       },
-      ORANGE,
+      fill,
       [
-        [5.5, BLUE],
+        [5.5, rim],
         [2, INK],
       ],
     );
@@ -229,9 +233,9 @@ function paintJersey(c: Ctx, p: ShirtPrint, cut: ShirtCut, font: string) {
           k.restore();
         });
       },
-      ORANGE,
+      fill,
       [
-        [15, BLUE],
+        [15, rim],
         [6.5, INK],
       ],
     );
@@ -364,6 +368,43 @@ const picture = (src: string) => {
   }
   return p;
 };
+
+/** Il davanti della canotta, come quella vera: il ponte del logo sul petto e il numero piccolo sopra. */
+export async function shirtFront(number: string | null, away = false): Promise<HTMLCanvasElement> {
+  const [art, logo] = await Promise.all([shirtArt({ kind: "canotta", name: "", number: null, away }), picture("/brand/logo.png")]);
+  const c = art.getContext("2d")!;
+  const [w, h] = [art.width, art.height];
+  if (logo) {
+    const wide = 400;
+    const tall = (wide * logo.naturalHeight) / logo.naturalWidth;
+    c.drawImage(logo, (w - wide) / 2, 390, wide, tall);
+    // sul bianco le linee chiare del logo si perdono: si ripassano
+    if (away) {
+      c.globalCompositeOperation = "multiply";
+      c.drawImage(logo, (w - wide) / 2, 390, wide, tall);
+      c.globalCompositeOperation = "source-over";
+    }
+  }
+  if (number) {
+    const kit = getComputedStyle(document.documentElement).getPropertyValue("--font-maglia").trim() || "sans-serif";
+    layered(
+      c,
+      w,
+      h,
+      (k) => {
+        k.font = `700 150px ${kit}`;
+        k.textAlign = "center";
+        k.fillText(number, w / 2, 330);
+      },
+      away ? "#4f97bd" : ORANGE,
+      [
+        [5, away ? "#f7f8f5" : BLUE],
+        [2, INK],
+      ],
+    );
+  }
+  return art;
+}
 
 /** Il disegno completo, pronto da stampare sulla stoffa. */
 export async function shirtArt(p: ShirtPrint): Promise<HTMLCanvasElement> {

@@ -95,6 +95,11 @@ Tutto si ferma da solo quando non si muove più, e senza WebGL resta il testo.
 `Court`, visti dalla lunetta. Il pallone segue una parabola vera vista in prospettiva; a seconda di
 quanto si sbaglia la mira fa solo retina, balla sul ferro ed entra, prende il ferro o è un air ball.
 
+### Il gioco del tiro
+
+`/gioco` ha la sua pagina a tutto schermo (`src/app/gioco/gioco.css`): scena 3D sotto, targhe scure e fogli di
+vetro (`.pannello`) sopra. Dettagli in [`note/gioco-tiro.md`](note/gioco-tiro.md).
+
 ### La stanza
 
 `Room` disegna muro e pavimento una volta sola; l'altezza dell'orizzonte è `--orizzonte`. Le pagine con

@@ -17,6 +17,9 @@ Per la gestione tecnica (Livescore, import, Supabase, Vercel) vedi [GESTIONE.md]
   - statistiche avanzate: **EFF**, EFF/G, EFF/30, **PER Sgreeners** (15 = media della squadra) e
     **Game Score**, con la ⓘ che ne spiega il significato; tutte le tabelle si ordinano toccando
     l'intestazione;
+  - **gioco del tiro** (`/gioco`): carriera con i giocatori della squadra, sfida a distanza con link,
+    classifica della settimana e BOLO (H-O-R-S-E) contro il computer, in due o online
+    ([note](note/gioco-tiro.md));
   - area squadra riservata (calendario, compleanni, paste); **feedback** (`/feedback`).
 - **Area admin** (`/admin`), che si apre su **Oggi** (diretta da riprendere, prossima e ultima
   partita):
