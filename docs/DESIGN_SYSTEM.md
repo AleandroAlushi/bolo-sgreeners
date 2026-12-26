@@ -152,6 +152,8 @@ schermo del telefono (VoiceOver, TalkBack).
   (`text-muted/60`, `opacity-50` su testo da leggere).
 - **Immagini:** ogni `<img>`/`<Image>` ha un `alt`. Caricatura o foto di un giocatore → il suo
   nome; immagine solo decorativa (sfondi, sagome ripetute accanto al nome) → `alt=""`.
+- **Foto e stemmi in piccolo** (tondini, loghi delle squadre): sempre con `Thumb` (`src/components/thumb.tsx`),
+  che li scarica già ridotti e solo quando servono. Gli originali su Supabase pesano fino a 480 KB.
 - **Tastiera:** tutto ciò che si tocca è un `<button>` o un `<Link>`, non un `<div onClick>`. Non
   togliere il contorno di focus senza metterne un altro (`focus-visible:ring-2 ring-primary`).
 - **Finestre:** si chiudono con Esc, e il focus va dentro la finestra quando si apre.

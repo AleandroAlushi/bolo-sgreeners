@@ -1,4 +1,7 @@
 import type { NextConfig } from "next";
+import { normalizeSupabaseUrl } from "./src/lib/env";
+
+const supabaseUrl = normalizeSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL);
 
 const nextConfig: NextConfig = {
   /* config options here */
@@ -8,6 +11,12 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   // solo per `next dev`: il sito in sviluppo sull'home server si apre dal telefono via Tailscale
   allowedDevOrigins: ["100.111.155.39"],
+  images: {
+    // stemmi e tondini ridotti da Next (src/components/thumb.tsx): solo i file pubblici del nostro Supabase
+    remotePatterns: supabaseUrl ? [new URL(`${supabaseUrl}/storage/v1/object/public/media/**`)] : [],
+    // un mese: ogni foto caricata ha un nome nuovo, quindi non resta mai in giro quella vecchia
+    minimumCacheTTL: 2678400,
+  },
   experimental: {
     // foto dell'admin: ridotte nel browser, ma i loghi PNG partono così come sono
     serverActions: { bodySizeLimit: "4mb" },

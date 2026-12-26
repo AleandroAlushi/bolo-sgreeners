@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { publicMediaUrl, videoPosterUrl } from "@/lib/media";
 import { LoopVideo } from "./loop-video";
 import { PhotoButton } from "./photo-viewer";
+import { Thumb } from "./thumb";
 import { cx } from "./ui";
 
 /** Ritaglio del viso per il tondino: angolo e lato del quadrato in frazioni della larghezza della foto. */
@@ -44,10 +45,12 @@ export function PlayerAvatar({
     <span className="relative inline-flex shrink-0" style={{ width: size, height: size }}>
       {url ? (
         <span className="relative block h-full w-full overflow-hidden rounded-full bg-surface-3">
-          {/* eslint-disable-next-line @next/next/no-img-element -- immagini su Supabase Storage, dimensioni ridotte */}
-          <img
+          <Thumb
             src={url}
             alt={decorative ? "" : name}
+            // con il ritaglio la foto è più larga del tondino; le figurine sono 4:5
+            size={c ? size / c.s : size}
+            ratio={c ? 1.25 : 1}
             className={c ? "absolute max-w-none" : "h-full w-full object-cover object-[50%_18%]"}
             // il quadrato del viso riempie il tondino: la foto si ingrandisce di 1/s e si sposta
             style={c ? { width: `${100 / c.s}%`, left: `${(-c.x / c.s) * 100}%`, top: `${(-c.y / c.s) * 100}%` } : undefined}

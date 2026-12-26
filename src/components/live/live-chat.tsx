@@ -20,6 +20,12 @@ interface ChatMessage {
   created_at: string;
 }
 
+/** Messaggio appena scritto: si vede subito, mentre il database lo controlla. */
+interface PendingMessage extends ChatMessage {
+  /** messaggi già presenti quando è partito: serve per riconoscere il suo arrivo */
+  known: Set<string>;
+}
+
 const POLL_MS = 4000;
 const NAME_KEY = "sgreeners-chat-name";
 const DEVICE_KEY = "sgreeners-chat-device";
@@ -91,6 +97,7 @@ export function LiveChat({
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  const [pending, setPending] = useState<PendingMessage | null>(null);
   const [isStaff, setIsStaff] = useState(false);
   // aperta/chiusa: dal database; dopo il pulsante di chi modera, subito il nuovo stato
   const [openOverride, setOpenOverride] = useState<boolean | null>(null);
@@ -118,6 +125,7 @@ export function LiveChat({
       .order("created_at", { ascending: false })
       .limit(80);
     if (data) setMessages(data.reverse());
+    return Boolean(data);
   }, [gameId]);
 
   // aggiornamento ogni 4 secondi durante la diretta, solo con la pagina in primo piano
@@ -140,18 +148,27 @@ export function LiveChat({
     };
   }, [load, live]);
 
+  // in fondo c'è il messaggio in partenza, finché non arriva quello vero dal database
+  const shown = useMemo<ChatMessage[]>(() => {
+    if (!pending) return messages;
+    const arrived = messages.some(
+      (m) => !pending.known.has(m.id) && m.name === pending.name && m.body === pending.body,
+    );
+    return arrived ? messages : [...messages, pending];
+  }, [messages, pending]);
+
   useEffect(() => {
     const el = listRef.current;
     if (el && stick.current) el.scrollTop = el.scrollHeight;
-  }, [messages, collapsed]);
+  }, [shown, collapsed]);
 
   // verde neon, arancione, azzurrino, giallo e poi da capo: la quinta persona riprende il verde neon
   const colorOf = useMemo(() => {
     const order = new Map<string, number>();
-    for (const m of messages)
+    for (const m of shown)
       if (!order.has(m.name)) order.set(m.name, order.size % NAME_COLORS.length);
     return (n: string) => NAME_COLORS[order.get(n) ?? 0];
-  }, [messages]);
+  }, [shown]);
 
   const toggleCollapsed = () => {
     const next = !collapsed;
@@ -173,10 +190,26 @@ export function LiveChat({
   };
 
   const send = async () => {
-    const body = draft.trim();
+    // stessi spazi che lascia il database: serve per riconoscere il messaggio quando arriva
+    const body = draft.trim().replace(/\s+/g, " ");
     if (!body || !name || sending) return;
     setSending(true);
     setError(null);
+    // il messaggio compare subito; se non viene accettato sparisce e il testo torna nella casella
+    setPending({
+      id: newId(),
+      name,
+      body,
+      hidden: false,
+      created_at: new Date().toISOString(),
+      known: new Set(messages.map((m) => m.id)),
+    });
+    setDraft("");
+    stick.current = true;
+    const undo = () => {
+      setPending(null);
+      setDraft((now) => now || body);
+    };
     let data: string | null = null;
     let err: unknown = null;
     try {
@@ -192,18 +225,18 @@ export function LiveChat({
       setSending(false);
     }
     if (err) {
+      undo();
       setError("Messaggio non inviato: controlla la connessione e riprova.");
       return;
     }
     if (data) {
       // il database spiega perché non l'ha accettato (parole, limiti, nome…)
+      undo();
       setError(data);
       if (data === "Scegli un altro nome.") setEditingName(true);
       return;
     }
-    setDraft("");
-    stick.current = true;
-    void load();
+    if (await load()) setPending(null);
   };
 
   const moderate = async (m: ChatMessage, block: boolean) => {
@@ -212,21 +245,31 @@ export function LiveChat({
       : "Nascondere questo messaggio?";
     if (!window.confirm(question)) return;
     setSelected(null);
+    const setHidden = (hidden: boolean) =>
+      setMessages((list) => list.map((x) => (x.id === m.id ? { ...x, hidden } : x)));
+    setHidden(true);
     const { error: err } = await browserClient().rpc("live_chat_moderate", {
       p_message: m.id,
       p_block: block,
     });
-    if (err) window.alert("Non è stato possibile: riprova.");
+    if (err) {
+      setHidden(false);
+      window.alert("Non è stato possibile: riprova.");
+    }
     void load();
   };
 
   const toggleOpen = async () => {
     const next = !chatOpen;
+    setOpenOverride(next);
     const { error: err } = await browserClient().rpc("live_chat_set_open", {
       p_game: gameId,
       p_open: next,
     });
-    if (!err) setOpenOverride(next);
+    if (err) {
+      setOpenOverride(!next);
+      window.alert("Non è stato possibile: riprova.");
+    }
   };
 
   const canWrite = live && chatOpen;
@@ -245,9 +288,9 @@ export function LiveChat({
           {!chatOpen && (
             <span className="chat-nota">chiusa</span>
           )}
-          {collapsed && messages.length > 0 && (
+          {collapsed && shown.length > 0 && (
             <span className="chat-nota">
-              {messages.filter((m) => !m.hidden).length} messaggi
+              {shown.filter((m) => !m.hidden).length} messaggi
             </span>
           )}
         </p>
@@ -289,15 +332,16 @@ export function LiveChat({
             }}
             className="mt-2 h-64 space-y-2 overflow-y-auto overscroll-contain px-4 pb-2"
           >
-            {messages.length === 0 ? (
+            {shown.length === 0 ? (
               <p className="pt-8 text-center text-sm text-muted">
                 {canWrite
                   ? "Ancora nessun messaggio: scrivi tu il primo!"
                   : "Nessun messaggio."}
               </p>
             ) : (
-              messages.map((m) => {
-                const canModerate = isStaff && !m.hidden;
+              shown.map((m) => {
+                const leaving = m === pending;
+                const canModerate = isStaff && !m.hidden && !leaving;
                 const isSelected = canModerate && selected === m.id;
                 const content = (
                   <>
@@ -311,7 +355,7 @@ export function LiveChat({
                       <span className="text-xs text-muted">(tu) </span>
                     )}
                     <span className="text-sm tabular-nums text-muted">
-                      {time(m.created_at)}
+                      {leaving ? "invio…" : time(m.created_at)}
                     </span>
                     <span
                       className={cx(

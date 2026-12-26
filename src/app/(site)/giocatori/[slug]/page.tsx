@@ -218,7 +218,7 @@ async function Profile({ params }: { params: Promise<{ slug: string }> }) {
                           />
                         ) : (
                           // eslint-disable-next-line @next/next/no-img-element -- foto su Supabase Storage
-                          <img src={media.url} alt={`${fullName} ${r.label}`} className="absolute inset-0 h-full w-full object-cover object-top" />
+                          <img src={media.url} alt={`${fullName} ${r.label}`} loading="lazy" className="absolute inset-0 h-full w-full object-cover object-top" />
                         )}
                         {r.jersey_number && (
                           <span className="display absolute right-1 top-1 rounded-md bg-black/35 px-1 pt-0.5 text-sm leading-none text-white backdrop-blur-sm">
