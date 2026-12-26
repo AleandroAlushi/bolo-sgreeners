@@ -307,27 +307,29 @@ function Picker({ b, at, onPick }: { b: State; at: Spot; onPick(s: Spot): void }
     game.accept(canUse(b, n), false);
   };
   const side = (k: number) => pick({ d: s.d, a: order[Math.max(0, Math.min(order.length - 1, order.indexOf(s.a) + k))] });
+  const at5 = order.indexOf(s.a);
   return (
     <div className="tiro-posto">
-      <button type="button" className="tiro-tasto press" aria-label="Più a sinistra" onClick={() => side(-1)}>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 5l-7 7 7 7" /></svg>
-      </button>
-      <div>
-        <div className="linguette" role="group" aria-label="Distanza">
-          {DISTANCES.map((d, i) => (
-            <button key={d.id} type="button" aria-pressed={i === s.d} onClick={() => pick({ d: i, a: s.a })}>
-              {d.nome}
-            </button>
-          ))}
-        </div>
-        {!canUse(b, s) && <small>Da qui hai già segnato: cambia posto</small>}
+      <div className="linguette" role="group" aria-label="Distanza">
+        {DISTANCES.map((d, i) => (
+          <button key={d.id} type="button" aria-pressed={i === s.d} onClick={() => pick({ d: i, a: s.a })}>
+            {d.nome}
+          </button>
+        ))}
       </div>
-      <button type="button" className="tiro-tasto press" aria-label="Più a destra" onClick={() => side(1)}>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9 5l7 7-7 7" /></svg>
-      </button>
+      <div className="tiro-lato">
+        <button type="button" className="tiro-tasto press" aria-label="Più a sinistra" disabled={at5 === 0} onClick={() => side(-1)}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 5l-7 7 7 7" /></svg>
+        </button>
+        <span data-usato={canUse(b, s) ? undefined : ""}>{canUse(b, s) ? SIDES[at5] : "Da qui hai già segnato"}</span>
+        <button type="button" className="tiro-tasto press" aria-label="Più a destra" disabled={at5 === order.length - 1} onClick={() => side(1)}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9 5l7 7-7 7" /></svg>
+        </button>
+      </div>
     </div>
   );
 }
+const SIDES = ["Tutto a sinistra", "A sinistra", "Di fronte", "A destra", "Tutto a destra"];
 
 function Letters({ b, setup, name, corner = false }: { b: State; setup: Setup; name(i: Side): string; corner?: boolean }) {
   return (

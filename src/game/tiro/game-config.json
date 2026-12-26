@@ -19,8 +19,8 @@
     { "id": "cortile", "nome": "Il cortile", "testo": "Asfalto, panni stesi e un ferro duro come il marmo. Si comincia tutti da qui.", "prezzo": 0, "moltiplica": 1, "variante": { "nome": "Ferro rigido", "testo": "La zona gialla è più stretta", "buono": 0.78 } },
     { "id": "palestra", "nome": "La palestra di casa", "testo": "Mattoni, resina verde e ringhiera rossa. Qui conosci ogni riga per terra.", "prezzo": 500, "moltiplica": 1.4, "variante": { "nome": "Fattore campo", "testo": "La zona verde è più larga", "perfetto": 1.12 } },
     { "id": "itaca", "nome": "Itaca", "testo": "Il campetto di J, davanti al mare. Polifemo non c'è, il vento sì.", "prezzo": 1800, "moltiplica": 1.9, "variante": { "nome": "Vento", "testo": "Il momento giusto cambia a ogni tiro", "vento": 0.07 } },
-    { "id": "tetti", "nome": "I tetti di Bologna", "testo": "Si tira al tramonto, con San Petronio che guarda.", "prezzo": 4500, "moltiplica": 2.5, "variante": { "nome": "Luce della sera", "testo": "A metà salita il pallone della guida sparisce", "buio": 0.52 } },
-    { "id": "ponte", "nome": "Il ponte degli Sgreeners", "testo": "Quello del logo. Ci arriva solo chi se l'è guadagnato.", "prezzo": 11000, "moltiplica": 3.5, "variante": { "nome": "Il ponte oscilla", "testo": "Le zone si muovono mentre carichi il tiro", "oscilla": 0.06 } }
+    { "id": "tetti", "nome": "I tetti di Bologna", "testo": "Si tira al tramonto, con San Petronio che guarda.", "prezzo": 4500, "moltiplica": 2.5, "variante": { "nome": "Luce della sera", "testo": "A metà salita il pallone sparisce", "buio": 0.52 } },
+    { "id": "ponte", "nome": "Il ponte degli Sgreeners", "testo": "Quello del logo. Ci arriva solo chi se l'è guadagnato.", "prezzo": 11000, "moltiplica": 3.5, "variante": { "nome": "Il ponte oscilla", "testo": "Le zone si muovono mentre carichi", "oscilla": 0.06 } }
   ],
   "campetto": [
     { "id": "retina", "nome": "Retina", "livelli": ["Sfilacciata", "Nuova", "Di cotone spesso", "Con i colori della squadra"], "prezzi": [40, 140, 420], "effetto": "Più paste per i tiri perfetti", "perfetti": 0.08 },

@@ -186,7 +186,7 @@ export class Game {
     this.on.windows(this.distance);
   }
   /** accetta i tiri oppure no (menu, fine partita, turno dell'altro) */
-  accept(on: boolean, fire = true) {
+  accept(on: boolean, fire = this.fireOn) {
     this.open = on;
     this.fireOn = fire;
     if (!on && this.robot === null) this.cancel();

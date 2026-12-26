@@ -35,6 +35,8 @@ export function TiroCourt({ players }: { players: Player[] }) {
   const listenerRef = useRef<Listener>({});
   const [game, setGame] = useState<Game | null>(null);
   const [fault, setFault] = useState(false);
+  /** se il telefono spegne il 3D (succede tornando da un'altra app) si ricostruisce il campo */
+  const [round, setRound] = useState(0);
   const [hot, setHot] = useState(false);
   const [word, setWord] = useState<{ text: string; tone: string; small?: string; n: number } | null>(null);
   const [windows, setWindows] = useState<Distance>(DISTANCES[1]);
@@ -53,6 +55,7 @@ export function TiroCourt({ players }: { players: Player[] }) {
     canvas.setAttribute("aria-hidden", "true");
     box.prepend(canvas);
     let gone = false;
+    canvas.addEventListener("webglcontextlost", () => !gone && setRound((n) => n + 1));
     let burning = false;
     const T = CONFIG.testi;
     const tone: Record<Grade, "bene" | "male" | "oro"> = { perfetto: "bene", buono: "oro", presto: "male", tardi: "male" };
@@ -136,7 +139,7 @@ export function TiroCourt({ players }: { players: Player[] }) {
       g?.destroy();
       canvas.remove();
     };
-  }, [say]);
+  }, [say, round]);
 
   const away = save.indossa.divisa === "bianca";
   const dress = useCallback(

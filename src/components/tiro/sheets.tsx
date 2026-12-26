@@ -117,7 +117,7 @@ export function Courts() {
                 <b className="display">{p.nome}</b>
                 <p>{p.testo}</p>
                 <p className="tiro-variante">
-                  <strong>{p.variante.nome}.</strong> {p.variante.testo}. Paste ×{num(p.moltiplica)}
+                  <strong>{p.variante.nome}.</strong> {p.variante.testo}.{p.moltiplica > 1 && <span className="whitespace-nowrap"> Paste ×{num(p.moltiplica)}</span>}
                 </p>
               </div>
               {!open ? (

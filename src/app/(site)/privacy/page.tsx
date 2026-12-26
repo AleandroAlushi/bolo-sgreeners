@@ -11,6 +11,7 @@ export const metadata: Metadata = {
  * Informativa privacy e cookie. Va aggiornata (con la data) quando il sito inizia a trattare dati
  * nuovi: un servizio esterno, un modulo, la registrazione. L'elenco dei dati segue il codice:
  * feedback (tabella feedback), chat della diretta (live_chat_messages, codice casuale sul telefono),
+ * gioco del tiro (tiro_prove, tiro_bolo, codice casuale sul telefono; carriera solo in localStorage),
  * notifiche (push_subscriptions), login e profili (Supabase Auth, profiles; Google; email inviate da Gmail),
  * Vercel Web Analytics, Microsoft Clarity.
  */
@@ -72,6 +73,12 @@ export default function PrivacyPage() {
             tutti durante la diretta.
           </li>
           <li>
+            <b>Il gioco Solo retina.</b> La carriera resta solo sul tuo telefono. Se giochi una sfida o una partita online salviamo il nome
+            che scegli, il giocatore, i tuoi tiri con l&apos;orario e un codice casuale creato sul tuo telefono, che serve a riconoscerti. Nome e punti si
+            vedono nelle sfide e nella classifica. Le sfide si cancellano dopo circa 60 giorni, le partite online dopo circa 30 giorni senza mosse; puoi
+            togliere tutto subito dalla classifica del gioco.
+          </li>
+          <li>
             <b>Feedback.</b> Se ci mandi un&apos;idea o una segnalazione, salviamo il messaggio, la pagina da cui scrivi, il tipo di browser e, solo
             se lo scrivi tu, un contatto per risponderti. Li legge solo l&apos;admin.
           </li>
@@ -104,8 +111,8 @@ export default function PrivacyPage() {
         <ul>
           <li>i cookie dell&apos;accesso, se entri nel tuo profilo o nell&apos;area riservata;</li>
           <li>
-            la memoria del browser (localStorage) per ricordare le novità già viste, il nome e il codice della chat, i
-            minigiochi sbloccati e la tua scelta sui cookie.
+            la memoria del browser (localStorage) per ricordare le novità già viste, il nome e il codice della chat e del
+            gioco, i tuoi progressi nel gioco, i minigiochi sbloccati e la tua scelta sui cookie.
           </li>
         </ul>
         <p>
@@ -150,7 +157,7 @@ export default function PrivacyPage() {
           .
         </p>
         <p>
-          Per registrarsi bisogna avere almeno 14 anni. Chi ha meno di 14 anni può scrivere in chat o mandare feedback solo con il permesso di
+          Per registrarsi bisogna avere almeno 14 anni. Chi ha meno di 14 anni può scrivere in chat, giocare online o mandare feedback solo con il permesso di
           un genitore.
         </p>
       </Section>

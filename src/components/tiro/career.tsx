@@ -32,7 +32,7 @@ export function Career({ hot }: { hot: boolean }) {
     game.view("gioco");
     game.play(rulesFor(player, skillsOf(s, s.giocatore), place, courtOf(s), worn(s)));
     game.goTo(1, 0);
-    game.accept(true);
+    game.accept(true, true);
     count.current = NOTHING;
     here.current = { made: 0, missed: 0 };
     setTally(NOTHING);

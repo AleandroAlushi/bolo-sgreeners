@@ -5,7 +5,7 @@ import { Icona } from "@/components/scene/icona";
 import { maxTotal, points, sequence } from "@/game/tiro/challenge";
 import { FAIR } from "@/game/tiro/career";
 import { DISTANCES } from "@/game/tiro/config";
-import { handIn, leaderboard, OnlineError, seeChallenge, startChallenge, type Ranked, type Seen } from "@/lib/tiro/online";
+import { forgetMe, handIn, leaderboard, OnlineError, seeChallenge, startChallenge, type Ranked, type Seen } from "@/lib/tiro/online";
 import { useCourt, useTiro } from "./context";
 import { NameForm, ShareButton } from "./friends";
 import { Photo, Sheet } from "./parts";
@@ -270,6 +270,23 @@ function Board() {
       <button type="button" className="bottone" onClick={() => go("sfida")}>
         Gioca una sfida
       </button>
+      {list.some((r) => r.io) && (
+        <button
+          type="button"
+          className="tiro-dimentica"
+          onClick={async () => {
+            if (!window.confirm("Togliere dal gioco il tuo nome, le tue sfide e le tue partite online?")) return;
+            try {
+              await forgetMe();
+              setRows((x) => (x ?? []).filter((r) => !r.io));
+            } catch (e) {
+              setError(message(e));
+            }
+          }}
+        >
+          Togli il mio nome e le mie sfide
+        </button>
+      )}
     </Sheet>
   );
 }

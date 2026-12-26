@@ -209,8 +209,10 @@ export function buildParts(gl: WebGL2RenderingContext): Parts {
 
   // ---- accessori, nel sistema della testa (centro dell'uovo) e del piede
   solid("shoe", lathe([[0.078, 0.02], [0.05, 0.05], [0, 0.06], [-0.09, 0.062], [-0.16, 0.05], [-0.19, 0.012]], 18, 0.78));
-  // la suola: sotto il piede, cioè verso −z del solido di rotazione disteso
-  solid("sole", add(new Mesh(), new Mesh().box(0.112, 0.27, 0.026, 0.01), [0, -0.055, 0.044]));
+  // suola e calzino: il piede è disteso, quindi +z è verso terra e −z verso la caviglia
+  const sole = add(new Mesh(), lathe([[0.084, 0.02], [0.055, 0.054], [0, 0.066], [-0.09, 0.068], [-0.165, 0.055], [-0.198, 0.014]], 18, 0.4), [0, 0, 0.024]);
+  add(sole, tilt(lathe([[0.15, 0.036], [0.145, 0.043], [0.03, 0.047], [0, 0.05]], 14), -90), [0, 0.012, -0.03]);
+  solid("sole", sole);
   const band = lathe([[0.03, 0.121], [0.024, 0.129], [-0.024, 0.133], [-0.03, 0.126]], 28);
   solid("fascia", add(new Mesh(), band, [0, 0.052, 0]));
   {

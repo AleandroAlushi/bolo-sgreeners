@@ -1,5 +1,8 @@
 /* Il gioco del tiro: tutto lo schermo è la palestra, sopra ci sono solo segnapunti, guida e distanze. */
-.tiro { position: fixed; inset: 0; overflow: hidden; background: #07170f; color: #fff6e6; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
+.tiro { position: fixed; inset: 0; overflow: hidden; background: #07170f; color: #fff6e6; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; touch-action: manipulation; }
+/* sul computer lo spazio della barra di scorrimento lasciava una striscia scura a destra
+   (Next tiene nascoste le pagine già viste: vale solo se il gioco è davvero aperto) */
+html:has(.tiro:not([style*="display: none"], [style*="display: none"] *)) { overflow: hidden; scrollbar-gutter: auto; }
 .tiro-scena, .tiro-scena > canvas, .tiro-tocco { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .tiro-scena { transition: opacity 500ms; }
 .tiro-scena:not([data-stato="pronto"]) { opacity: 0; }
@@ -175,6 +178,7 @@
 .tiro-classifica b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tiro-classifica strong { font-size: 1.875rem; line-height: 1; color: var(--campo-arancio); }
 .tiro-classifica [data-io] b { color: var(--campo-arancio); }
+.tiro-dimentica { justify-self: center; font-size: 0.9375rem; font-weight: 600; color: var(--sg-muted); text-decoration: underline; text-underline-offset: 3px; min-height: 2.5rem; }
 .tiro-vuoto { display: grid; justify-items: center; gap: 0.6rem; padding: 0.5rem 1rem; text-align: center; line-height: 1.4; }
 
 /* BOLO */
@@ -189,10 +193,10 @@
 .tiro-lettere i[data-presa] { color: #ff7a5c; }
 .tiro-foglio .tiro-lettere span { font-size: 2.75rem; }
 .tiro-foglio .tiro-lettere span[data-lunga] { font-size: 1.75rem; }
-.tiro-posto { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.6rem; width: 100%; max-width: 27rem; pointer-events: auto; }
-.tiro-posto > div { display: grid; justify-items: center; min-width: 0; }
-.tiro-posto .linguette { gap: 1.05rem; }
-.tiro-posto small { font-size: 0.9375rem; font-weight: 700; color: #ffd257; text-shadow: 0 1px 4px #000; }
+.tiro-posto { display: grid; justify-items: center; gap: 0.35rem; width: 100%; max-width: 27rem; pointer-events: auto; }
+.tiro-lato { display: grid; grid-template-columns: auto 12rem auto; align-items: center; text-align: center; font-weight: 700; text-shadow: 0 1px 4px #000; }
+.tiro-lato [data-usato] { color: #ffd257; }
+.tiro-lato .tiro-tasto:disabled { opacity: 0.4; }
 .tiro-passa { position: absolute; z-index: 6; inset: 0; display: grid; align-content: center; justify-items: center; gap: 0.8rem; padding: 2rem; background: #04100be0; text-align: center; animation: lunetta-velo 200ms both; }
 .tiro-passa .tiro-foto { width: 8rem; height: 8rem; }
 .tiro-passa p { margin: 0; line-height: 1.4; }
@@ -220,12 +224,13 @@
   .tiro-chi > .bottone { min-width: 6rem; }
   .tiro-dieci { gap: 0.2rem; }
   .tiro-dieci li { width: 1.6875rem; height: 1.6875rem; }
-  .tiro-posto .linguette { gap: 0.8rem; }
+  .tiro-comandi .linguette { gap: 1rem; }
   .tiro-lettere { gap: 0.7rem; }
 }
 /* schermi bassi: l'insegna lascia il posto a chi tira */
 @media (max-height: 40rem) {
   .tiro-insegna h1 { font-size: 2.5rem; }
+  .tiro-insegna p { display: none; }
   .tiro-porte small { display: none; }
   .tiro-porte button { min-height: 2.75rem; }
 }
