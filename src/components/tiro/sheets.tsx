@@ -2,15 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { Icona } from "@/components/scene/icona";
-import { blocked, buy, collect, courtOf, price, shopLimit, shopRate, shopReady, skillsOf, wear, type Buy, type Player } from "@/game/tiro/career";
+import { blocked, buy, collect, courtOf, price, shopLimit, shopRate, shopReady, skillsOf, wear, type Buy } from "@/game/tiro/career";
 import { CONFIG, COURT, ITEMS, PLACES, SKILLS, byId, type ItemKind } from "@/game/tiro/config";
 import { writeSave } from "@/game/tiro/save";
 import { useSave, useTiro } from "./context";
 import { useNow } from "./menu";
-import { Paste, Photo, Pips, Sheet, num } from "./parts";
+import { Paste, Photo, Pips, Sheet, lockedAway, num } from "./parts";
 
 /** Il pulsante con il prezzo. Se mancano paste dice quante. */
-function BuyButton({ what, label = "Compra" }: { what: Buy; label?: string }) {
+function BuyButton({ what, label = "Compra", text }: { what: Buy; label?: string; /** cosa succede toccandolo, se il prezzo da solo confonde */ text?: string }) {
   const save = useSave();
   const { game } = useTiro();
   const cost = price(save, what);
@@ -22,28 +22,20 @@ function BuyButton({ what, label = "Compra" }: { what: Buy; label?: string }) {
     <button
       type="button"
       className="tiro-compra press"
-      disabled={short > 0}
-      aria-label={short > 0 ? `${label}: mancano ${num(short)} paste` : `${label}, ${num(cost)} paste`}
+      aria-disabled={short > 0}
+      aria-label={short > 0 ? `${label}, ${num(cost)} paste: ne mancano ${num(short)}` : `${label}, ${num(cost)} paste`}
       onClick={() => {
+        if (short > 0) return;
         game.sound.wake();
         game.sound.coin();
         writeSave((s) => buy(s, what, Date.now()));
       }}
     >
       <Paste n={cost} size={20} />
+      {short > 0 && <small>Mancano {num(short)}</small>}
+      {short <= 0 && text && <small>{text}</small>}
     </button>
   );
-}
-
-const today = () => new Date().toISOString().slice(0, 10);
-/** chi è lontano si sblocca vincendo l'Odissea nella pagina Squadra (odyssey.tsx) */
-function lockedAway(p: Player) {
-  if (!p.away || today() > p.away) return false;
-  try {
-    return localStorage.getItem(`sg-sbloccato-${p.slug}`) !== "1";
-  } catch {
-    return true;
-  }
 }
 
 export function Players({ onPick, first = false }: { onPick(slug: string): void; first?: boolean }) {
@@ -201,9 +193,11 @@ export function Wardrobe() {
   const save = useSave();
   const { game } = useTiro();
   const [kind, setKind] = useState<ItemKind>("pallone");
+  // le scarpe si guardano da vicino: se no il foglio le copre
+  useEffect(() => game.view(kind === "scarpe" ? "scarpe" : "mostra"), [game, kind]);
   return (
     <Sheet title="Spogliatoio">
-      <div className="linguette" role="group" aria-label="Cosa cambiare">
+      <div className="linguette" data-fitta role="group" aria-label="Cosa cambiare">
         {KINDS.map((k) => (
           <button key={k.id} type="button" aria-pressed={kind === k.id} onClick={() => setKind(k.id)}>
             {k.name}
@@ -254,7 +248,7 @@ export function Shop() {
       <div className="tiro-cassa">
         <div>
           <Paste n={ready} size={34} />
-          <p>{rate ? `${num(rate)} paste all'ora, fino a ${num(shopLimit(save))} se non passi a ritirarle` : "Metti in vendita qualcosa: il banchetto lavora anche mentre non giochi."}</p>
+          <p>{rate ? `${num(rate)} paste all'ora, fino a ${num(shopLimit(save))} se non passi a ritirarle` : "Metti in vendita qualcosa con il ponte degli Sgreeners: ti fa guadagnare paste anche mentre non giochi."}</p>
         </div>
         <button
           type="button"
@@ -279,11 +273,11 @@ export function Shop() {
                 <p>{a.testo}</p>
                 <Pips n={n} of={CONFIG.negozio.livelli} label={a.nome} />
                 <p className="tiro-variante">
-                  {n ? `${num(a.ora * n)} all'ora` : "Non in vendita"}
-                  {n < CONFIG.negozio.livelli && <span className="tiro-poi"> → {num(a.ora * (n + 1))} all&apos;ora</span>}
+                  {n ? `Rende ${num(a.ora * n)} paste all'ora` : `Renderà ${num(a.ora)} paste all'ora`}
+                  {n > 0 && n < CONFIG.negozio.livelli && <span className="tiro-poi"> → {num(a.ora * (n + 1))}</span>}
                 </p>
               </div>
-              <BuyButton what={{ kind: "negozio", id: a.id }} label={a.nome} />
+              <BuyButton what={{ kind: "negozio", id: a.id }} label={n ? `Più ${a.nome.toLowerCase()}` : `Metti in vendita: ${a.nome}`} text={n ? "Vendine di più" : "Metti in vendita"} />
             </li>
           );
         })}

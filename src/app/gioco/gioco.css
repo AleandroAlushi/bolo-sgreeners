@@ -69,6 +69,7 @@ html:has(.tiro:not([style*="display: none"], [style*="display: none"] *)) { over
 
 /* ---------- menu: in alto l'insegna sul muro, in mezzo chi tira, sotto il pannello ---------- */
 .tiro-insegna { position: absolute; z-index: 3; inset: calc(4.1rem + env(safe-area-inset-top)) 1rem auto; text-align: center; pointer-events: none; }
+.tiro-insegna::before { content: ""; position: absolute; z-index: -1; inset: -5rem -1rem -1.6rem; background: linear-gradient(#04100bd9 62%, transparent); }
 .tiro-insegna h1 { margin: 0; font-size: clamp(2.75rem, 14vw, 4.75rem); line-height: 0.9; filter: drop-shadow(0 2px 3px #0009); }
 .tiro-insegna p { margin: 0.15rem 0 0; font-size: 1.0625rem; font-weight: 700; text-shadow: 0 1px 5px #000; }
 .tiro-menu { position: absolute; z-index: 6; inset: auto 0 0; display: grid; justify-items: center; padding: 0 0.75rem calc(0.75rem + env(safe-area-inset-bottom)); pointer-events: none; }
@@ -94,7 +95,7 @@ html:has(.tiro:not([style*="display: none"], [style*="display: none"] *)) { over
 .tiro-porte b { font-size: 1.0625rem; line-height: 1.2; }
 .tiro-porte small { font-size: 0.8125rem; color: var(--sg-muted); }
 .tiro-porte [data-avviso] small { color: #ffc27a; font-weight: 700; }
-.tiro-amici { grid-column: 1 / -1; display: grid; grid-template-columns: 1.35fr 0.85fr 1fr; gap: 0.5rem; margin-top: -0.8rem; padding-top: 0.7rem; border-top: 1px solid var(--sg-border); }
+.tiro-amici { grid-column: 1 / -1; display: grid; grid-template-columns: 1.15fr 1.05fr 0.9fr; gap: 0.5rem; margin-top: -0.8rem; padding-top: 0.7rem; border-top: 1px solid var(--sg-border); }
 .tiro-amici button { display: grid; justify-items: center; align-content: end; gap: 0.15rem; min-height: 4rem; font-size: 0.9375rem; line-height: 1.15; }
 .tiro-menu button:active { transform: scale(0.975); }
 
@@ -109,7 +110,10 @@ html:has(.tiro:not([style*="display: none"], [style*="display: none"] *)) { over
 .tiro-foglio .bottone { width: 100%; }
 .tiro-foglio .bottone.bottone-corto { width: auto; }
 .tiro-foglio .bottone:disabled { filter: saturate(0.4) brightness(0.65); }
-.tiro-foglio .linguette { margin-bottom: -0.35rem; }
+/* (la griglia del foglio schiaccia le righe che scorrono di lato: l'altezza va detta) */
+.tiro-foglio .linguette { min-height: 2.9rem; margin-bottom: -0.35rem; }
+.tiro :is(.tasto-piccolo, .tiro-scelte button, .tiro-contro select) { min-height: 2.75rem; }
+.tiro-foglio [data-fitta] { gap: 1rem; }
 .tiro-voci { display: grid; margin: 0; padding: 0; list-style: none; }
 .tiro-voci > li { display: flex; align-items: center; gap: 0.8rem; padding: 0.75rem 0; border-top: 1px solid var(--sg-border); }
 .tiro-voci > li:first-child { border-top: 0; }
@@ -120,14 +124,18 @@ html:has(.tiro:not([style*="display: none"], [style*="display: none"] *)) { over
 .tiro-variante strong { color: #ffd08a; }
 .tiro-poi { color: #ffd08a; }
 .tiro-fatto { flex: none; max-width: 7.5rem; text-align: right; font-size: 0.9375rem; font-weight: 700; line-height: 1.25; color: var(--sg-muted); }
-.tiro-compra { display: grid; flex: none; place-items: center; min-width: 5.25rem; min-height: 2.75rem; padding: 0 0.85rem 0 0.6rem; border-radius: 0.625rem; background: linear-gradient(#ffa347, #ee7d12); box-shadow: inset 0 1px 0 #ffd9a8, 0 8px 14px -8px #000; }
+.tiro-compra { display: grid; flex: none; place-items: center; align-content: center; min-width: 5.25rem; min-height: 2.75rem; padding: 0 0.85rem 0 0.6rem; border-radius: 0.625rem; background: linear-gradient(#ffa347, #ee7d12); box-shadow: inset 0 1px 0 #ffd9a8, 0 8px 14px -8px #000; }
+.tiro-compra small { color: #1d0c03; }
 .tiro-compra .tiro-paste { font-size: 1.375rem; color: #1d0c03; }
-.tiro-compra:disabled { background: #17362a; box-shadow: inset 0 0 0 1px #ffffff1f; }
-.tiro-compra:disabled .tiro-paste { color: var(--sg-muted); }
+/* non bastano le paste: si legge quante ne mancano */
+.tiro-compra small { font-size: 0.8125rem; font-weight: 700; line-height: 1.1; }
+.tiro-compra[aria-disabled="true"] small { color: #ffc27a; }
+.tiro-compra[aria-disabled="true"] { padding-block: 0.35rem; gap: 0.1rem; cursor: default; background: #17362a; box-shadow: inset 0 0 0 1px #ffffff1f; }
+.tiro-compra[aria-disabled="true"] .tiro-paste { color: var(--sg-muted); }
 .tiro-colori { flex: none; width: 2.5rem; height: 2.5rem; border-radius: 50%; box-shadow: inset -4px -6px 8px #0006, inset 3px 4px 6px #ffffff40, 0 3px 5px #0008; }
 
 /* giocatori */
-.tiro-rosa { display: grid; grid-auto-flow: column; grid-auto-columns: 5.25rem; gap: 0.35rem; margin: 0 -1.1rem; padding: 0.2rem 1.1rem 0.4rem; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; list-style: none; }
+.tiro-rosa { min-height: 7.1rem; display: grid; grid-auto-flow: column; grid-auto-columns: 5.25rem; gap: 0.35rem; margin: 0 -1.1rem; padding: 0.2rem 1.1rem 0.4rem; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; list-style: none; }
 .tiro-rosa::-webkit-scrollbar { display: none; }
 .tiro-rosa button { position: relative; display: grid; justify-items: center; gap: 0.3rem; width: 100%; padding: 0.2rem 0; }
 .tiro-rosa .tiro-foto { width: 4.5rem; height: 4.5rem; transition: box-shadow 160ms; }
@@ -189,7 +197,7 @@ html:has(.tiro:not([style*="display: none"], [style*="display: none"] *)) { over
 .tiro-lettere [data-tocca] b { color: #fff; box-shadow: 0 2px 0 var(--campo-arancio); }
 .tiro-lettere span { display: flex; gap: 0.12em; padding-top: 0.1em; font-size: 1.875rem; line-height: 1; }
 .tiro-lettere span[data-lunga] { font-size: 1.125rem; gap: 0.06em; padding-block: 0.35em 0.2em; }
-.tiro-lettere i { font-style: normal; color: #ffffff38; transition: color 200ms; }
+.tiro-lettere i { font-style: normal; color: #ffffff80; transition: color 200ms; }
 .tiro-lettere i[data-presa] { color: #ff7a5c; }
 .tiro-foglio .tiro-lettere span { font-size: 2.75rem; }
 .tiro-foglio .tiro-lettere span[data-lunga] { font-size: 1.75rem; }
@@ -223,7 +231,7 @@ html:has(.tiro:not([style*="display: none"], [style*="display: none"] *)) { over
   .tiro-chi { padding-inline: 0.8rem; }
   .tiro-chi > .bottone { min-width: 6rem; }
   .tiro-dieci { gap: 0.2rem; }
-  .tiro-dieci li { width: 1.6875rem; height: 1.6875rem; }
+  .tiro-dieci li { width: 1.5625rem; height: 1.5625rem; font-size: 1.0625rem; }
   .tiro-comandi .linguette { gap: 1rem; }
   .tiro-lettere { gap: 0.7rem; }
 }
@@ -231,12 +239,13 @@ html:has(.tiro:not([style*="display: none"], [style*="display: none"] *)) { over
 @media (max-height: 40rem) {
   .tiro-insegna h1 { font-size: 2.5rem; }
   .tiro-insegna p { display: none; }
-  .tiro-porte small { display: none; }
+  .tiro-porte :not([data-avviso]) > small { display: none; }
   .tiro-porte button { min-height: 2.75rem; }
 }
 /* computer: il pannello sta a destra, chi tira a sinistra */
 @media (min-width: 60rem) {
   .tiro-insegna { inset: 6rem auto auto 4vw; text-align: left; }
+  .tiro-insegna::before { inset: -6rem -8rem -5rem -4vw; background: radial-gradient(75% 80% at 28% 45%, #04100be6 30%, transparent); }
   .tiro-menu { inset: auto 4vw 0 auto; padding-bottom: 2.5rem; }
   .tiro-foglio { inset: auto 4vw 2.5rem auto; width: 27rem; max-height: min(80dvh, 44rem); border-radius: 1.25rem; }
 }

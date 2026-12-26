@@ -23,6 +23,10 @@ export interface Tiro {
   listenerRef: RefObject<Listener>;
   /** veste chi tira: la maglia di un giocatore e gli oggetti di chi gioca */
   dress(who: 0 | 1, p: Player): Promise<void>;
+  /** porta il focus sul campo: da lì la barra spaziatrice tira */
+  focus(): void;
+  /** se c'è una frase, uscire con la X la chiede prima */
+  leaveRef: RefObject<string | null>;
   /** parola grande sotto il segnapunti */
   say(text: string, tone: "bene" | "male" | "oro", small?: string): void;
 }

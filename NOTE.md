@@ -25,7 +25,7 @@ Si leggono **solo quando il lavoro riguarda quell'argomento**. Una decisione nuo
 | --- | --- |
 | stile nuovo, grafica, animazioni | sezione "Restyling" qui sotto |
 | caricature, foto, tondino, video della Squadra | `docs/note/caricature-e-video.md` |
-| **gioco del tiro** (`/gioco`, in lavorazione) | `docs/note/gioco-tiro.md` |
+| gioco del tiro "Solo retina" (`/gioco`), sfide, BOLO | `docs/note/gioco-tiro.md` |
 | gioco Head Basket (tolto, come riattivarlo), easter egg, personaggio bloccato | `docs/note/gioco.md` |
 | login, profili, cookie, privacy, email | `docs/note/account-e-privacy.md` |
 | area squadra, paste, compleanni, staff | `docs/note/squadra.md` |

@@ -13,7 +13,7 @@ const WEIGHTS: Record<string, number> = { sotto: 2, media: 4, tre: 4, meta: 1.4 
 
 /** Una partita: 75 secondi, si cambia posto ogni pochi canestri, ogni canestro vale paste. */
 export function Career({ hot }: { hot: boolean }) {
-  const { game, player, go, say } = useTiro();
+  const { game, player, go, say, focus } = useTiro();
   const save = useSave();
   const [left, setLeft] = useState(CONFIG.carriera.secondi);
   const [tally, setTally] = useState<Tally>(NOTHING);
@@ -43,7 +43,8 @@ export function Career({ hot }: { hot: boolean }) {
     setPerfects(0);
     setLeft(CONFIG.carriera.secondi);
     setPhase("pronti");
-  }, [game, player]);
+    focus();
+  }, [game, player, focus]);
   useEffect(() => {
     // al primo disegno la partita si prepara da sola
     const id = requestAnimationFrame(begin);
@@ -183,7 +184,7 @@ export function Career({ hot }: { hot: boolean }) {
           <p>
             {CONFIG.testi.aiuto}
             <small>
-              {place.variante.nome}: {place.variante.testo.toLowerCase()}
+              {save.numeri.partite ? `${place.variante.nome}: ${place.variante.testo.toLowerCase()}` : `Ogni canestro vale ${CONFIG.moneta.tante}: sono le monete del gioco`}
             </small>
           </p>
         </div>

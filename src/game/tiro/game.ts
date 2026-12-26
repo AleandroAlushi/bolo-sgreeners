@@ -54,7 +54,7 @@ export interface GameEvents {
   windows(d: Distance): void;
 }
 /** gioco = alle spalle di chi tira; mostra = gira piano attorno, per i menu; campetto = guarda canestro e tribune */
-export type Camera = "gioco" | "mostra" | "campetto";
+export type Camera = "gioco" | "mostra" | "campetto" | "scarpe";
 
 /** in salto: quanto dura metà volo e quanto si alza */
 const RISE = 0.32;
@@ -117,6 +117,7 @@ export class Game {
   private party = { t: 9, dur: 1.5, move: "pugno" };
   private orbit = 1;
   private tour = 0;
+  private low = 0;
   private streak = 0;
   private perfects = 0;
   /** posizione di chi tira, in gradi e metri dal ferro */
@@ -615,6 +616,7 @@ export class Game {
     const from = (back: number, side: number, y: number): V3 => [-f[0] * back + r[0] * side, y, -f[2] * back + r[2] * side];
     const tall = this.render.aspect < 0.8;
     this.orbit += ((this.camera3 === "gioco" ? 0 : 1) - this.orbit) * ease(dt, 3.2);
+    this.low += ((this.camera3 === "scarpe" ? 1 : 0) - this.low) * ease(dt, 4);
     this.tour += ((this.camera3 === "campetto" ? 1 : 0) - this.tour) * ease(dt, 3.2);
     const u = smooth(clamp(this.follow));
     const home = from(d + (tall ? 4.1 : 4.6), tall ? 0.72 : 1.05, 1.95);
@@ -646,8 +648,13 @@ export class Game {
     const eye3: V3 = [Math.sin(v) * (tall ? 9.4 : 8), 2.1, Math.cos(v) * (tall ? 9.4 : 8)];
     const eyeA: V3 = [place[0] + Math.sin(w) * back, 1.75, place[2] + Math.cos(w) * back];
     const lookA: V3 = [place[0] - Math.sin(w) * 2, 1.62, place[2] - Math.cos(w) * 2];
-    const eye2 = mix3(eyeA, eye3, t);
-    const look2 = mix3(lookA, [0, 2.35, -1], t);
+    // le scarpe da vicino, un po' di lato
+    const s = smooth(clamp(this.low));
+    const q = w + 0.55;
+    const eyeB: V3 = [place[0] + Math.sin(q) * 1.75, 0.62, place[2] + Math.cos(q) * 1.75];
+    const lookB: V3 = [place[0], 0.2, place[2]];
+    const eye2 = mix3(mix3(eyeA, eye3, t), eyeB, s);
+    const look2 = mix3(mix3(lookA, [0, 2.35, -1], t), lookB, s);
     return { eye: mix3(eye, eye2, o), look: mix3(look, look2, o), fov: fov + ((tall ? 50 : 40) * (Math.PI / 180) - fov) * o, sx: shot.sx * (1 - o) - (tall ? 0 : 0.42 * o), sy: sy + ((tall ? 0.53 : 0.05) - sy) * o };
   }
 

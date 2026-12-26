@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Icona } from "@/components/scene/icona";
 import { maxTotal, points, sequence } from "@/game/tiro/challenge";
 import { FAIR } from "@/game/tiro/career";
-import { DISTANCES } from "@/game/tiro/config";
+import { CONFIG, DISTANCES } from "@/game/tiro/config";
 import { forgetMe, handIn, leaderboard, OnlineError, seeChallenge, startChallenge, type Ranked, type Seen } from "@/lib/tiro/online";
 import { useCourt, useTiro } from "./context";
 import { NameForm, ShareButton } from "./friends";
@@ -22,7 +22,7 @@ export function Challenge({ board }: { board: boolean }) {
 }
 
 function Duel() {
-  const { game, player, go, say } = useTiro();
+  const { game, player, go, say, focus, leaveRef } = useTiro();
   const [invited] = useState(() => new URLSearchParams(window.location.search).get("sfida"));
   const [phase, setPhase] = useState<Phase>({ at: "invito" });
   const [seen, setSeen] = useState<Seen | null>(null);
@@ -56,6 +56,14 @@ function Duel() {
     };
   }, [invited]);
 
+  const running = phase.at === "tiri" || phase.at === "consegna";
+  useEffect(() => {
+    leaveRef.current = running ? "Lasci la sfida? I tiri fatti si perdono." : null;
+    return () => {
+      leaveRef.current = null;
+    };
+  }, [running, leaveRef]);
+
   const begin = async (id: string | null, name: string) => {
     setBusy(true);
     setError(null);
@@ -74,6 +82,7 @@ function Duel() {
       game.goTo(first.d, first.a);
       game.accept(true, false);
       setPhase({ at: "tiri", id: s.sfida, seed: s.seme });
+      focus();
     } catch (e) {
       setError(message(e));
     }
@@ -189,6 +198,7 @@ function Duel() {
         )}
       </dl>
       <div className="tiro-comandi">
+        {phase.at === "tiri" && !shots.length && <p>{CONFIG.testi.aiuto}</p>}
         <ol className="tiro-dieci" aria-label="I tuoi dieci tiri">
           {seq.map((s, i) => (
             <li key={i} data-esito={shots[i] === undefined ? (i === shots.length ? "ora" : undefined) : shots[i] ? "dentro" : "fuori"} aria-label={`${DISTANCES[s.d].nome}: ${shots[i] ?? "da tirare"}`}>

@@ -30,6 +30,16 @@ export function Photo({ player, className }: { player: Player; className?: strin
   );
 }
 
+/** chi è lontano si sblocca vincendo l'Odissea nella pagina Squadra (odyssey.tsx) */
+export function lockedAway(p: Player) {
+  if (!p.away || new Date().toISOString().slice(0, 10) > p.away) return false;
+  try {
+    return localStorage.getItem(`sg-sbloccato-${p.slug}`) !== "1";
+  } catch {
+    return true;
+  }
+}
+
 /** Un foglio in basso: sopra si continua a vedere il campo. */
 export function Sheet({ title, children, back = "menu", tall = false }: { title: string; children: ReactNode; back?: Parameters<ReturnType<typeof useTiro>["go"]>[0] | null; tall?: boolean }) {
   const { go } = useTiro();

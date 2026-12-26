@@ -33,6 +33,9 @@ export function TiroCourt({ players }: { players: Player[] }) {
   const cursor = useRef<HTMLSpanElement>(null);
   const root = useRef<HTMLElement>(null);
   const listenerRef = useRef<Listener>({});
+  const leaveRef = useRef<string | null>(null);
+  const touch = useRef<HTMLButtonElement>(null);
+  const focus = useCallback(() => touch.current?.focus({ preventScroll: true }), []);
   const [game, setGame] = useState<Game | null>(null);
   const [fault, setFault] = useState(false);
   /** se il telefono spegne il 3D (succede tornando da un'altra app) si ricostruisce il campo */
@@ -111,7 +114,11 @@ export function TiroCourt({ players }: { players: Player[] }) {
     void ready();
 
     // la barra spaziatrice tira, tranne quando si sta usando un pulsante o un campo
-    const isSpace = (e: KeyboardEvent) => e.code === "Space" && !(e.target as HTMLElement).closest?.("a, input, select, .tiro-foglio, .tiro-testa, .tiro-comandi, .tiro-menu");
+    // (la distanza già scelta del BOLO non ha altro da fare: anche da lì si tira)
+    const isSpace = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement;
+      return e.code === "Space" && (!!el.closest?.('.tiro-posto [aria-pressed="true"]') || !el.closest?.("a, input, select, .tiro-foglio, .tiro-angoli, .tiro-passa, .tiro-comandi, .tiro-menu"));
+    };
     const down = (e: KeyboardEvent) => {
       if (!isSpace(e)) return;
       e.preventDefault();
@@ -185,7 +192,7 @@ export function TiroCourt({ players }: { players: Player[] }) {
     game.view(screen === "campetti" || screen === "migliora" ? "campetto" : "mostra");
   }, [game, screen]);
 
-  const value = useMemo<Tiro | null>(() => game && { game, players, player, go, listenerRef, dress, say }, [game, players, player, go, dress, say]);
+  const value = useMemo<Tiro | null>(() => game && { game, players, player, go, listenerRef, leaveRef, focus, dress, say }, [game, players, player, go, focus, dress, say]);
   const playing = MODES.includes(screen);
 
   return (
@@ -193,6 +200,7 @@ export function TiroCourt({ players }: { players: Player[] }) {
       <div ref={stage} className="tiro-scena" data-stato={game ? "pronto" : "carica"} />
       {/* tutta la palestra è il pulsante */}
       <button
+        ref={touch}
         type="button"
         className="tiro-tocco"
         aria-label={`${CONFIG.testi.aiuto}. Da tastiera, tieni premuta la barra spaziatrice.`}
@@ -215,7 +223,7 @@ export function TiroCourt({ players }: { players: Player[] }) {
 
       <div className="tiro-angoli">
         {playing ? (
-          <button type="button" className="tiro-tasto press" aria-label="Torna al menu" onClick={() => go("menu")}>
+          <button type="button" className="tiro-tasto press" aria-label="Torna al menu" onClick={() => (!leaveRef.current || window.confirm(leaveRef.current)) && go("menu")}>
             <Cross />
           </button>
         ) : (

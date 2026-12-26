@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { canUse, computerHold, computerSpot, newBolo, play, type Bolo as State, type Spot } from "@/game/tiro/bolo";
+import { canUse, computerHold, computerSpot, newBolo, play, SPOTS, type Bolo as State, type Spot } from "@/game/tiro/bolo";
 import { FAIR, type Player } from "@/game/tiro/career";
 import { COMPUTERS, CONFIG, DISTANCES, byId } from "@/game/tiro/config";
 import { createMatch, joinMatch, myMatches, OnlineError, rememberMatch, seeMatch, shootMatch, type Match } from "@/lib/tiro/online";
 import { useCourt, useTiro } from "./context";
 import { NameForm, ShareButton } from "./friends";
-import { Photo, Sheet } from "./parts";
+import { Photo, Sheet, lockedAway } from "./parts";
+import { useDialogFocus } from "@/components/use-dialog-focus";
 
 type Side = 0 | 1;
 interface Setup {
@@ -31,9 +32,12 @@ const fromMatch = (m: Match): State => ({
   last: m.ultimo && { who: m.ultimo.chi, spot: uncode(m.ultimo.posto), made: m.ultimo.dentro, letter: m.ultimo.lettera },
 });
 
+/** il posto da cui si può tirare adesso: quello dove si è, o il primo libero */
+const openSpot = (b: State, at: Spot): Spot => (canUse(b, at) ? at : SPOTS.find((s) => canUse(b, s))!);
+
 /** BOLO: chi segna obbliga l'altro a rifare lo stesso tiro; chi sbaglia prende una lettera. */
 export function Bolo() {
-  const { game, players, player, dress, say } = useTiro();
+  const { game, players, player, dress, say, focus } = useTiro();
   const mine = player ?? players[0];
   const [invited] = useState(() => new URLSearchParams(window.location.search).get("bolo"));
   const [setup, setSetup] = useState<Setup | null>(null);
@@ -75,6 +79,10 @@ export function Bolo() {
     [dress, game],
   );
 
+  useEffect(() => {
+    if (setup && !pass) focus();
+  }, [setup, pass, focus]);
+
   // ---- a chi tocca, e da dove
   const { turn, target, winner } = b;
   useEffect(() => {
@@ -84,10 +92,10 @@ export function Bolo() {
     else if (setup.kind === "computer" && turn === 1) {
       const s = computerSpot(byId(COMPUTERS, setup.level), b, Math.random);
       game.goTo(s.d, s.a);
-    } else if (!canUse(b, game.spot)) {
-      const free = DISTANCES.flatMap((d, i) => d.angoli.map((_, a) => ({ d: i, a }))).find((s) => canUse(b, s))!;
-      game.goTo(free.d, free.a);
-    } else game.goTo(game.spot.d, game.spot.a);
+    } else {
+      const s = openSpot(b, game.spot);
+      game.goTo(s.d, s.a);
+    }
     robotShot.current = false;
   }, [setup, b, turn, target, winner, replay, pass, game]);
   useEffect(() => game.accept(!!human, false), [game, human]);
@@ -289,7 +297,6 @@ export function Bolo() {
       </Sheet>
     );
 
-  const spot = game.spot;
   const line = pass
     ? ""
     : replay
@@ -309,14 +316,7 @@ export function Bolo() {
     <>
       <Letters b={b} setup={setup} name={name} corner />
       {pass && (
-        <div className="tiro-passa">
-          <Photo player={setup.shirts[turn]} />
-          <p className="display">Passa il telefono a {setup.names[turn]}</p>
-          <p>{target ? "Deve rifare il tiro appena segnato." : "Adesso comanda, e sceglie da dove tirare."}</p>
-          <button type="button" className="bottone bottone-corto" onClick={() => setPass(false)}>
-            Ci sono
-          </button>
-        </div>
+        <Pass player={setup.shirts[turn]} name={setup.names[turn]} text={target ? "Deve rifare il tiro appena segnato." : "Adesso comanda, e sceglie da dove tirare."} onReady={() => setPass(false)} />
       )}
       <div className="tiro-comandi">
         <p role="status">{unsent ? (error ?? "Mando il tiro…") : line}</p>
@@ -326,9 +326,26 @@ export function Bolo() {
           </button>
         )}
         {online && match!.nomi.length < 2 && match!.mosse > 0 && <ShareButton kind="bolo" id={match!.id} label="Manda il link" text={`Ti sfido a ${b.word}: se sbagli i miei tiri prendi le lettere.`} />}
-        {human && !target && <Picker b={b} at={spot} onPick={(s) => game.goTo(s.d, s.a)} />}
+        {human && !b.last && <p>{CONFIG.testi.aiuto}</p>}
+        {human && !target && <Picker key={`${b.used.length}-${b.letters}-${b.leader}`} b={b} at={openSpot(b, game.spot)} onPick={(s) => game.goTo(s.d, s.a)} />}
       </div>
     </>
+  );
+}
+
+function Pass({ player, name, text, onReady }: { player: Player; name: string; text: string; onReady(): void }) {
+  const ref = useDialogFocus<HTMLDivElement>();
+  return (
+    <div ref={ref} className="tiro-passa" role="dialog" aria-modal="true" aria-labelledby="tiro-passa">
+      <Photo player={player} />
+      <p id="tiro-passa" className="display">
+        Passa il telefono a {name}
+      </p>
+      <p>{text}</p>
+      <button type="button" className="bottone bottone-corto" onClick={onReady}>
+        Ci sono
+      </button>
+    </div>
   );
 }
 
@@ -421,15 +438,15 @@ function Start({ invited, mine, error, onLocal, onOnline, onResume }: { invited:
   const [level, setLevel] = useState(COMPUTERS[0].id);
   const [word, setWord] = useState(CONFIG.bolo.parola);
   const [busy, setBusy] = useState(false);
-  const others = players.filter((p) => p.slug !== mine.slug);
+  const others = players.filter((p) => p.slug !== mine.slug && !lockedAway(p));
   const [rival, setRival] = useState(() => others[Math.floor(Math.random() * others.length)]?.slug ?? mine.slug);
   const other = players.find((p) => p.slug === rival) ?? mine;
   return (
     <Sheet title={invited ? `Ti sfidano a ${CONFIG.bolo.parola}` : CONFIG.bolo.parola}>
       <p className="tiro-intro">Chi segna obbliga l&apos;altro a rifare lo stesso tiro. Chi lo sbaglia prende una lettera: chi completa la parola ha perso.</p>
       {!invited && (
-        <div className="linguette" role="group" aria-label="Contro chi">
-          {([["computer", "Computer"], ["telefono", "Stesso telefono"], ["online", "Con un link"]] as const).map(([k, n]) => (
+        <div className="linguette" data-fitta role="group" aria-label="Contro chi">
+          {([["computer", "Computer"], ["telefono", "Qui in due"], ["online", "Con un link"]] as const).map(([k, n]) => (
             <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>
               {n}
             </button>
