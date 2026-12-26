@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { useSignedIn } from "@/components/account/account-link";
+import { ColourPicker, EffectsSwitch } from "@/components/colour-switch";
 import { MenuArt, type ArtName } from "./menu-art";
 
 /**
@@ -133,6 +134,8 @@ export function SideMenu({ seasonSlug }: { seasonSlug: string | null }) {
               </li>
             ))}
           </ul>
+          <ColourPicker />
+          <EffectsSwitch />
           <Link href="/privacy" className="menu-privacy" onClick={close}>
             Privacy e cookie
           </Link>

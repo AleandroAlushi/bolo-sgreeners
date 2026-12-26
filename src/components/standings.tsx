@@ -8,14 +8,15 @@ import { cx } from "./ui";
 
 /** Colore della fascia playoff (barretta accanto alla posizione e legenda). */
 export const ZONE_COLOR: Record<PlayoffZone["key"], string> = {
-  super: "bg-primary",
-  top: "bg-sky",
-  middle: "bg-accent",
+  // colori fissi: sono categorie, non cambiano con il colore scelto per il sito
+  super: "bg-[var(--campo-verde)]",
+  top: "bg-[var(--campo-azzurro)]",
+  middle: "bg-[var(--campo-arancio)]",
   poule: "bg-muted/50",
 };
 
 /** Colore della lettera del girone nella classifica generale. */
-const GROUP_COLOR: Record<string, string> = { A: "bg-primary", B: "bg-sky", C: "bg-accent", D: "bg-gold" };
+const GROUP_COLOR: Record<string, string> = { A: "bg-[var(--campo-verde)]", B: "bg-[var(--campo-azzurro)]", C: "bg-[var(--campo-arancio)]", D: "bg-gold" };
 
 export function ZoneLegend({ format }: { format: PlayoffFormat }) {
   return (

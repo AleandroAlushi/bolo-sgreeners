@@ -258,7 +258,7 @@ function Flow({
           </g>
         ))}
         <path d={path("opp")} fill="none" stroke="var(--sg-secondary)" strokeWidth={2} strokeLinejoin="round" />
-        <path d={path("own")} fill="none" stroke="var(--campo-arancio)" strokeWidth={3} strokeLinejoin="round" />
+        <path d={path("own")} fill="none" stroke="var(--tinta-piena)" strokeWidth={3} strokeLinejoin="round" />
       </svg>
     </div>
   );

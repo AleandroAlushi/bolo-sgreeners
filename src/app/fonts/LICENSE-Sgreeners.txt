@@ -1,0 +1,7 @@
+Sgreeners
+
+Maiuscole e numeri (0-5, 7, 8) sono del Dangior, disegnato da Tommaso Pedretti: tutti i diritti restano a lui.
+Minuscole, 6, 9, punteggiatura, segni e accenti sono stati aggiunti per il sito dei Bolo Sgreeners
+(scripts/marchio/font.cjs) sulle forme del Dangior.
+
+Per usare il font altrove bisogna chiederlo a Tommaso.

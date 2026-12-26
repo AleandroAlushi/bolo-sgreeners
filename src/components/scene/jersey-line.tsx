@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { hangShirts, type Line } from "./cloth-line";
+import { lightEffects, onEffects, setEffects } from "./pace";
 import { useRevive } from "./use-revive";
 import { lessMotion } from "./use-scene";
 
@@ -31,7 +32,10 @@ export function JerseyLine({ jerseys }: { jerseys: HungJersey[] }) {
   const road = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const line = useRef<Line | null>(null);
+  const strip = useRef<HTMLDivElement>(null);
   const { life, watch } = useRevive();
+  /** effetti leggeri: al posto della stoffa che si muove, le foto delle stesse maglie */
+  const light = useSyncExternalStore(onEffects, lightEffects, () => false);
 
   const { spots, width, hooks } = useMemo(() => {
     const wides = jerseys.map((j) => WIDTH[j.staff ? "maglietta" : "canotta"] * UNIT);
@@ -61,13 +65,46 @@ export function JerseyLine({ jerseys }: { jerseys: HungJersey[] }) {
           x: spots[i].x,
           print: { kind: j.staff ? "maglietta" : "canotta", name: j.name, number: j.number, role: j.staff },
         })),
-        { unit: UNIT, rope, span: [hooks[0] - 60, hooks[hooks.length - 1] + 60], hooks, calm: lessMotion() },
+        { unit: UNIT, rope, span: [hooks[0] - 60, hooks[hooks.length - 1] + 60], hooks, calm: light || lessMotion(), tired: () => setEffects(true, "solo") },
       );
     } catch (e) {
       console.warn("Maglie 3D non disponibili", e);
     }
     line.current = l;
     if (l) el.dataset.tela = "";
+    if (l && light) {
+      // un pezzo di corda per maglia, senza buchi fra l'una e l'altra: scorrono con la pagina
+      const edge = (i: number) => (i <= 0 ? hooks[0] - 20 : i >= spots.length ? width : (spots[i - 1].x + spots[i - 1].wide / 2 + spots[i].x - spots[i].wide / 2) / 2);
+      const box = strip.current!;
+      const own = l;
+      const io = new IntersectionObserver(
+        ([e]) => {
+          if (!e.isIntersecting) return;
+          io.disconnect();
+          void own.photos(
+            (i) => [edge(i), edge(i + 1)],
+            (i, photo) => {
+              photo.style.cssText = `left:${edge(i)}px;width:${edge(i + 1) - edge(i)}px;height:${HEIGHT}px`;
+              box.append(photo);
+              if (i < jerseys.length - 1) return;
+              // finite le foto il 3D si spegne: prima si toglie la tela, se no useRevive la crede chiusa dal telefono
+              c.remove();
+              own.destroy();
+            },
+          );
+        },
+        { rootMargin: "500px 0px" },
+      );
+      io.observe(el);
+      return () => {
+        io.disconnect();
+        delete el.dataset.tela;
+        own.destroy();
+        c.remove();
+        box.replaceChildren();
+        line.current = null;
+      };
+    }
     const move = () => l?.scroll(el.scrollLeft);
     move();
     el.addEventListener("scroll", move, { passive: true });
@@ -78,7 +115,7 @@ export function JerseyLine({ jerseys }: { jerseys: HungJersey[] }) {
       c.remove();
       line.current = null;
     };
-  }, [jerseys, spots, hooks, life, watch]);
+  }, [jerseys, spots, hooks, width, light, life, watch]);
 
   return (
     <div className="scena filo">
@@ -92,6 +129,7 @@ export function JerseyLine({ jerseys }: { jerseys: HungJersey[] }) {
         onPointerDown={(e) => line.current?.touch(e.clientX, e.clientY)}
         onPointerMove={(e) => line.current?.touch(e.clientX, e.clientY)}
       >
+        <div ref={strip} className="filo-foto" aria-hidden />
         <ul style={{ width, height: HEIGHT }}>
           {jerseys.map((j, i) => (
             <li key={j.id} data-staff={j.staff ? "" : undefined} style={{ left: spots[i].x - spots[i].wide / 2, width: spots[i].wide }}>

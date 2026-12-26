@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { hangShirts, type Line } from "./cloth-line";
 import { Jersey } from "./jersey";
+import { lightEffects } from "./pace";
 import { useRevive } from "./use-revive";
 import { lessMotion } from "./use-scene";
 
@@ -33,7 +34,7 @@ export function JerseyFlip({ front, surname, number, since }: { front: ReactNode
         rope: (x) => 20 + 16 * (x / w) * (1 - x / w),
         span: [-20, w + 20],
         hooks: [],
-        calm: lessMotion(),
+        calm: lessMotion() || lightEffects(),
       });
     } catch (e) {
       console.warn("Maglia 3D non disponibile", e);

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createBridge, type Bridge } from "./bridge-gl";
 import type { SceneGame } from "./games";
+import { lightEffects } from "./pace";
 import { useRevive } from "./use-revive";
 import { lessMotion } from "./use-scene";
 
@@ -29,7 +30,7 @@ export function SeasonBridge({ games, children }: { games: SceneGame[]; children
     const top = parseFloat(getComputedStyle(stage.current!).getPropertyValue("--cielo")) || 0;
     let b: Bridge | null = null;
     try {
-      b = createBridge(canvas, games, { mood: "dusk", top, calm: lessMotion(), wait: intro ? 1900 : 350 });
+      b = createBridge(canvas, games, { mood: "dusk", top, calm: lessMotion() || lightEffects(), wait: intro ? 1900 : 350 });
     } catch (e) {
       // senza 3D restano la foto, i risultati e la scelta con il dito o la tastiera
       console.warn("Ponte 3D non disponibile", e);

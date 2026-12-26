@@ -26,7 +26,7 @@ export const Select = ({ children, ...props }: SelectHTMLAttributes<HTMLSelectEl
 export function Checkbox({ label, ...props }: InputHTMLAttributes<HTMLInputElement> & { label: string }) {
   return (
     <label className="inline-flex min-h-11 items-center gap-2.5">
-      <input type="checkbox" {...props} className="size-5 accent-[var(--campo-arancio)]" />
+      <input type="checkbox" {...props} className="size-5 accent-[var(--tinta-piena)]" />
       {label}
     </label>
   );

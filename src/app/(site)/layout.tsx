@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AccountLink, AccountLinkView, TeamAreaLink, TeamAreaLinkView } from "@/components/account/account-link";
+import { ColourButton } from "@/components/colour-switch";
 import { CookieConsent, CookiePreferencesLink } from "@/components/cookie-consent";
 import { Room } from "@/components/scene/room";
 import { SideMenu } from "@/components/scene/side-menu";
@@ -27,7 +28,7 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
           <div className="flex shrink-0 items-center gap-1.5">
           <SideMenu seasonSlug={seasonSlug} />
           <Link href="/" className="press flex min-w-0 items-center gap-2" aria-label="Bolo Sgreeners — home">
-            <Image src="/brand/logo-160.png" alt="" width={160} height={118} priority className="logo-chip h-7 w-auto max-w-none shrink-0 min-[360px]:h-9" />
+            <Image src="/brand/logo-320.webp" alt="" width={320} height={238} priority className="logo-chip h-7 w-auto max-w-none shrink-0 min-[360px]:h-9" />
             <span className="display whitespace-nowrap pt-0.5 text-[1.15rem] leading-none min-[360px]:text-[1.35rem] min-[390px]:text-2xl md:hidden xl:inline">
               Bolo <span className="text-gradient">Sgreeners</span>
             </span>
@@ -37,6 +38,7 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
             <Suspense fallback={<TopNavLinksView seasonSlug={seasonSlug} pathname="" />}>
               <TopNavLinks seasonSlug={seasonSlug} />
             </Suspense>
+            <ColourButton />
             {/* su telefono feedback e area squadra stanno nel menu laterale */}
             <span className="hidden md:contents">
               <Suspense fallback={<FeedbackLinkView pathname="" />}>
@@ -65,7 +67,7 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
       <footer className="relative border-t border-border pb-[calc(6rem+env(safe-area-inset-bottom))] pt-5 md:py-8">
         <div className="mx-auto hidden max-w-6xl items-center justify-between gap-6 px-4 text-sm text-muted md:flex">
           <span className="flex items-center gap-2.5">
-            <Image src="/brand/logo-160.png" alt="" width={160} height={118} className="logo-chip h-7 w-auto" />
+            <Image src="/brand/logo-320.webp" alt="" width={320} height={238} className="logo-chip h-7 w-auto" />
             <span>
               <span className="display text-lg leading-none text-text">Bolo Sgreeners</span>
               <span className="block text-xs">basket CSI · Bologna</span>
@@ -90,9 +92,9 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
           </Link>
           <CookiePreferencesLink className="hover:text-text" />
           <span>
-            Carattere dei titoli:{" "}
+            Carattere dei titoli: dal{" "}
             <Link href="/giocatori/tommaso-pedretti" className="hover:text-text">
-              Printoni, di Tommaso Pedretti
+              Dangior di Tommaso Pedretti
             </Link>
           </span>
           {/* attribuzione richiesta dalla licenza CC BY 2.0 (public/scene/CREDITI.txt) */}
