@@ -40,8 +40,13 @@ await page.addInitScript((c: string) => {
   localStorage.setItem("sg-novita-vista", "x");
   localStorage.setItem("sg-colore", c);
 }, colour);
+// con l'arancio il pavimento è quello del Salvemini, come nel calendario (scene.css): resina verde e riga di fondo campo
+const GYM = `
+  #tavolo .pavimento { background: #2a6450; box-shadow: 0 -3px 0 #120a06, 0 -12px 18px #0008; }
+  #tavolo .pavimento > div { background: linear-gradient(transparent 34px, #eef3ec 34px 46px, transparent 46px), url("/scene/resina.webp") 0 0 / 300px; }
+  #tavolo .pavimento::after { background: linear-gradient(#03140f99, transparent 30%), radial-gradient(75% 130% at 50% 40%, #e8fff026, #03140f66); }`;
 // finestre e avvisi non devono finire nelle immagini
-const clean = () => page.addStyleTag({ content: "nextjs-portal { display: none !important } body > div:has([role=dialog]), [role=dialog], [role=region] { visibility: hidden !important }" });
+const clean = () => page.addStyleTag({ content: "nextjs-portal { display: none !important } body > div:has([role=dialog]), [role=dialog], [role=region] { visibility: hidden !important }" + (colour === "arancio" ? GYM : "") });
 await page.goto(`${base}/privacy`);
 await clean();
 await page.waitForTimeout(1500);
