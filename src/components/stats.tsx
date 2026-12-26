@@ -8,6 +8,7 @@ import { STAT_INFO, STAT_INFO_BY_KEY, gameScore, lineEff } from "@/lib/domain/ad
 import { buildLeaderboard, PER_30_MIN_MINUTES, per30, per30Minutes, thresholdLabel, type StatDefinition, type TotalsRow } from "@/lib/domain/stats";
 import { PlayerAvatar } from "./player";
 import { SortableTable, type SortColumn, type SortRow } from "./sortable-table";
+import { Shirt } from "./table-cells";
 import { Figure } from "./scene/figure";
 import { Roll } from "./scene/roll";
 import { StatInfo } from "./stat-info";
@@ -145,25 +146,24 @@ export function BoxScore({ lines, teamTotals }: { lines: PlayerGameLine[]; teamT
     ? { ...teamTotals, fg2m: teamTotals.fgm !== null && teamTotals.fg3m !== null ? teamTotals.fgm - teamTotals.fg3m : null, fg2a: teamTotals.fga !== null && teamTotals.fg3a !== null ? teamTotals.fga - teamTotals.fg3a : null, minutes: null, plus_minus: null }
     : { ...sumLines(played), minutes: null };
 
-  const rows = played.map((l, i) =>
-    lineRow(
+  const rows = played.map((l, i) => ({
+    ...lineRow(
       columns,
       l.id ?? `riga-${i}`,
       l.player_slug ? (
-        <Link href={`/giocatori/${l.player_slug}`} className="flex items-center gap-2 hover:text-primary">
-          <span className="w-6 text-right text-xs text-muted tabular-nums">{l.jersey_number ?? ""}</span>
-          <span className="truncate font-semibold md:hidden">{initialName(l.player_name ?? "")}</span>
-          <span className="hidden truncate font-semibold md:block">{l.player_name}</span>
+        <Link href={`/giocatori/${l.player_slug}`} className="block truncate hover:text-primary">
+          <span className="md:hidden">{initialName(l.player_name ?? "")}</span>
+          <span className="hidden md:inline">{l.player_name}</span>
         </Link>
       ) : (
-        <span className="flex items-center gap-2 text-muted" title="Riga non attribuita a un giocatore">
-          <span className="w-6" />
-          <span className="truncate italic">{l.raw_name} (n.a.)</span>
+        <span className="block truncate italic text-muted" title="Riga non attribuita a un giocatore">
+          {l.raw_name} (n.a.)
         </span>
       ),
       l,
     ),
-  );
+    sign: <Shirt number={l.jersey_number} />,
+  }));
 
   return (
     <div>
@@ -173,10 +173,13 @@ export function BoxScore({ lines, teamTotals }: { lines: PlayerGameLine[]; teamT
         firstHeader="Giocatore"
         headClassName="max-w-[11rem]"
         inCard
-        footer={{ head: "Totale squadra", cells: columns.map((c) => (c.key === "minutes" || c.key === "plus_minus" ? "" : c.render(totals))) }}
+        signed
+        best
+        className="tabellino"
+        footer={{ head: "Totale", cells: columns.map((c) => (c.key === "minutes" || c.key === "plus_minus" ? "" : c.render(totals))) }}
       />
       {dnp.length > 0 && (
-        <p className="border-t border-border/60 px-3 py-2.5 text-xs text-muted">
+        <p className="tabellino-nota">
           Non entrati: {dnp.map((l) => l.player_name ?? l.raw_name).join(", ")}
         </p>
       )}
@@ -444,6 +447,7 @@ export function TotalsTable({
     <SortableTable
       columns={visible.map((c) => ({ key: c.label, label: c.label, title: c.title, better: c.better ?? "high", strong: c.strong, info: STAT_INFO[mode === "per30" && c.label === "EFF" ? "EFF/30" : c.label] }))}
       firstHeader={firstHeader}
+      className={rows.some((r) => r.sublabel) ? undefined : "una-riga"}
       rows={rows.map((r, i) => ({
         key: `${r.label}-${i}`,
         head: (

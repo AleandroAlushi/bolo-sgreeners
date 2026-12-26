@@ -86,7 +86,7 @@ export function StandingsTable({ data, seasonSlug, format }: { data: Competition
       cells: cells.map((c) => c.text),
       values: cells.map((c) => c.value),
       cellClasses: cells.map((c) => c.className),
-      head: (
+      sign: (
         <span className="flex items-center gap-2">
           {format && (
             <span className={cx("-ml-1 h-7 w-1 shrink-0 rounded-full", zone ? ZONE_COLOR[zone.key] : "bg-transparent")} title={zone?.label} aria-hidden />
@@ -107,7 +107,9 @@ export function StandingsTable({ data, seasonSlug, format }: { data: Competition
               </span>
             )}
           </span>
-          {href ? (
+        </span>
+      ),
+      head: href ? (
             <Link href={href} className={cls} title={`Scheda di ${r.name}`}>
               {label}
             </Link>
@@ -115,9 +117,7 @@ export function StandingsTable({ data, seasonSlug, format }: { data: Competition
             <span className={cls} title={r.name}>
               {label}
             </span>
-          )}
-        </span>
-      ),
+          ),
     };
   });
   return (
@@ -127,6 +127,8 @@ export function StandingsTable({ data, seasonSlug, format }: { data: Competition
         columns={columns}
         rows={rows}
         firstHeader="Squadra"
+        signed
+        className={format ? "classifica-tabella classifica-fasce" : "classifica-tabella"}
         headClassName="w-[11rem] min-w-[11rem] max-w-[11rem] whitespace-normal sm:w-auto sm:min-w-[12rem] sm:max-w-[16rem] sm:whitespace-nowrap"
       />
       {format && <ZoneLegend format={format} />}

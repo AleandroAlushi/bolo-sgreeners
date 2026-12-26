@@ -889,8 +889,49 @@ li[data-migliore] .campo-targa :is(strong, b) { color: var(--tinta-ink); }
 /* c'è altro a destra: il bordo sfuma (scroll-x.tsx) */
 .scorre[data-continua] { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 3rem), #0003); mask-image: linear-gradient(90deg, #000 calc(100% - 3rem), #0003); }
 @media (min-width: 64rem) { .stat-table :is(th, td) { padding-inline: 0.42rem; } }
-.parziali-nome { max-width: 10rem; overflow: hidden; text-overflow: ellipsis; }
-@media (max-width: 26rem) { .stat-table .parziali-nome { max-width: 6.75rem; white-space: normal; line-height: 1.15; } .parziali .stat-table :is(th, td):not(:first-child) { padding-inline: 0.3rem; } .parziali .stat-table td:not(:first-child) { font-size: 1.625rem; } .parziali .stat-table td:last-child { padding-right: 0.9rem; } }
+/* righe da una riga sola: tutto poggia sulla stessa linea, qualunque sia il carattere. Dove il nome ne prende due, le cifre
+   stanno a meta' altezza */
+.stat-table td { vertical-align: middle; }
+:is(.tabellino, .una-riga, .parziali .stat-table) td { vertical-align: baseline; }
+/* le cifre stanno in fila dentro colonne centrate (table-cells.tsx) */
+.cifre { display: inline-block; min-width: var(--c); text-align: right; }
+.cifre-coppia { display: inline-grid; grid-template-columns: var(--c) auto var(--c); }
+.cifre-coppia > :first-child { text-align: right; }
+.cifre-coppia > :last-child { text-align: left; }
+.stat-table td.cifra-forte { font-family: var(--font-display); font-size: 1.3125rem; line-height: 1; color: var(--sg-text); }
+.stat-table td.cifra-prima { color: var(--sg-accent); font-weight: 600; }
+.stat-table td.cifra-nulla { color: color-mix(in srgb, var(--sg-muted) 55%, transparent); }
+/* la "i" sta di lato e non sposta l'etichetta: intestazione e cifre restano sullo stesso asse */
+.con-nota { margin-inline: 1.4rem; }
+/* prima colonna: la corsia del segno e poi il nome, che comincia sempre nello stesso punto */
+.capo { display: grid; grid-template-columns: var(--segno, 1.75rem) max-content; align-items: baseline; column-gap: 0.6rem; }
+.capo-nome { min-width: 0; }
+.maglietta-numero { display: block; border-radius: 0.2rem; padding: 0.16em 0 0.08em; text-align: center; font-size: 1.0625rem; line-height: 1; color: var(--sg-text); background: linear-gradient(color-mix(in srgb, var(--tinta-piena) 30%, #04100b), color-mix(in srgb, var(--tinta-piena) 12%, #04100b)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tinta-piena) 38%, transparent), 0 2px 0 -0.5px color-mix(in srgb, var(--tinta-piena) 32%, #000); }
+/* colonne un po' piu' strette: sul telefono la percentuale si legge intera */
+.tabellino { --segno: 1.65rem; }
+.tabellino .capo { column-gap: 0.5rem; }
+.tabellino :is(th, td):not(:first-child) { padding-inline: 0.42rem; }
+.tabellino :is(th, td):last-child { padding-right: 1rem; }
+/* il tabellino: orlo a tre colori sotto l'intestazione e sopra il totale */
+.tabellino td:first-child { font-family: var(--font-display); font-size: 1.1875rem; letter-spacing: 0.02em; }
+.tabellino td:first-child a { font-size: inherit; }
+.tabellino thead th { height: 2.75rem; padding-block: 0; vertical-align: middle; }
+:has(> .scorre > .tabellino) { position: relative; }
+:has(> .scorre > .tabellino)::after { content: ""; position: absolute; z-index: 2; top: calc(2.75rem - 2px); inset-inline: 0; height: 2px; background: linear-gradient(90deg, var(--campo-azzurro), var(--campo-verde) 45%, var(--campo-arancio)); pointer-events: none; }
+.tabellino tfoot td { border-top: 1px solid var(--sg-border); color: var(--sg-text); font-weight: 600; }
+.tabellino tbody tr:nth-child(even) td { background: #ffffff06; }
+.tabellino tbody tr:nth-child(even) td:first-child { background: color-mix(in srgb, #fff 2.4%, var(--sg-surface)); }
+.tabellino-nota { padding: 0.75rem 1.1rem 0.6rem; border-top: 1px solid var(--sg-border); font-size: 0.8125rem; color: var(--sg-muted); }
+.classifica-tabella { --segno: 3.1rem; }
+.classifica-fasce { --segno: 3.65rem; }
+.classifica-tabella .capo { grid-template-columns: var(--segno) minmax(0, 1fr); align-items: center; column-gap: 0.5rem; }
+.classifica-tabella tbody .capo-nome > * { font-family: var(--font-display); font-size: 1.125rem; letter-spacing: 0.02em; line-height: 1.02; }
+/* parziali: i nomi stanno su una riga finché ci entrano */
+.parziali .parziali-nome { font-family: var(--font-display); font-size: 1.1875rem; letter-spacing: 0.02em; }
+.parziali .stat-table :is(th, td):not(:first-child) { padding-inline: 0.3rem; }
+.parziali .stat-table :is(th, td):last-child { padding-right: 0.9rem; }
+@media (max-width: 26rem) { .parziali .stat-table td:not(:first-child) { font-size: 1.625rem; } }
+@media (max-width: 23rem) { .stat-table .parziali-nome { max-width: 6rem; white-space: normal; line-height: 1.05; } .parziali .stat-table td { vertical-align: middle; } }
 .pannello:has(.stat-table):has(> div > h2) { padding: 1.1rem 1.15rem; }
 .pannello:has(> .stat-table) { padding: 0.35rem 0; }
 .pannello:has(> div > .stat-table) { padding: 0.35rem 0; }
@@ -1106,7 +1147,8 @@ li[data-migliore] .campo-targa :is(strong, b) { color: var(--tinta-ink); }
   .parziali .stat-table :is(th, td) { padding-inline: 0.2rem !important; }
   .parziali .stat-table :is(th, td):first-child { padding-left: 0.8rem !important; }
   .parziali .stat-table td:not(:first-child) { font-size: 1.3125rem !important; }
-  .parziali .stat-table td:last-child { font-size: 1.625rem !important; padding-right: 0.7rem !important; }
+  .parziali .stat-table td:last-child { font-size: 1.625rem !important; }
+  .parziali .stat-table :is(th, td):last-child { padding-right: 0.7rem !important; }
   .stat-table .parziali-nome { max-width: 6.25rem; font-size: 0.9375rem; }
 }
 /* numeri con la percentuale ("34/70 · 49%"): l'etichetta va su una riga sua, se no si coprono */

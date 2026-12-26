@@ -18,6 +18,7 @@ import {
 import { browserClient } from "@/lib/supabase/browser";
 import { Roll } from "../scene/roll";
 import { cx } from "../ui";
+import { Figure, Lead, Shirt, fitColumn } from "../table-cells";
 import { LiveChat } from "./live-chat";
 
 interface LiveGameRow {
@@ -283,13 +284,16 @@ function LiveBoxScore({ s, roster }: { s: LiveSummary; roster: LiveRosterEntry[]
     { label: "F", v: (l) => String(l.pf) },
     { label: "+/-", v: (l) => ((l.plus_minus ?? 0) > 0 ? `+${l.plus_minus}` : String(l.plus_minus ?? 0)) },
   ];
+  const fits = cols.map((c) => fitColumn(rows.map(({ l }) => c.v(l))));
   if (rows.length === 0) return <p className="text-muted">Le statistiche dei giocatori compariranno qui.</p>;
   return (
     <div className="overflow-x-auto overscroll-x-none">
-      <table className="stat-table">
+      <table className="stat-table tabellino">
         <thead>
           <tr>
-            <th>Giocatore</th>
+            <th>
+              <Lead>Giocatore</Lead>
+            </th>
             {cols.map((c) => (
               <th key={c.label}>{c.label}</th>
             ))}
@@ -299,12 +303,14 @@ function LiveBoxScore({ s, roster }: { s: LiveSummary; roster: LiveRosterEntry[]
           {rows.map(({ r, l }) => (
             <tr key={r.player_id}>
               <td className="whitespace-nowrap font-semibold">
-                {l.onCourt && <span className="mr-1.5 inline-block size-1.5 rounded-full bg-accent align-middle" title="In campo" />}
-                <span className="text-muted">#{r.jersey}</span> {r.name}
+                <Lead sign={<Shirt number={r.jersey} />}>
+                  {r.name}
+                  {l.onCourt && <span className="ml-1.5 inline-block size-1.5 rounded-full bg-accent align-middle" title="In campo" />}
+                </Lead>
               </td>
-              {cols.map((c) => (
-                <td key={c.label} className={cx("tabular-nums", c.label === "PTS" && "font-semibold text-text")}>
-                  {c.v(l)}
+              {cols.map((c, i) => (
+                <td key={c.label} className={cx("tabular-nums", c.label === "PTS" && "cifra-forte")}>
+                  <Figure text={c.v(l)} fit={fits[i]} />
                 </td>
               ))}
             </tr>

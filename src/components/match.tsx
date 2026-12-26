@@ -5,6 +5,7 @@ import type { MatchView, PeriodScore } from "@/lib/data/matches";
 import { formatDate, formatTime } from "@/lib/domain/format";
 import { publicMediaUrl } from "@/lib/media";
 import { ScrollX } from "./scroll-x";
+import { Figure, fitColumn } from "./table-cells";
 import { Thumb } from "./thumb";
 import { Badge } from "./ui";
 
@@ -145,6 +146,9 @@ export function PeriodScores({ match: m, periods }: { match: Pick<MatchView, "ho
     { id: m.home_team_id!, name: m.home_team_name!, own: m.home_is_own, total: m.home_score },
     { id: m.away_team_id!, name: m.away_team_name!, own: m.away_is_own, total: m.away_score },
   ];
+  /** i punti di un periodo; dopo l'ultimo, il totale */
+  const text = (r: (typeof rows)[number], i: number) => String((i === maxPeriod ? r.total : periods.find((p) => p.team_id === r.id && p.period === i + 1)?.points) ?? "–");
+  const fits = Array.from({ length: maxPeriod + 1 }, (_, i) => fitColumn(rows.map((r) => text(r, i))));
   return (
     <ScrollX>
       <table className="stat-table">
@@ -162,9 +166,13 @@ export function PeriodScores({ match: m, periods }: { match: Pick<MatchView, "ho
             <tr key={r.id} className={r.own ? "is-own" : undefined}>
               <td className="parziali-nome font-semibold">{r.name}</td>
               {labels.map((l, i) => (
-                <td key={l} className="tabular-nums">{periods.find((p) => p.team_id === r.id && p.period === i + 1)?.points ?? "–"}</td>
+                <td key={l} className="tabular-nums">
+                  <Figure text={text(r, i)} fit={fits[i]} />
+                </td>
               ))}
-              <td className="font-bold tabular-nums">{r.total ?? "–"}</td>
+              <td className="font-bold tabular-nums">
+                <Figure text={text(r, maxPeriod)} fit={fits[maxPeriod]} />
+              </td>
             </tr>
           ))}
         </tbody>
