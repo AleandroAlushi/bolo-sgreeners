@@ -106,6 +106,7 @@ export function LockedPlayer({
           number="?"
           name="???"
           line="Da sbloccare"
+          top="Chi è?"
           corner={<Icona name="lucchetto" size={42} />}
         />
       </button>

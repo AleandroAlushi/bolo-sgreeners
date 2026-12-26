@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { LoadingBlock } from "@/components/loading";
 import { PhotoViewer } from "@/components/photo-viewer";
 import { StaffCard } from "@/components/player";
+import { jerseyName } from "@/components/scene/jersey";
 import { rampColour } from "@/components/scene/ramp";
 import { StaffEasterEgg, type EvilCard } from "@/components/staff-easter-egg";
 import { TeamTabs } from "@/components/team-tabs";
@@ -48,6 +49,8 @@ async function Staff({ params }: { params: Promise<{ stagione: string }> }) {
             <StaffCard
               firstName={s.first_name!}
               lastName={s.last_name!}
+              // lo stesso soprannome delle magliette appese; se non ce l'ha, il nome
+              nickname={s.slug && jerseyName(s.slug, "") ? jerseyName(s.slug, "") : null}
               role={s.role!}
               photoPath={s.season_photo_path}
               videoPath={s.season_video_path}

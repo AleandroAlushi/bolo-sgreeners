@@ -110,7 +110,10 @@ Una scena sola in WebGL (`season-bridge.tsx`, `bridge-gl.ts`), tutta dello stess
 
 - **Lame** (`Blade` in `player.tsx`, classi `.lama*` e `.vetro*`): ogni giocatore, e ogni persona dello staff, sta in un vetro inclinato
   con il video dentro; davanti ha la sua asse di vetro con numero, cognome e ruolo, come i risultati sul ponte. Le tinte vanno
-  dall'azzurro all'arancio lungo la rosa (`rampColour` in `scene/ramp.ts`). Mai numeri appoggiati sopra la foto.
+  dall'azzurro all'arancio lungo la rosa (`rampColour` in `scene/ramp.ts`). Il soprannome è inciso nello spessore
+  del vetro (`.vetro-costa`), a sinistra del video.
+- **Il video si vede intero**: il vetro è 1:1,4 proprio perché ci stia un video 4:5, e niente lo copre (asse sotto, segni come
+  "Capitano" a cavallo del bordo). I ragazzi fanno gesti e smorfie anche in basso e di lato.
 - I mattoni arancioni dei video sono smorzati da una luce fredda in `multiply`; al centro i colori dei visi restano veri.
 - **Spogliatoio**: da un bordo all'altro dello schermo, senza riquadro. Sul telefono le maglie sono più piccole, se ne vedono tre.
   Rete traspirante e pieghe della canotta sono nello shader (`uMaglia` in `cloth-gl.ts`): senza, da vicino sembra plastica.

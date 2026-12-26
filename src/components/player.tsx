@@ -123,15 +123,17 @@ const BADGE_LABEL: Record<RosterBadge, string> = { captain: "Capitano", vice: "V
  * La lama di una persona, come quelle del ponte della Home: un vetro inclinato con il video (o la foto) dentro e, davanti,
  * la sua asse di vetro con numero e cognome incisi. La tinta (--asse) la mette la griglia, dall'azzurro all'arancio.
  */
-export function Blade({ media, number, name, line, top, corner }: { media: ReactNode; number?: ReactNode; name: ReactNode; /** riga piccola sotto il nome */ line?: ReactNode; /** sopra il vetro, in basso a sinistra */ top?: ReactNode; corner?: ReactNode }) {
+export function Blade({ media, number, name, line, top, corner }: { media: ReactNode; number?: ReactNode; name: ReactNode; /** riga piccola sotto il nome */ line?: ReactNode; /** il soprannome, inciso nello spessore del vetro: mai sopra il video, dove i ragazzi muovono le mani */ top?: ReactNode; corner?: ReactNode }) {
   return (
     <>
       <span className="vetro">
-        <span className="vetro-dentro">{media}</span>
-        <span aria-hidden className="vetro-luce" />
+        <span className="vetro-costa display">{top}</span>
+        <span className="vetro-quadro">
+          <span className="vetro-dentro">{media}</span>
+          <span aria-hidden className="vetro-luce" />
+        </span>
       </span>
       {corner && <span className="lama-angolo">{corner}</span>}
-      {top && <span className="lama-sopra display">{top}</span>}
       <span className="lama-asse">
         {number && <b className="display">{number}</b>}
         <span>
@@ -209,6 +211,7 @@ export const shortRole = (role: string) => SHORT_ROLES[role.trim().toLowerCase()
 export function StaffCard({
   firstName,
   lastName,
+  nickname,
   role,
   photoPath,
   videoPath,
@@ -219,6 +222,7 @@ export function StaffCard({
 }: {
   firstName: string;
   lastName: string;
+  nickname?: string | null;
   role: string;
   photoPath?: string | null;
   videoPath?: string | null;
@@ -239,7 +243,7 @@ export function StaffCard({
             {extra && <span className="block">{extra}</span>}
           </>
         }
-        top={firstName}
+        top={nickname ?? firstName}
       />
       {photoPath && !videoPath && photoIndex !== undefined && (
         <PhotoButton index={photoIndex} label={`Apri la foto di ${firstName} ${lastName}`} className="absolute inset-0 z-[5] cursor-zoom-in" />

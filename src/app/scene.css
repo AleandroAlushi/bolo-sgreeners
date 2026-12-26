@@ -881,32 +881,36 @@ li[data-migliore] .campo-targa :is(strong, b) { color: var(--tinta-ink); }
 .riga-giocatore b { display: block; font-size: 1.75rem; line-height: 0.9; color: var(--sg-text); padding-bottom: 0.15rem; }
 @media (min-width: 48rem) { .elenco { display: grid; grid-template-columns: 1fr 1fr; column-gap: 3rem; } .riga-giocatore:nth-child(2) { border-top: 0; } }
 /* ---------- la squadra: una lama di vetro a testa e davanti la sua asse, come sul ponte della Home ---------- */
-.lame-parete { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.6rem 1.35rem; padding: 0.9rem 0.35rem 0; }
+.lame-parete { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.9rem 1rem; padding: 0.9rem 0.2rem 0; }
 @media (min-width: 40rem) { .lame-parete { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 64rem) { .lame-parete { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2.4rem 1.9rem; } }
 .lama { --viva: color-mix(in srgb, var(--asse) 70%, #fff); position: relative; display: block; width: 100%; container-type: inline-size; text-align: left; color: #fff; }
-/* il vetro pende a destra come le lame; dentro, l'immagine torna dritta */
-.vetro { position: relative; display: block; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 0.25rem; background: linear-gradient(#0c2430, #0a2219 45%, #14150a); transform: skewX(-5deg); box-shadow: inset 0 0 0 1px #ffffff2e, -3px 0 0 -1px #4fd0ea99, 0 0 34px -14px var(--asse); }
-.vetro-dentro { position: absolute; inset: 0 -9%; isolation: isolate; background: linear-gradient(#17424f, #12352b 50%, #1f220f); transform: skewX(5deg); }
-.vetro-dentro :is(video, img) { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; filter: saturate(0.76) contrast(1.14); }
+/* il vetro pende a destra come le lame; dentro, l'immagine torna dritta. 1:1.4 e' la misura giusta perche' il video 4:5 ci stia intero */
+.vetro { position: relative; display: flex; transform: skewX(-5deg); }
+/* lo spessore della lama, da cui esce la luce: di scorcio, con il soprannome inciso dal basso verso l'alto */
+.vetro-costa { flex: none; display: flex; align-items: center; width: 1.625rem; padding-inline: 0.95rem 0.7rem; overflow: hidden; writing-mode: vertical-rl; rotate: 180deg; font-size: 1.5rem; line-height: 1.625rem; letter-spacing: 0.05em; white-space: nowrap; color: #03140e; background: linear-gradient(90deg, #ffffff8c, transparent 14%, transparent 80%, #0005), linear-gradient(#f3a64a, #cfe052 28%, #57dc9c 60%, #6fcdf5); clip-path: polygon(0 0, 100% 0.5rem, 100% calc(100% - 0.5rem), 0 100%); }
+.vetro-quadro { position: relative; flex: 1; min-width: 0; aspect-ratio: 1 / 1.4; overflow: hidden; border-radius: 0 0.25rem 0.25rem 0; box-shadow: 0 0 34px -14px var(--asse); }
+.vetro-dentro { position: absolute; inset: 0 -6.1%; isolation: isolate; background: linear-gradient(#17424f, #12352b 50%, #1f220f); transform: skewX(5deg); }
+.vetro-dentro :is(video, img) { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; filter: saturate(0.76) contrast(1.14); }
 /* la luce delle grafiche smorza i mattoni arancioni della palestra; al centro, dove c'e' il viso, i colori restano veri */
-.vetro-dentro::after { content: ""; position: absolute; inset: 0; mix-blend-mode: multiply; background: linear-gradient(transparent 46%, #000c 84%), radial-gradient(48% 56% at 50% 48%, #fff, #fff0 100%), linear-gradient(#4a9fd0, #5cb8a0 45%, #8fae5a 80%, #b98a4a); }
+.vetro-dentro::after { content: ""; position: absolute; inset: 0; mix-blend-mode: multiply; background: linear-gradient(transparent 78%, #0007), radial-gradient(52% 62% at 50% 54%, #fff, #fff0 100%), linear-gradient(#4a9fd0, #5cb8a0 45%, #8fae5a 80%, #b98a4a); }
 .vetro-dentro:has(.vetro-ombra)::after { display: none; }
 :root[data-effetti="leggeri"] .vetro-dentro::after { mix-blend-mode: normal; background: linear-gradient(transparent 55%, #000a 96%), linear-gradient(#1f86d840, transparent 45%); }
-/* riflessi obliqui e bordo illuminato a sinistra */
+/* riflessi obliqui e filo di luce sui bordi */
 .vetro-luce { position: absolute; inset: 0; background: linear-gradient(112deg, transparent 47%, #ffffff14 47.5% 60%, transparent 60.5% 65%, #ffffff0d 65.5% 68%, transparent 68.5%), linear-gradient(90deg, #ffffff12, transparent 20%); }
-.vetro-luce::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: linear-gradient(#7fd4ff, #6af0c0 38%, #d8ee5c 70%, #ffb45a); box-shadow: 0 0 16px 2px #58d3e680; }
+.vetro-luce::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 2px; background: linear-gradient(#d8f3ff, #b9ffe2 40%, #f2ffa8 72%, #ffdca8); box-shadow: 0 0 12px 1px #58d3e680; }
 .vetro-luce::after { content: ""; position: absolute; inset: 0 0 auto; height: 2px; background: linear-gradient(90deg, #e8fbff, #7fd4ff66); }
 .vetro-iniziali { position: absolute; inset: 0; display: grid; place-items: center; padding-bottom: 20%; font-size: 40cqi; color: #ffffff26; }
 .vetro-ombra { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 40%, #4be38a40, transparent 66%); }
 .vetro-dentro .vetro-ombra img { object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 0 2px #4be38af2) drop-shadow(0 0 14px #4be38a73); }
 .vetro-ombra span { position: absolute; inset: 14% 0 auto; text-align: center; font-size: 60cqi; line-height: 1; color: var(--tinta); text-shadow: 0 0 24px #4be38acc; }
-.lama-sopra { position: absolute; z-index: 2; left: 0.7rem; bottom: 4.35rem; font-size: 1.125rem; line-height: 1; color: #fff; text-shadow: 0 0 12px var(--asse), 0 1px 5px #000; }
-.lama-angolo { position: absolute; z-index: 2; right: 0.2rem; top: 0.6rem; display: grid; justify-items: end; gap: 0.25rem; }
-.lama-angolo [data-segno] { padding: 0.15rem 0.45rem; border-radius: 0.2rem; background: #04100bcc; box-shadow: inset 0 0 0 1px #ffffff30; font-size: 0.8125rem; font-weight: 600; line-height: 1.25; }
+/* i segni stanno a cavallo del bordo, fuori dal video; il lucchetto invece sta dentro */
+.lama-angolo { position: absolute; z-index: 2; right: -0.1rem; top: -0.7rem; display: flex; gap: 0.25rem; }
+.lama-angolo:has(.icona) { right: 0.2rem; top: 0.6rem; }
+.lama-angolo [data-segno] { padding: 0.15rem 0.45rem; border-radius: 0.2rem; background: #06160f; box-shadow: inset 0 0 0 1px #ffffff3d, 0 3px 8px #0009; font-size: 0.8125rem; font-weight: 600; line-height: 1.25; }
 .lama-angolo :is([data-segno="captain"], [data-segno="vice"]) { color: var(--sg-gold); }
 /* l'asse: vetro spesso della tinta di chi ci sta sopra, un po' piu' larga della lama */
-.lama-asse { position: relative; z-index: 2; display: flex; align-items: center; gap: 0.6rem; min-height: 3.6rem; margin: -2.3rem -0.4rem 0; padding: 0.45rem 0.65rem 0.4rem; border-radius: 0.3rem; background: linear-gradient(color-mix(in srgb, var(--asse) 52%, #04100b), color-mix(in srgb, var(--asse) 20%, #04100b) 58%, color-mix(in srgb, var(--asse) 40%, #04100b)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--asse) 80%, transparent), inset 0 1px 0 var(--viva), inset 0 0 16px -4px var(--asse), 0 5px 0 -1px color-mix(in srgb, var(--asse) 62%, #000), 0 16px 26px -14px var(--asse); }
+.lama-asse { position: relative; z-index: 2; display: flex; align-items: center; gap: 0.6rem; min-height: 3.4rem; margin: 0.15rem -0.4rem 0; padding: 0.45rem 0.65rem 0.4rem; border-radius: 0.3rem; background: linear-gradient(color-mix(in srgb, var(--asse) 52%, #04100b), color-mix(in srgb, var(--asse) 20%, #04100b) 58%, color-mix(in srgb, var(--asse) 40%, #04100b)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--asse) 80%, transparent), inset 0 1px 0 var(--viva), inset 0 0 16px -4px var(--asse), 0 5px 0 -1px color-mix(in srgb, var(--asse) 62%, #000), 0 16px 26px -14px var(--asse); }
 .lama-asse > b { flex: none; min-width: 1.05em; font-size: min(2.75rem, 25cqi); line-height: 0.95; text-align: center; }
 .lama-asse > b + span { padding-left: 0.6rem; border-left: 1px solid color-mix(in srgb, var(--viva) 45%, transparent); }
 .lama-asse > span { min-width: 0; }
