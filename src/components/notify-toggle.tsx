@@ -69,15 +69,20 @@ export function NotifyToggle({ className }: { className?: string }) {
   };
 
   const disable = async () => {
-    setState("busy");
-    const reg = await navigator.serviceWorker.getRegistration("/sw.js");
-    const sub = await reg?.pushManager.getSubscription();
-    if (sub) {
-      await browserClient().rpc("push_unsubscribe", { endpoint: sub.endpoint });
-      await sub.unsubscribe();
-    }
+    // si vede subito spento; se il telefono non riesce, torna acceso
     setState("off");
     setMessage("Notifiche disattivate su questo dispositivo.");
+    try {
+      const reg = await navigator.serviceWorker.getRegistration("/sw.js");
+      const sub = await reg?.pushManager.getSubscription();
+      if (!sub) return;
+      // conta il telefono: spento lì, gli avvisi non arrivano anche se il database non risponde
+      if (!(await sub.unsubscribe())) throw new Error("il telefono non ha risposto");
+      await browserClient().rpc("push_unsubscribe", { endpoint: sub.endpoint });
+    } catch (e) {
+      setState("on");
+      setMessage(`Non è stato possibile disattivarle: ${(e as Error).message}`);
+    }
   };
 
   if (!mounted || state === "loading" || state === "unsupported") return null;

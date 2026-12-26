@@ -55,14 +55,15 @@ export function WhatsNew({ seasonSlug }: { seasonSlug: string | null }) {
         aria-modal="true"
         aria-labelledby="novita-titolo"
         onClick={(e) => e.stopPropagation()}
-        className="foglio relative max-h-[85dvh] w-full max-w-md overflow-y-auto p-5 shadow-2xl shadow-black/50 [animation:novita-in_.35s_ease-out]"
+        className="foglio relative flex max-h-[92dvh] w-full max-w-md flex-col overflow-hidden p-5 shadow-2xl shadow-black/50 [animation:novita-in_.35s_ease-out]"
       >
         <div aria-hidden className="absolute inset-x-0 top-0 h-1 rounded-t-[inherit] bg-[image:var(--sg-neon-line)]" />
         <p className="eyebrow text-secondary">{WHATS_NEW.date}</p>
         <h2 id="novita-titolo" className="display mt-1 text-4xl leading-none">
           Novità sul sito
         </h2>
-        <ul className="mt-4 space-y-3.5">
+        {/* scorre solo l'elenco: bordo, titolo e pulsante restano fermi */}
+        <ul className="-mx-5 mt-2 min-h-0 flex-1 space-y-3.5 overflow-y-auto overscroll-contain px-5 py-1.5">
           {WHATS_NEW.items.map((item) => {
             const href = item.section && seasonSlug ? `/stagioni/${seasonSlug}/${item.section}` : null;
             const body = (
@@ -95,7 +96,7 @@ export function WhatsNew({ seasonSlug }: { seasonSlug: string | null }) {
         <button
           type="button"
           onClick={close}
-          className="press bottone mt-5 w-full"
+          className="press bottone mt-3 w-full shrink-0"
         >
           Ok, fammi vedere!
         </button>

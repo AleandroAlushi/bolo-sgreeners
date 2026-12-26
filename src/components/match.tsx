@@ -5,6 +5,7 @@ import type { MatchView, PeriodScore } from "@/lib/data/matches";
 import { formatDate, formatTime } from "@/lib/domain/format";
 import { publicMediaUrl } from "@/lib/media";
 import { ScrollX } from "./scroll-x";
+import { Thumb } from "./thumb";
 import { Badge } from "./ui";
 
 const STOP = new Set(["csi", "basket", "basketball", "the", "di", "la", "le", "il", "e", "snc", "bar", "a"]);
@@ -41,8 +42,7 @@ export function TeamBadge({ name, slug, own, logo, size = 40 }: { name: string; 
   if (logoUrl) {
     return (
       <span aria-hidden className="inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-white" style={{ width: size, height: size, minWidth: size }}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- logo dal bucket media di Supabase */}
-        <img src={logoUrl} alt="" loading="lazy" style={{ width: size * 0.8, height: size * 0.8, objectFit: "contain" }} />
+        <Thumb src={logoUrl} size={size * 0.8} style={{ width: size * 0.8, height: size * 0.8, objectFit: "contain" }} />
       </span>
     );
   }

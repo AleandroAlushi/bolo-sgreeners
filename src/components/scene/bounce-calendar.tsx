@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Thumb } from "../thumb";
 import { Ball, ballFrame } from "./ball";
 import type { SceneGame } from "./games";
 import { lessMotion } from "./use-scene";
@@ -118,8 +119,7 @@ export function BounceCalendar({ games }: { games: SceneGame[] }) {
                 <li key={x.id} style={{ width: W }} aria-current={i === here ? "true" : undefined}>
                   <Link href={`/partite/${x.id}`} aria-label={`${x.opponent}, ${x.date}`}>
                     {x.logo ? (
-                      // eslint-disable-next-line @next/next/no-img-element -- logo dal bucket media di Supabase
-                      <img src={x.logo} alt="" loading="lazy" width={44} height={44} />
+                      <Thumb src={x.logo} size={46} eager />
                     ) : (
                       <span className="display">{x.opponent.slice(0, 2)}</span>
                     )}

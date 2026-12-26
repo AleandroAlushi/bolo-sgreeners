@@ -21,3 +21,4 @@ Parte delle note di lavoro: indice in [NOTE.md](../../NOTE.md).
   - Admin e Statistiche: **Nascondi** e **Blocca** compaiono toccando il messaggio.
   - Il pulsante **−** riduce la chat a una riga (con il numero di messaggi), il **+** la riapre; il telefono se lo ricorda.
   - La chat **non** va nella schermata di chi prende le statistiche (`/area-squadra/live`), per non distrarlo.
+  - **Risposta immediata (dal 26/12/2026):** il messaggio compare subito con "invio…"; se il database lo rifiuta o manca la rete sparisce e il testo torna nella casella. Lo stesso per Nascondi e Chiudi la chat.
