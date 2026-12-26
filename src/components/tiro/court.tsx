@@ -42,6 +42,11 @@ export function TiroCourt({ players }: { players: Player[] }) {
   const [windows, setWindows] = useState<Distance>(DISTANCES[1]);
   const [muted, setMuted] = useState(false);
   const [screen, setScreen] = useState<Screen>(firstScreen);
+  const go = useCallback((s: Screen) => {
+    // uscendo da una sfida il suo link non deve restare nell'indirizzo
+    if (s !== "sfida" && s !== "bolo" && window.location.search) window.history.replaceState(null, "", "/gioco");
+    setScreen(s);
+  }, []);
   const save = useSave();
   const player = players.find((p) => p.slug === save.giocatore) ?? null;
 
@@ -62,9 +67,9 @@ export function TiroCourt({ players }: { players: Player[] }) {
     const g = Game.create(
       canvas,
       {
-        shot: (grade) => {
+        shot: (grade, s) => {
           say(T[grade], tone[grade]);
-          listenerRef.current.shot?.(grade);
+          listenerRef.current.shot?.(grade, s);
         },
         result: (s) => listenerRef.current.result?.(s),
         ready: () => listenerRef.current.ready?.(),
@@ -180,7 +185,7 @@ export function TiroCourt({ players }: { players: Player[] }) {
     game.view(screen === "campetti" || screen === "migliora" ? "campetto" : "mostra");
   }, [game, screen]);
 
-  const value = useMemo<Tiro | null>(() => game && { game, players, player, go: setScreen, listenerRef, dress, say }, [game, players, player, dress, say]);
+  const value = useMemo<Tiro | null>(() => game && { game, players, player, go, listenerRef, dress, say }, [game, players, player, go, dress, say]);
   const playing = MODES.includes(screen);
 
   return (
@@ -210,7 +215,7 @@ export function TiroCourt({ players }: { players: Player[] }) {
 
       <div className="tiro-angoli">
         {playing ? (
-          <button type="button" className="tiro-tasto press" aria-label="Torna al menu" onClick={() => setScreen("menu")}>
+          <button type="button" className="tiro-tasto press" aria-label="Torna al menu" onClick={() => go("menu")}>
             <Cross />
           </button>
         ) : (

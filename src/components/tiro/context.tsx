@@ -10,7 +10,7 @@ export type Screen = "menu" | "giocatore" | "campetti" | "migliora" | "spogliato
 
 /** quello che la schermata aperta vuole sapere dal campo */
 export interface Listener {
-  shot?(grade: Grade): void;
+  shot?(grade: Grade, s: Pick<ShotInfo, "d" | "a" | "held">): void;
   result?(s: ShotInfo): void;
   ready?(): void;
 }

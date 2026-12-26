@@ -42,7 +42,7 @@ export interface MeterView {
 }
 export interface GameEvents {
   /** appena il pallone lascia le mani: il giudizio si sa già */
-  shot(grade: Grade): void;
+  shot(grade: Grade, s: Pick<ShotInfo, "d" | "a" | "held">): void;
   /** quando il pallone entra, o non può più entrare */
   result(s: ShotInfo): void;
   /** chi tira è al suo posto con il pallone in mano */
@@ -304,7 +304,7 @@ export class Game {
     this.shots.push({ info: { d: this.spotD, a: this.spotA, grade, hot, held: Math.round(held * 1000) }, b: p.ball, spin: this.spinHeld, grade, hot, goal: p.made, arrives: p.arrives, drops: p.drops, settled: null, spare: 0, from: [...from] });
     this.sound.release();
     this.haptic.tap(grade === "perfetto" ? [18, 30, 26] : grade === "buono" ? 12 : 6);
-    this.on.shot(grade);
+    this.on.shot(grade, { d: this.spotD, a: this.spotA, held: Math.round(held * 1000) });
   }
   private get onFire() {
     return this.clock < this.fireUntil;

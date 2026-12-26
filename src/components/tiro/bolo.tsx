@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { canUse, computerHold, computerSpot, newBolo, play, type Bolo as State, type Spot } from "@/game/tiro/bolo";
 import { FAIR, type Player } from "@/game/tiro/career";
 import { COMPUTERS, CONFIG, DISTANCES, byId } from "@/game/tiro/config";
-import { createMatch, joinMatch, OnlineError, seeMatch, shootMatch, type Match } from "@/lib/tiro/online";
+import { createMatch, joinMatch, myMatches, OnlineError, rememberMatch, seeMatch, shootMatch, type Match } from "@/lib/tiro/online";
 import { useCourt, useTiro } from "./context";
 import { NameForm, ShareButton } from "./friends";
 import { Photo, Sheet } from "./parts";
@@ -152,24 +152,34 @@ export function Bolo() {
     };
   }, [waiting, matchId, moves, me, game, players, dress]);
 
+  /** la risposta al tiro partito: arriva prima del pallone, si mostra quando il pallone è arrivato */
+  const flying = useRef<Promise<Match> | null>(null);
   const send = useCallback(
     async (m: Match, spot: number, held: number) => {
       setUnsent({ spot, held });
       try {
-        const next = await shootMatch(m, spot, held);
+        const next = await (flying.current ?? shootMatch(m, spot, held));
         setError(null);
         setUnsent(null);
         receive(next);
       } catch (e) {
         setError(message(e));
       }
+      flying.current = null;
     },
     [receive],
   );
 
   useCourt({
     // un tiro alla volta: finché non si sa com'è andata non si tira ancora
-    shot: () => game.accept(false),
+    shot: (_, s) => {
+      game.accept(false);
+      // online il tiro vale da quando lascia le mani: chiudere la pagina non lo cancella
+      if (online && match && !replay) {
+        flying.current = shootMatch(match, code(s), s.held);
+        flying.current.catch(() => {});
+      }
+    },
     ready: () => {
       if (replay?.ultimo) {
         if (robotShot.current) return;
@@ -203,6 +213,37 @@ export function Bolo() {
     },
   });
 
+  // ---- entrare in una partita online, nuova o già cominciata
+  const enter = useCallback(
+    async (m: Match) => {
+      rememberMatch(m.id);
+      window.history.replaceState(null, "", `/gioco?bolo=${m.id}`);
+      const at = m.io ?? 0;
+      const find = (slug: string | undefined) => players.find((p) => p.slug === slug) ?? players.find((p) => p.slug !== mine.slug)!;
+      setMatch(m);
+      await start({ kind: "online", names: [m.nomi[0], m.nomi[1] ?? "L'amico"], shirts: at === 0 ? [mine, find(m.maglie[1])] : [find(m.maglie[0]), mine], level: "" }, fromMatch(m));
+    },
+    [players, mine, start],
+  );
+  const resume = useCallback(
+    async (id: string) => {
+      const m = await seeMatch(id);
+      if (m && m.io !== null) await enter(m);
+      return m;
+    },
+    [enter],
+  );
+  // chi riapre il link di una sua partita ci torna dentro senza rimettere il nome
+  const asked = useRef(false);
+  useEffect(() => {
+    if (!invited || asked.current) return;
+    asked.current = true;
+    resume(invited).then(
+      (m) => !m && setError("Questa partita non c'è più: creane una tu."),
+      (e) => setError(message(e)),
+    );
+  }, [invited, resume]);
+
   // ---------------------------------------------------------------- prima di giocare
   if (!setup)
     return (
@@ -210,16 +251,12 @@ export function Bolo() {
         invited={invited}
         mine={mine}
         error={error}
+        onResume={(id) => void resume(id).catch((e) => setError(message(e)))}
         onLocal={(s) => start(s, newBolo(CONFIG.bolo.parola))}
         onOnline={async (word, name) => {
           setError(null);
           try {
-            const m = invited ? await joinMatch(invited, name, mine.slug) : await createMatch(word, name, mine.slug);
-            window.history.replaceState(null, "", `/gioco?bolo=${m.id}`);
-            const at = m.io ?? 0;
-            const find = (slug: string | undefined) => players.find((p) => p.slug === slug) ?? players.find((p) => p.slug !== mine.slug)!;
-            setMatch(m);
-            await start({ kind: "online", names: [m.nomi[0], m.nomi[1] ?? "L'amico"], shirts: at === 0 ? [mine, find(m.maglie[1])] : [find(m.maglie[0]), mine], level: "" }, fromMatch(m));
+            await enter(invited ? await joinMatch(invited, name, mine.slug) : await createMatch(word, name, mine.slug));
           } catch (e) {
             setError(message(e));
           }
@@ -350,7 +387,35 @@ function Letters({ b, setup, name, corner = false }: { b: State; setup: Setup; n
   );
 }
 
-function Start({ invited, mine, error, onLocal, onOnline }: { invited: string | null; mine: Player; error: string | null; onLocal(s: Setup): void; onOnline(word: string, name: string): Promise<void> }) {
+/** Le partite online ancora aperte: chi deve tirare le ritrova qui, senza cercare il link. */
+function Open({ onResume }: { onResume(id: string): void }) {
+  const [list, setList] = useState<Match[]>([]);
+  useEffect(() => {
+    let gone = false;
+    void Promise.all(myMatches().map((id) => seeMatch(id).catch(() => null))).then((all) => !gone && setList(all.filter((m): m is Match => !!m && m.vince === null && m.io !== null)));
+    return () => {
+      gone = true;
+    };
+  }, []);
+  if (!list.length) return null;
+  return (
+    <ul className="tiro-voci" aria-label="Partite aperte">
+      {list.map((m) => (
+        <li key={m.id}>
+          <div>
+            <b className="display">{m.nomi[1 - m.io!] ? `Contro ${m.nomi[1 - m.io!]}` : "In attesa di un amico"}</b>
+            <p className="tiro-variante">{m.tocca === m.io ? "Tocca a te" : m.nomi.length > 1 ? "Tocca all'altro" : "Manda di nuovo il link"}</p>
+          </div>
+          <button type="button" className="tasto-piccolo press" onClick={() => onResume(m.id)}>
+            Riprendi
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Start({ invited, mine, error, onLocal, onOnline, onResume }: { invited: string | null; mine: Player; error: string | null; onResume(id: string): void; onLocal(s: Setup): void; onOnline(word: string, name: string): Promise<void> }) {
   const { players } = useTiro();
   const [kind, setKind] = useState<Setup["kind"]>(invited ? "online" : "computer");
   const [level, setLevel] = useState(COMPUTERS[0].id);
@@ -372,6 +437,7 @@ function Start({ invited, mine, error, onLocal, onOnline }: { invited: string | 
         </div>
       )}
       {error && <p className="tiro-errore" role="alert">{error}</p>}
+      {kind === "online" && !invited && <Open onResume={onResume} />}
       {kind === "online" ? (
         <NameForm
           button={invited ? "Entra in partita" : "Crea la partita"}

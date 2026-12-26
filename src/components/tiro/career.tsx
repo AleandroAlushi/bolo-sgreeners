@@ -23,6 +23,8 @@ export function Career({ hot }: { hot: boolean }) {
   const [record, setRecord] = useState(false);
   const count = useRef<Tally>(NOTHING);
   const here = useRef({ made: 0, missed: 0 });
+  /** le paste di questa partita sono già nella borsa */
+  const banked = useRef(true);
 
   const begin = useCallback(() => {
     const s = readSave();
@@ -34,6 +36,7 @@ export function Career({ hot }: { hot: boolean }) {
     game.goTo(1, 0);
     game.accept(true, true);
     count.current = NOTHING;
+    banked.current = false;
     here.current = { made: 0, missed: 0 };
     setTally(NOTHING);
     setStreak(0);
@@ -47,6 +50,9 @@ export function Career({ hot }: { hot: boolean }) {
     return () => {
       cancelAnimationFrame(id);
       game.accept(false);
+      // chi esce a metà si tiene quello che ha guadagnato
+      if (!banked.current && count.current.shots) writeSave((s) => finish(s, count.current).save);
+      banked.current = true;
     };
   }, [begin, game]);
 
@@ -79,6 +85,7 @@ export function Career({ hot }: { hot: boolean }) {
       if (game.busy) return;
       clearInterval(id);
       const r = finish(readSave(), count.current);
+      banked.current = true;
       writeSave(() => r.save);
       setRecord(r.record);
       game.reset();

@@ -72,7 +72,10 @@ export const startChallenge = (id: string | null, name: string, shirt: string | 
 export const handIn = (id: string, holds: number[]) => call("tiro_sfida_consegna", { p_sfida: id, p_device: device(), p_tenuti: holds }, z.number());
 export const seeChallenge = (id: string) => call("tiro_sfida_vedi", { p_sfida: id, p_device: device() }, seen);
 export const leaderboard = () => call("tiro_classifica", { p_device: device() }, z.array(ranked));
-export const forgetMe = () => call("tiro_dimentica", { p_device: device() }, z.unknown());
+export async function forgetMe() {
+  await call("tiro_dimentica", { p_device: device() }, z.unknown());
+  write("sg-tiro-partite", "");
+}
 
 const side = z.union([z.literal(0), z.literal(1)]);
 const match = z.object({
@@ -94,6 +97,10 @@ export type Match = z.infer<typeof match>;
 export const createMatch = (word: string, name: string, shirt: string | null) => call("tiro_bolo_crea", { p_parola: word, p_nome: name, p_device: device(), p_maglia: shirt }, match);
 export const joinMatch = (id: string, name: string, shirt: string | null) => call("tiro_bolo_entra", { p_id: id, p_nome: name, p_device: device(), p_maglia: shirt }, match);
 export const seeMatch = (id: string) => call("tiro_bolo_vedi", { p_id: id, p_device: device() }, match.nullable());
+/** le partite di BOLO cominciate da questo telefono, la più recente per prima */
+const MATCHES = "sg-tiro-partite";
+export const myMatches = (): string[] => (read(MATCHES) ?? "").split(",").filter((x) => /^[a-z0-9]{4,12}$/.test(x));
+export const rememberMatch = (id: string) => write(MATCHES, [id, ...myMatches().filter((x) => x !== id)].slice(0, 6).join(","));
 export const shootMatch = (m: Match, spot: number, held: number) => call("tiro_bolo_tira", { p_id: m.id, p_device: device(), p_mossa: m.mosse, p_posto: spot, p_tenuto: held }, match);
 
 export const link = (kind: "sfida" | "bolo", id: string) => `${window.location.origin}/gioco?${kind}=${id}`;
