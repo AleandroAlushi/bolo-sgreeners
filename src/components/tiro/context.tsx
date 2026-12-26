@@ -20,7 +20,7 @@ export interface Tiro {
   /** chi si è scelto; null la prima volta */
   player: Player | null;
   go(s: Screen): void;
-  listener: RefObject<Listener>;
+  listenerRef: RefObject<Listener>;
   /** veste chi tira: la maglia di un giocatore e gli oggetti di chi gioca */
   dress(who: 0 | 1, p: Player): Promise<void>;
   /** parola grande sotto il segnapunti */
@@ -34,14 +34,14 @@ export const useSave = (): Save => useSyncExternalStore(onSave, readSave, () => 
 
 /** Ascolta il campo finché la schermata è aperta. */
 export function useCourt(l: Listener) {
-  const { listener } = useTiro();
+  const { listenerRef } = useTiro();
   useEffect(() => {
-    listener.current = l;
+    listenerRef.current = l;
   });
   useEffect(
     () => () => {
-      listener.current = {};
+      listenerRef.current = {};
     },
-    [listener],
+    [listenerRef],
   );
 }

@@ -32,7 +32,7 @@ export function TiroCourt({ players }: { players: Player[] }) {
   const meter = useRef<HTMLDivElement>(null);
   const cursor = useRef<HTMLSpanElement>(null);
   const root = useRef<HTMLElement>(null);
-  const listener = useRef<Listener>({});
+  const listenerRef = useRef<Listener>({});
   const [game, setGame] = useState<Game | null>(null);
   const [fault, setFault] = useState(false);
   const [hot, setHot] = useState(false);
@@ -61,10 +61,10 @@ export function TiroCourt({ players }: { players: Player[] }) {
       {
         shot: (grade) => {
           say(T[grade], tone[grade]);
-          listener.current.shot?.(grade);
+          listenerRef.current.shot?.(grade);
         },
-        result: (s) => listener.current.result?.(s),
-        ready: () => listener.current.ready?.(),
+        result: (s) => listenerRef.current.result?.(s),
+        ready: () => listenerRef.current.ready?.(),
         windows: setWindows,
         meter: (m: MeterView) => {
           const [el, c] = [meter.current, cursor.current];
@@ -177,7 +177,7 @@ export function TiroCourt({ players }: { players: Player[] }) {
     game.view(screen === "campetti" || screen === "migliora" ? "campetto" : "mostra");
   }, [game, screen]);
 
-  const value = useMemo<Tiro | null>(() => game && { game, players, player, go: setScreen, listener, dress, say }, [game, players, player, dress, say]);
+  const value = useMemo<Tiro | null>(() => game && { game, players, player, go: setScreen, listenerRef, dress, say }, [game, players, player, dress, say]);
   const playing = MODES.includes(screen);
 
   return (

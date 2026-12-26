@@ -117,22 +117,25 @@ export function buildParts(gl: WebGL2RenderingContext): Parts {
   // ---- ponte: torri dietro al canestro, cavi che scendono ai lati, corrimano
   {
     const m = new Mesh();
-    const T = 12.5;
-    const z = back - 1.4;
+    const T = 11.4;
+    const z = back - 5;
     for (const s of [-1, 1]) {
-      m.tube([[s * 10.4, -8, z], [s * 9.4, 0, z], [s * 1.1, T, z]], 0.34, 12);
-      m.tube([[s * 5.9, 5.15, z], [0, 5.15, z]], 0.2, 10);
+      m.tube([[s * 6.4, -9, z], [s * 5, 0, z], [s * 0.42, T, z]], 0.3, 12);
+      m.tube([[s * 3.2, 4.45, z], [0, 4.45, z]], 0.17, 10);
     }
-    m.tube([[0, T - 1.6, z], [0, T + 2.4, z]], 0.24, 12);
+    m.tube([[0, T - 1.2, z], [0, T + 1.6, z]], 0.2, 12);
+    add(m, new Mesh().box(side * 2, 0.4, 14, 0.05), [0, -0.21, back - 7]);
     solid("towers", m);
     const w = new Mesh();
     for (const s of [-1, 1]) {
       const cable = (k: number): V3 => {
         const u = k / 26;
-        return [s * (1.1 + (side + 0.2 - 1.1) * Math.min(1, u * 1.5) ** 0.8), 1.6 + (T - 2.2) * (1 - u) ** 2.2, z + u * (front - z)];
+        return [s * (0.4 + (side - 0.3) * Math.min(1, u * 3.4) ** 0.75), 1.5 + (T - 1.7) * (1 - u) ** 2.6, z + u * (front - z)];
       };
-      w.tube(Array.from({ length: 27 }, (_, k) => cable(k)), 0.1, 8);
-      for (let k = 3; k < 26; k++) {
+      w.tube(Array.from({ length: 53 }, (_, k) => cable(k / 2)), 0.075, 8);
+      // gli altri cavi si aprono a ventaglio dalla cima, come nel logo
+      for (const x of [1.7, 3.4, 5.2, 7]) w.tube([[s * 0.35, T - 0.3 - x * 0.12, z], [s * x, 0.1, back - 0.4]], 0.032, 6);
+      for (let k = 5; k < 26; k++) {
         const c = cable(k);
         w.tube([c, [s * (side + 0.12), 0, c[2]]], 0.028, 5);
       }

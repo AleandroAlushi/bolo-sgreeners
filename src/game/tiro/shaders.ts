@@ -30,10 +30,10 @@ vec3 ombraCielo(){ return uLuogo==1?vec3(1.):uLuogo==0?vec3(.86,.95,1.08):uLuogo
 float lampada(vec2 p,float m){ float z=mod(p.y+1.2,4.5)-2.25, x=abs(p.x)-3.4; return smoothstep(m,-m,abs(x)-.95)*smoothstep(m,-m,abs(z)-.2); }
 float sulMuro(float y,float lato){ return mix(.5,1.12,smoothstep(TY,3.6,y))*mix(.62,1.,smoothstep(0.,1.5,y))*mix(.72,1.,smoothstep(0.,1.4,lato)); }
 vec3 foto(vec3 d){ // Bologna al tramonto, larga quanto serve: ai lati si specchia
-  float a=atan(d.x,-d.z)/1.25+.5, e=atan(d.y,length(d.xz)); float u=abs(mod(a+1.,2.)-1.);
-  float v=.36-e/.95; vec3 c=lin(textureGrad(tFoto,vec2(u,clamp(v,.015,.985)),vec2(.0009,0.),vec2(0.,.0009)).rgb);
+  float a=atan(d.x,-d.z)/.98+.5, e=atan(d.y,length(d.xz))-.155; float u=abs(mod(a+1.,2.)-1.);
+  float v=.36-e/.75; vec3 c=lin(textureGrad(tFoto,vec2(u,clamp(v,.015,.985)),vec2(.0007,0.),vec2(0.,.0007)).rgb);
   // sopra la foto il cielo continua, sempre più viola
-  vec3 alto=mix(vec3(.62,.3,.12),vec3(.1,.07,.15),smoothstep(.3,1.1,e)); return mix(c,alto+vec3(.12,.05,.02)*nubi(d.xz/max(d.y,.1)*1.3),smoothstep(.17,.42,e)); }
+  vec3 alto=mix(vec3(.62,.3,.12),vec3(.1,.07,.15),smoothstep(.3,1.1,e)); return mix(c,alto+vec3(.12,.05,.02)*nubi(d.xz/max(d.y,.1)*1.3),smoothstep(.12,.36,e)); }
 vec3 cielo(vec3 d){
   if(uLuogo==0){ float e=max(d.y,0.); vec3 c=mix(vec3(.72,.76,.78),vec3(.26,.42,.66),smoothstep(0.,.7,e)); float n=nubi(d.xz/max(d.y+.12,.1)*1.1); return mix(c,vec3(.86,.85,.83)*(.75+.3*n),smoothstep(.42,.72,n)*.8); }
   if(uLuogo==2){
@@ -87,14 +87,14 @@ void main(){
       vec2 t=p-vec2(2.6,5.1); b*=1.-.4*smoothstep(.04,-.02,max(abs(t.x+.3*rum(p*3.))-1.5,abs(t.y)-1.1)); float cr=crepe(p*.42); b*=1.-.75*smoothstep(.03,.0,cr)*smoothstep(.45,.6,rum(p*.3+4.));
       b=mix(b,vec3(.05,.16,.11),area*.5*smoothstep(.28,.55,nubi(p*1.7+2.))); k=righe(p,.033)*smoothstep(.3,.52,nubi(p*3.1))*.86; }
     else if(uLuogo==2){ // terra battuta chiara, con i sassolini e le righe di calce
-      float m=nubi(p*.8), g=rum(p*26.); b=mix(vec3(.5,.27,.13),vec3(.66,.42,.24),m); b*=.86+.24*g*fine+.12*rum(p*7.); float s=h2(floor(p*22.)); b=mix(b,vec3(.72,.66,.56),step(.985,s)*fine); b*=mix(1.,.82,area);
+      float m=nubi(p*.8), g=rum(p*26.); b=mix(vec3(.5,.27,.13),vec3(.66,.42,.24),m); b*=.86+.24*g*fine+.12*rum(p*7.); vec2 si=floor(p*17.), sf=fract(p*17.)-.5; float s=h2(si); b=mix(b,mix(vec3(.72,.66,.56),vec3(.4,.33,.26),h2(si+5.)),smoothstep(.3*h2(si+2.)+.08,.02,length(sf+vec2(h2(si+7.)-.5,h2(si+8.)-.5)*.5))*step(.955,s)*fine); b*=mix(1.,.82,area);
       k=righe(p,.036)*smoothstep(.16,.42,nubi(p*5.))*.92; riga1=vec3(.95,.93,.88); b=mix(b,vec3(.33,.33,.16)*(.7+.6*rum(p*18.)),smoothstep(7.9,8.6,abs(p.x)+rum(p*1.6)*.9)); }
     else if(uLuogo==3){ // terrazza di cotto
       vec2 q=p/.42, i=floor(q), f=abs(fract(q)-.5); float fuga=smoothstep(.485-min(.2,fwidth(q.x)),.5,max(f.x,f.y)); float t=h2(i); b=mix(vec3(.3,.105,.05),vec3(.46,.19,.09),t)*(.8+.35*rum(p*9.)); b=mix(b,vec3(.2,.17,.15),fuga*.75); b*=.8+.35*nubi(p*.6);
       b=mix(b,vec3(.03,.1,.07),area*.62); k=righe(p,.03)*.88; lucido=.22; }
     else { // le assi del ponte, verniciate dal verde all'arancio come nella pagina delle stagioni
       float z=p.y/.62, i=floor(z); vec2 q=vec2(p.x*.42+h2(vec2(i,1.))*7.,fract(z)*.32+h2(vec2(i,2.))); vec3 l=lin(texture(tTex,q.yx).rgb); float u=clamp((p.y+2.)/17.,0.,1.);
-      vec3 t=u<.5?mix(vec3(.85,.16,.015),vec3(.82,.36,.02),u*2.):mix(vec3(.82,.36,.02),vec3(.05,.27,.045),u*2.-1.); float ver=smoothstep(.2,.42,texture(tTex,q.yx*1.7+.3).g*.7+.25*rum(p*3.)); b=mix(l*.8,t*(.42+1.1*dot(l,vec3(.6))),ver*.86);
+      vec3 t=u<.42?mix(vec3(.62,.115,.02),vec3(.6,.24,.02),u/.42):mix(vec3(.6,.24,.02),vec3(.035,.2,.04),smoothstep(.42,.8,u)); float ver=smoothstep(.2,.42,texture(tTex,q.yx*1.7+.3).g*.7+.25*rum(p*3.)); b=mix(l*.8,t*(.42+1.1*dot(l,vec3(.6))),ver*.86);
       float f=min(fract(z),1.-fract(z)); b*=mix(.16,1.,smoothstep(.0,.05+fwidth(z),f)); b*=.82+.3*h2(vec2(i,5.)); b=mix(b,b*vec3(.3,.42,.36),area*.6); k=righe(p,.03)*.9; lucido=.32; }
     b=mix(b,riga1*(.86+.14*rum(p*14.)),k);
     float luce; vec3 col;

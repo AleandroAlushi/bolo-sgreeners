@@ -10,10 +10,10 @@ language sql immutable set search_path = ''
 as $$
   select t.tempo, t.perfetto, t.buono, t.valore
   from (values
-    (0, 540, 58, 150, 2),
-    (1, 620, 46, 130, 3),
-    (2, 700, 36, 112, 5),
-    (3, 820, 25, 85, 9)
+    (0, 540, 40, 105, 2),
+    (1, 620, 32, 88, 3),
+    (2, 700, 25, 74, 5),
+    (3, 820, 17, 56, 9)
   ) as t(id, tempo, perfetto, buono, valore)
   where t.id = d;
 $$;

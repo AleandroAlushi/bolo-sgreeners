@@ -2,10 +2,10 @@
   "nome": "Solo retina",
   "moneta": { "una": "pasta", "tante": "paste" },
   "distanze": [
-    { "id": "sotto", "nome": "Sotto", "metri": 1.7, "tempo": 0.54, "perfetto": 0.058, "buono": 0.15, "valore": 2, "angoli": [0, 40, -40, 65, -65] },
-    { "id": "media", "nome": "Media", "metri": 4.6, "tempo": 0.62, "perfetto": 0.046, "buono": 0.13, "valore": 3, "angoli": [0, 34, -34, 60, -60] },
-    { "id": "tre", "nome": "Da tre", "metri": 7.1, "tempo": 0.7, "perfetto": 0.036, "buono": 0.112, "valore": 5, "angoli": [0, 32, -32, 58, -58] },
-    { "id": "meta", "nome": "Metà campo", "metri": 12.4, "tempo": 0.82, "perfetto": 0.025, "buono": 0.085, "valore": 9, "angoli": [0, 14, -14, 26, -26] }
+    { "id": "sotto", "nome": "Sotto", "metri": 1.7, "tempo": 0.54, "perfetto": 0.04, "buono": 0.105, "valore": 2, "angoli": [0, 40, -40, 65, -65] },
+    { "id": "media", "nome": "Media", "metri": 4.6, "tempo": 0.62, "perfetto": 0.032, "buono": 0.088, "valore": 3, "angoli": [0, 34, -34, 60, -60] },
+    { "id": "tre", "nome": "Da tre", "metri": 7.1, "tempo": 0.7, "perfetto": 0.025, "buono": 0.074, "valore": 5, "angoli": [0, 32, -32, 58, -58] },
+    { "id": "meta", "nome": "Metà campo", "metri": 12.4, "tempo": 0.82, "perfetto": 0.017, "buono": 0.056, "valore": 9, "angoli": [0, 14, -14, 26, -26] }
   ],
   "fuoco": { "perfettiDiFila": 3, "secondi": 10, "moltiplica": 2 },
   "carriera": {
@@ -18,7 +18,7 @@
   "campetti": [
     { "id": "cortile", "nome": "Il cortile", "testo": "Asfalto, panni stesi e un ferro duro come il marmo. Si comincia tutti da qui.", "prezzo": 0, "moltiplica": 1, "variante": { "nome": "Ferro rigido", "testo": "La zona gialla è più stretta", "buono": 0.78 } },
     { "id": "palestra", "nome": "La palestra di casa", "testo": "Mattoni, resina verde e ringhiera rossa. Qui conosci ogni riga per terra.", "prezzo": 500, "moltiplica": 1.4, "variante": { "nome": "Fattore campo", "testo": "La zona verde è più larga", "perfetto": 1.12 } },
-    { "id": "itaca", "nome": "Itaca", "testo": "Il campetto di J, davanti al mare. Polifemo non c'è, il vento sì.", "prezzo": 1800, "moltiplica": 1.9, "variante": { "nome": "Vento", "testo": "Il momento giusto cambia a ogni tiro", "vento": 0.075 } },
+    { "id": "itaca", "nome": "Itaca", "testo": "Il campetto di J, davanti al mare. Polifemo non c'è, il vento sì.", "prezzo": 1800, "moltiplica": 1.9, "variante": { "nome": "Vento", "testo": "Il momento giusto cambia a ogni tiro", "vento": 0.07 } },
     { "id": "tetti", "nome": "I tetti di Bologna", "testo": "Si tira al tramonto, con San Petronio che guarda.", "prezzo": 4500, "moltiplica": 2.5, "variante": { "nome": "Luce della sera", "testo": "A metà salita il pallone della guida sparisce", "buio": 0.52 } },
     { "id": "ponte", "nome": "Il ponte degli Sgreeners", "testo": "Quello del logo. Ci arriva solo chi se l'è guadagnato.", "prezzo": 11000, "moltiplica": 3.5, "variante": { "nome": "Il ponte oscilla", "testo": "Le zone si muovono mentre carichi il tiro", "oscilla": 0.06 } }
   ],
@@ -75,9 +75,9 @@
     "parola": "BOLO",
     "parole": ["BOLO", "GREEN", "SGREENERS"],
     "computer": [
-      { "id": "facile", "nome": "Facile", "errore": 0.15, "distanze": ["sotto", "media"] },
-      { "id": "medio", "nome": "Medio", "errore": 0.1, "distanze": ["sotto", "media", "tre"] },
-      { "id": "difficile", "nome": "Difficile", "errore": 0.07, "distanze": ["media", "tre", "meta"] }
+      { "id": "facile", "nome": "Facile", "errore": 0.09, "distanze": ["sotto", "media"] },
+      { "id": "medio", "nome": "Medio", "errore": 0.066, "distanze": ["sotto", "media", "tre"] },
+      { "id": "difficile", "nome": "Difficile", "errore": 0.044, "distanze": ["media", "tre", "meta"] }
     ]
   },
   "sfida": { "tiri": 10 },

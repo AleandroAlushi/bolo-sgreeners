@@ -640,7 +640,7 @@ export class Game {
     // nei menu si guarda chi tira da vicino, girando piano; sta nella metà alta, sotto c'è il pannello
     const o = smooth(clamp(this.orbit));
     const w = ((this.angle + 24 * Math.sin(this.calm ? 0.4 : this.clock * 0.22)) * Math.PI) / 180;
-    const back = tall ? 4.3 : 4.6;
+    const back = tall ? 5.1 : 4.6;
     const t = smooth(clamp(this.tour));
     const v = 0.34 + 0.16 * Math.sin(this.calm ? 0 : this.clock * 0.2);
     const eye3: V3 = [Math.sin(v) * (tall ? 9.4 : 8), 2.1, Math.cos(v) * (tall ? 9.4 : 8)];
@@ -648,7 +648,7 @@ export class Game {
     const lookA: V3 = [place[0] - Math.sin(w) * 2, 1.62, place[2] - Math.cos(w) * 2];
     const eye2 = mix3(eyeA, eye3, t);
     const look2 = mix3(lookA, [0, 2.35, -1], t);
-    return { eye: mix3(eye, eye2, o), look: mix3(look, look2, o), fov: fov + ((tall ? 50 : 40) * (Math.PI / 180) - fov) * o, sx: shot.sx * (1 - o) - (tall ? 0 : 0.42 * o), sy: sy + ((tall ? 0.5 : 0.05) - sy) * o };
+    return { eye: mix3(eye, eye2, o), look: mix3(look, look2, o), fov: fov + ((tall ? 50 : 40) * (Math.PI / 180) - fov) * o, sx: shot.sx * (1 - o) - (tall ? 0 : 0.42 * o), sy: sy + ((tall ? 0.53 : 0.05) - sy) * o };
   }
 
   /** solo in sviluppo, per le prove automatiche */
