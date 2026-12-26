@@ -14,7 +14,7 @@ export const metadata: Metadata = {
  * notifiche (push_subscriptions), login e profili (Supabase Auth, profiles; Google; email inviate da Gmail),
  * Vercel Web Analytics, Microsoft Clarity.
  */
-const UPDATED = "14 dicembre 2026";
+const UPDATED = "26 dicembre 2026";
 const OWNER = "Aleandro Alushi";
 const EMAIL = "aleandroalushi@gmail.com";
 
@@ -103,7 +103,6 @@ export default function PrivacyPage() {
         </p>
         <ul>
           <li>i cookie dell&apos;accesso, se entri nel tuo profilo o nell&apos;area riservata;</li>
-          <li>un cookie che ricorda per qualche ora lo sblocco delle statistiche a fine partita;</li>
           <li>
             la memoria del browser (localStorage) per ricordare le novità già viste, il nome e il codice della chat, i
             minigiochi sbloccati e la tua scelta sui cookie.

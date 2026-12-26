@@ -7,7 +7,6 @@ import { sceneGames } from "@/components/scene/games";
 import { Roll } from "@/components/scene/roll";
 import { SeasonBridge } from "@/components/scene/season-bridge";
 import { LeaderList } from "@/components/stats";
-import { StatsGate } from "@/components/stats-lock";
 import { EmptyState, MoreLink, SectionTitle, StatCard } from "@/components/ui";
 import { getSeasonMatches, type MatchView } from "@/lib/data/matches";
 import { resolveSeason } from "@/lib/data/params";
@@ -128,9 +127,7 @@ async function Overview({ params }: { params: Promise<{ stagione: string }> }) {
           <SectionTitle action={<MoreLink href={`${base}/statistiche`}>Statistiche</MoreLink>}>
             I migliori
           </SectionTitle>
-          <StatsGate>
-            <LeaderList defs={leaderDefs} rows={rows} players={stats.players} busts={5} />
-          </StatsGate>
+          <LeaderList defs={leaderDefs} rows={rows} players={stats.players} busts={5} />
         </section>
       )}
       </div>

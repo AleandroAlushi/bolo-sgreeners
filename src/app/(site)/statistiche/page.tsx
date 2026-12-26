@@ -5,7 +5,6 @@ import { ALL_TIME, SeasonSelector } from "@/components/navigation";
 import { TeamRecords } from "@/components/records";
 import { Court } from "@/components/scene/court";
 import { StatsExplorer } from "@/components/stats-explorer";
-import { StatsGate } from "@/components/stats-lock";
 import { EmptyState, SectionTitle } from "@/components/ui";
 import { getSeasonRoster } from "@/lib/data/players";
 import { getSeasons } from "@/lib/data/seasons";
@@ -88,9 +87,7 @@ export default function AllTimeStatsPage() {
         <Header />
       </Suspense>
       <Suspense fallback={<LoadingBlock rows={6} />}>
-        <StatsGate>
-          <Stats />
-        </StatsGate>
+        <Stats />
       </Suspense>
     </>
   );

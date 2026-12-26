@@ -15,9 +15,7 @@ import {
   type LiveRosterEntry,
   type LiveSummary,
 } from "@/lib/live/engine";
-import { lockedUntil, UNLOCK_HINT_COOKIE } from "@/lib/live/stats-lock-shared";
 import { browserClient } from "@/lib/supabase/browser";
-import { ReleaseStatsButton, StatsUnlockCard } from "../stats-unlock";
 import { Roll } from "../scene/roll";
 import { cx } from "../ui";
 import { LiveChat } from "./live-chat";
@@ -34,8 +32,6 @@ interface LiveGameRow {
   clock_updated_at: string;
   roster: unknown;
   chat_open?: boolean;
-  finished_at?: string | null;
-  stats_released_at?: string | null;
 }
 
 const POLL_LIVE_MS = 5000;
@@ -108,12 +104,8 @@ export function useLiveGame(matchId: string | null, matchDate: string | null) {
 
 export function LiveMatch({ matchId, matchDate, ownName, opponentName, ownIsHome }: { matchId: string; matchDate: string | null; ownName: string; opponentName: string; ownIsHome: boolean }) {
   const { game, roster, remaining, summary: s } = useLiveGame(matchId, matchDate);
-  // finita e non ancora sbloccata per tutti: tabellino nascosto a chi non ha la password (components/stats-lock.tsx)
-  const [unlocked, setUnlocked] = useState(() => typeof document !== "undefined" && document.cookie.includes(`${UNLOCK_HINT_COOKIE}=1`));
-  const [released, setReleased] = useState(false);
   if (!game || !s || game.status === "saved") return null;
   const live = game.status === "live";
-  const locked = !live && !released && lockedUntil(game.finished_at, game.stats_released_at) !== null;
   const sides = [
     { name: ownName, score: s.score.own, own: true },
     { name: opponentName, score: s.score.opp, own: false },
@@ -163,19 +155,12 @@ export function LiveMatch({ matchId, matchDate, ownName, opponentName, ownIsHome
         nowT={elapsed(game.period, live ? remaining : 0, game.periods, game.period_seconds)}
       />
 
-      {locked && !unlocked ? (
-        <StatsUnlockCard onUnlocked={() => setUnlocked(true)} />
-      ) : (
-        <>
-          {locked && <ReleaseStatsButton onReleased={() => setReleased(true)} />}
-          <h3 className="display pt-2 text-4xl leading-none">Tabellino</h3>
-          <div className="pannello">
-            <LiveBoxScore s={s} roster={roster} />
-          </div>
+      <h3 className="display pt-2 text-4xl leading-none">Tabellino</h3>
+      <div className="pannello">
+        <LiveBoxScore s={s} roster={roster} />
+      </div>
 
-          <Comparison s={s} ownName={ownName} opponentName={opponentName} />
-        </>
-      )}
+      <Comparison s={s} ownName={ownName} opponentName={opponentName} />
     </section>
   );
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense, ViewTransition } from "react";
+import { Suspense } from "react";
 import { LoadingBlock } from "@/components/loading";
 import { PlayerAvatar } from "@/components/player";
 import { PhotoButton, PhotoViewer } from "@/components/photo-viewer";
@@ -11,7 +11,6 @@ import { TeamOnlyBirthday } from "@/components/team-only";
 import { jerseyName } from "@/components/scene/jersey";
 import { JerseyFlip } from "@/components/scene/jersey-flip";
 import { GameLog } from "@/components/stats";
-import { StatsGate } from "@/components/stats-lock";
 import { PlayerTotals } from "@/components/stats-explorer";
 import { Badge, EmptyState, SectionTitle, StatCard, cx } from "@/components/ui";
 import { getPlayerProfile, getPlayers } from "@/lib/data/players";
@@ -116,7 +115,6 @@ async function Profile({ params }: { params: Promise<{ slug: string }> }) {
         since={seasonItems.length ? `Sgreener dal ${seasonItems[0].season_slug}` : null}
         front={
           photos.length > 0 ? (
-            <ViewTransition name={`giocatore-${player.slug}`} share="via-foto" default="none">
             <PhotoButton index={photos.length - 1} label={`Apri in grande ${fullName}`} className="gira-foto">
               {photos.at(-1)!.season_video_path ? (
                 <LoopVideo src={mediaOf(photos.at(-1)!).url} poster={videoPosterUrl(photos.at(-1)!.season_video_path) ?? undefined} />
@@ -125,7 +123,6 @@ async function Profile({ params }: { params: Promise<{ slug: string }> }) {
                 <img src={mediaOf(photos.at(-1)!).url} alt={fullName} draggable={false} />
               )}
             </PhotoButton>
-            </ViewTransition>
           ) : (
             <span className="gira-foto gira-vuota">
               <PlayerAvatar name={fullName} photoPath={avatarPath} crop={avatarCrop} size={220} />
@@ -243,9 +240,7 @@ async function Profile({ params }: { params: Promise<{ slug: string }> }) {
       </div>
       </PhotoViewer>
 
-      {/* statistiche bloccate dopo la partita finché non si sbloccano per tutti (components/stats-lock.tsx) */}
-      <StatsGate>
-        <div className="space-y-10">
+      <div className="space-y-10">
         {career ? (
           <section>
             <SectionTitle eyebrow="Carriera con i Bolo Sgreeners">I numeri</SectionTitle>
@@ -303,8 +298,7 @@ async function Profile({ params }: { params: Promise<{ slug: string }> }) {
             <GameLog lines={gameLog} names={names} />
           </section>
         )}
-        </div>
-      </StatsGate>
+      </div>
     </div>
   );
 }

@@ -114,7 +114,7 @@ solo aprendo la pagina direttamente.
 
 ## Movimento
 
-- Cambiando pagina la stanza resta ferma e scorre solo il contenuto (`page-motion.tsx`).
+- Cambiando pagina la stanza resta ferma: la pagina vecchia sparisce, quella nuova entra (`page-motion.tsx`). La direzione è `data-verso="avanti"` o `"indietro"` sul link.
 - Si animano solo `transform` e `opacity`. Una cosa che si muove per pagina, il resto calmo.
 - **Testi e numeri non spariscono mai scorrendo**: allo scorrimento si muovono solo barre e grafici.
 - Con "Riduci movimento" le animazioni si spengono: ogni animazione nuova va aggiunta in fondo a `scene.css`.

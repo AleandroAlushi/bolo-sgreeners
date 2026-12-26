@@ -74,7 +74,7 @@ export function BottomNavView({ seasonSlug, pathname: given }: { seasonSlug: str
         )}
         {items.map((it, i) => (
           <li key={it.label}>
-            <Link href={it.href} aria-current={i === active ? "page" : undefined} transitionTypes={active < 0 || i === active ? undefined : [i > active ? "avanti" : "indietro"]}>
+            <Link href={it.href} aria-current={i === active ? "page" : undefined} data-verso={active < 0 || i === active ? undefined : i > active ? "avanti" : "indietro"}>
               {it.icon}
               {it.label}
             </Link>
