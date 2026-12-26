@@ -1,103 +1,109 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Ball, ballFrame } from "@/components/scene/ball";
 import { shirtArt } from "@/components/scene/shirt-art";
 import { lessMotion } from "@/components/scene/use-scene";
-import { CONFIG, DISTANCES, METER, type Distance } from "@/game/tiro/config";
-import { Game, type Hud, type MeterView } from "@/game/tiro/game";
+import { courtOf, type Player } from "@/game/tiro/career";
+import { CONFIG, DISTANCES, ITEMS, byId, type Distance } from "@/game/tiro/config";
+import { Game, type MeterView } from "@/game/tiro/game";
+import { hex, type Look } from "@/game/tiro/render";
+import { readSave, writeSave } from "@/game/tiro/save";
 import type { Grade } from "@/game/tiro/sim";
+import type { V3 } from "@/components/scene/gl";
+import { Bolo } from "./bolo";
+import { Career } from "./career";
+import { Challenge } from "./challenge";
+import { TiroContext, useSave, type Listener, type Screen, type Tiro } from "./context";
+import { Menu } from "./menu";
+import { METER_H, METER_W, Meter, Paste, meterPoint, meterTurn } from "./parts";
+import { Courts, Players, Shop, Upgrades, Wardrobe } from "./sheets";
 
-export interface Shooter {
-  name: string;
-  number: string | null;
+const MODES: Screen[] = ["carriera", "bolo", "sfida"];
+/** dove si apre il gioco: un link di sfida porta dritto lì */
+function firstScreen(): Screen {
+  const q = new URLSearchParams(window.location.search);
+  return q.has("sfida") ? "sfida" : q.has("bolo") ? "bolo" : "menu";
 }
 
-/** la guida: un arco che sale accanto a chi tira. Raggio, apertura e misure del disegno, in pixel */
-const R = 128;
-const OPEN = 104;
-const [W, H] = [96, 236];
-const point = (u: number) => {
-  const a = ((OPEN / 2 - u * OPEN) * Math.PI) / 180;
-  return [W - 30 - R + Math.cos(a) * R, H / 2 + Math.sin(a) * R];
-};
-const arc = (a: number, b: number) => {
-  const [p, q] = [point(a), point(b)];
-  return `M${p[0].toFixed(2)} ${p[1].toFixed(2)}A${R} ${R} 0 0 0 ${q[0].toFixed(2)} ${q[1].toFixed(2)}`;
-};
-
-function Meter({ d }: { d: Distance }) {
-  const full = d.tempo * METER;
-  const zone = (half: number) => arc((d.tempo - half) / full, Math.min(1, (d.tempo + half) / full));
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H}>
-      <path className="tiro-canale" d={arc(0, 1)} />
-      <path className="tiro-fondo" d={arc(0, 1)} />
-      <path className="tiro-buono" d={zone(d.buono)} />
-      <path className="tiro-perfetto" d={zone(d.perfetto)} />
-    </svg>
-  );
-}
-
-export function TiroCourt({ shooter }: { shooter: Shooter }) {
+export function TiroCourt({ players }: { players: Player[] }) {
   const stage = useRef<HTMLDivElement>(null);
   const meter = useRef<HTMLDivElement>(null);
   const cursor = useRef<HTMLSpanElement>(null);
-  const flame = useRef<HTMLSpanElement>(null);
-  const game = useRef<Game | null>(null);
-  const [state, setState] = useState<"carica" | "pronto" | "niente">("carica");
-  const [hud, setHud] = useState<Hud>({ shots: 0, made: 0, streak: 0, hot: 0, onFire: false });
-  const [word, setWord] = useState<{ grade: Grade; n: number } | null>(null);
-  const [distance, setDistance] = useState<Distance>(DISTANCES[1]);
+  const root = useRef<HTMLElement>(null);
+  const listener = useRef<Listener>({});
+  const [game, setGame] = useState<Game | null>(null);
+  const [fault, setFault] = useState(false);
+  const [hot, setHot] = useState(false);
+  const [word, setWord] = useState<{ text: string; tone: string; small?: string; n: number } | null>(null);
+  const [windows, setWindows] = useState<Distance>(DISTANCES[1]);
   const [muted, setMuted] = useState(false);
+  const [screen, setScreen] = useState<Screen>(firstScreen);
+  const save = useSave();
+  const player = players.find((p) => p.slug === save.giocatore) ?? null;
 
+  const say = useCallback((text: string, tone: "bene" | "male" | "oro", small?: string) => setWord((w) => ({ text, tone, small, n: (w?.n ?? 0) + 1 })), []);
+
+  // ---- il campo: si costruisce una volta sola
   useEffect(() => {
     const box = stage.current!;
     // un foglio nuovo ogni volta: uno già chiuso non si può riaprire
     const canvas = document.createElement("canvas");
     canvas.setAttribute("aria-hidden", "true");
     box.prepend(canvas);
-    let n = 0;
     let gone = false;
+    let burning = false;
+    const T = CONFIG.testi;
+    const tone: Record<Grade, "bene" | "male" | "oro"> = { perfetto: "bene", buono: "oro", presto: "male", tardi: "male" };
     const g = Game.create(
       canvas,
       {
-        hud: setHud,
-        shot: (grade) => setWord({ grade, n: ++n }),
-        result: () => {},
-        distance: setDistance,
+        shot: (grade) => {
+          say(T[grade], tone[grade]);
+          listener.current.shot?.(grade);
+        },
+        result: (s) => listener.current.result?.(s),
+        ready: () => listener.current.ready?.(),
+        windows: setWindows,
         meter: (m: MeterView) => {
           const [el, c] = [meter.current, cursor.current];
           if (!el || !c) return;
           el.dataset.vista = m.show ? "si" : "no";
           el.dataset.esito = m.grade ?? "";
-          // sempre dentro lo schermo
-          const x = Math.min(window.innerWidth - W - 4, Math.max(4, m.x));
-          el.style.transform = `translate(${x.toFixed(1)}px, ${(m.y - H / 2).toFixed(1)}px)`;
-          const [px, py] = point(m.u);
+          if (!m.show) return;
+          const small = Math.min(1, window.innerHeight / 680);
+          const x = Math.min(window.innerWidth - METER_W * small - 4, Math.max(4, m.x));
+          el.style.transform = `translate(${x.toFixed(1)}px, ${(m.y - (METER_H * small) / 2).toFixed(1)}px) scale(${small.toFixed(3)})`;
+          el.querySelector("g")?.setAttribute("transform", meterTurn(m.shift));
+          const [px, py] = meterPoint(m.u);
           c.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px)`;
+          c.style.opacity = String(m.light);
           (c.firstElementChild as HTMLElement).style.setProperty("--f", String(ballFrame(m.u * 420)));
         },
-        fire: (left) => flame.current?.style.setProperty("--resta", left.toFixed(3)),
+        fire: (left) => {
+          if (left > 0) root.current?.style.setProperty("--resta", left.toFixed(3));
+          if (left > 0 !== burning) setHot((burning = left > 0));
+        },
       },
       lessMotion(),
     );
     const ready = async () => {
-      if (!g) return setState("niente");
-      game.current = g;
+      if (!g) return setFault(true);
       setMuted(g.sound.muted);
-      const [back, front] = await Promise.all([shirtArt({ kind: "canotta", name: shooter.name, number: shooter.number }), shirtArt({ kind: "canotta", name: "", number: null })]);
+      const s = readSave();
+      const [front] = await Promise.all([shirtArt({ kind: "canotta", name: "", number: null }), g.scenery(s.campetto, courtOf(s))]);
       if (gone) return;
-      await g.dress(back, front);
+      await g.front(front);
       if (gone) return;
       g.start();
-      setState("pronto");
+      setGame(g);
       if (process.env.NODE_ENV === "development") (window as unknown as { __tiro: Game }).__tiro = g;
     };
     void ready();
 
-    const isSpace = (e: KeyboardEvent) => e.code === "Space" && !(e.target as HTMLElement).closest?.("a, .tiro-comandi, .tiro-testa");
+    // la barra spaziatrice tira, tranne quando si sta usando un pulsante o un campo
+    const isSpace = (e: KeyboardEvent) => e.code === "Space" && !(e.target as HTMLElement).closest?.("a, input, select, .tiro-foglio, .tiro-testa, .tiro-comandi, .tiro-menu");
     const down = (e: KeyboardEvent) => {
       if (!isSpace(e)) return;
       e.preventDefault();
@@ -108,9 +114,12 @@ export function TiroCourt({ shooter }: { shooter: Shooter }) {
       e.preventDefault();
       g?.release(e.timeStamp);
     };
+    let running = false;
     const pause = () => {
-      if (document.hidden) g?.stop();
-      else if (game.current) g?.start();
+      if (document.hidden) {
+        g?.stop();
+        running = true;
+      } else if (running) g?.start();
     };
     const leave = () => g?.cancel();
     window.addEventListener("keydown", down);
@@ -123,78 +132,101 @@ export function TiroCourt({ shooter }: { shooter: Shooter }) {
       window.removeEventListener("keyup", up);
       window.removeEventListener("blur", leave);
       document.removeEventListener("visibilitychange", pause);
-      game.current = null;
+      setGame(null);
       g?.destroy();
       canvas.remove();
     };
-  }, [shooter.name, shooter.number]);
+  }, [say]);
 
-  const T = CONFIG.testi;
+  const away = save.indossa.divisa === "bianca";
+  const dress = useCallback(
+    async (who: 0 | 1, p: Player) => {
+      const art = await shirtArt({ kind: "canotta", name: p.shirt, number: p.number, away: who === 0 ? away : !away });
+      game?.dress(who, art);
+    },
+    [game, away],
+  );
+
+  // ---- chi tira e cosa indossa
+  const shown = player ?? players[0];
+  useEffect(() => {
+    if (game && shown && !MODES.includes(screen)) void dress(0, shown);
+  }, [game, shown, dress, screen]);
+  const { pallone, scarpe, testa } = save.indossa;
+  useEffect(() => {
+    if (!game) return;
+    const pair = (id: string): [V3, V3] | null => {
+      const c = byId(ITEMS, id).colori;
+      return c && c.length > 1 ? [hex(c[0]), hex(c[1])] : null;
+    };
+    const look: Look = { ball: pallone === "cuoio" ? [[0.62, 0.185, 0.035], [0.018, 0.014, 0.012]] : pair(pallone)!, shoes: pair(scarpe), head: testa };
+    game.wear(look);
+  }, [game, pallone, scarpe, testa]);
+
+  // ---- il campetto con i suoi miglioramenti: sfide e BOLO decidono da sole
+  const court = JSON.stringify(courtOf(save));
+  useEffect(() => {
+    if (game && screen !== "sfida") void game.scenery(save.campetto, JSON.parse(court));
+  }, [game, save.campetto, court, screen]);
+  useEffect(() => {
+    if (!game || MODES.includes(screen)) return;
+    game.accept(false);
+    game.reset();
+    game.who(0);
+    game.goTo(1, 0);
+    game.view(screen === "campetti" || screen === "migliora" ? "campetto" : "mostra");
+  }, [game, screen]);
+
+  const value = useMemo<Tiro | null>(() => game && { game, players, player, go: setScreen, listener, dress, say }, [game, players, player, dress, say]);
+  const playing = MODES.includes(screen);
+
   return (
-    <main className="tiro" data-fuoco={hud.onFire ? "" : undefined}>
-      <div ref={stage} className="tiro-scena" data-stato={state} />
+    <main ref={root} className="tiro" data-fuoco={hot ? "" : undefined} data-schermata={screen}>
+      <div ref={stage} className="tiro-scena" data-stato={game ? "pronto" : "carica"} />
       {/* tutta la palestra è il pulsante */}
       <button
         type="button"
         className="tiro-tocco"
-        aria-label={`${T.aiuto}. Da tastiera, tieni premuta la barra spaziatrice.`}
-        disabled={state !== "pronto"}
+        aria-label={`${CONFIG.testi.aiuto}. Da tastiera, tieni premuta la barra spaziatrice.`}
+        disabled={!game || !playing}
         onPointerDown={(e) => {
           if (e.button !== 0 || !e.isPrimary) return;
           e.currentTarget.setPointerCapture(e.pointerId);
-          game.current?.press(e.timeStamp);
+          game?.press(e.timeStamp);
         }}
-        onPointerUp={(e) => e.isPrimary && game.current?.release(e.timeStamp)}
-        onPointerCancel={() => game.current?.cancel()}
+        onPointerUp={(e) => e.isPrimary && game?.release(e.timeStamp)}
+        onPointerCancel={() => game?.cancel()}
         onContextMenu={(e) => e.preventDefault()}
       />
       <div ref={meter} className="tiro-guida" data-vista="no" aria-hidden>
-        <Meter d={distance} />
+        <Meter d={windows} />
         <span ref={cursor}>
           <Ball size={30} />
         </span>
       </div>
 
-      <header className="tiro-testa">
-        <Link href="/" aria-label="Esci dal gioco" className="tiro-tasto press">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" aria-hidden>
-            <path d="M6 6l12 12M18 6L6 18" />
-          </svg>
-        </Link>
-        <dl className="tiro-punti">
-          <div>
-            <dt>Canestri</dt>
-            <dd className="display">
-              {hud.made}
-              <small>/{hud.shots}</small>
-            </dd>
-          </div>
-          <div>
-            <dt>Di fila</dt>
-            <dd className="display">{hud.streak}</dd>
-          </div>
-          <div className="tiro-perfetti" data-acceso={hud.onFire ? "" : undefined}>
-            <dt>{hud.onFire ? T.fuoco : "Perfetti"}</dt>
-            <dd>
-              {hud.onFire ? (
-                <span ref={flame} className="tiro-miccia" />
-              ) : (
-                <span className="tiro-tacche" role="img" aria-label={`${hud.hot} di ${CONFIG.fuoco.perfettiDiFila} per andare on fire`}>
-                  {Array.from({ length: CONFIG.fuoco.perfettiDiFila }, (_, i) => (
-                    <i key={i} data-piena={i < hud.hot ? "" : undefined} />
-                  ))}
-                </span>
-              )}
-            </dd>
-          </div>
-        </dl>
+      <div className="tiro-angoli">
+        {playing ? (
+          <button type="button" className="tiro-tasto press" aria-label="Torna al menu" onClick={() => setScreen("menu")}>
+            <Cross />
+          </button>
+        ) : (
+          <Link href="/" aria-label="Esci dal gioco" className="tiro-tasto press">
+            <Cross />
+          </Link>
+        )}
+        {!playing && game && (
+          <span className="tiro-borsa">
+            <Paste n={save.paste} />
+          </span>
+        )}
         <button
           type="button"
           className="tiro-tasto press"
           aria-pressed={!muted}
           aria-label="Suoni"
           onClick={() => {
-            game.current?.sound.mute(!muted);
+            game?.sound.mute(!muted);
             setMuted(!muted);
           }}
         >
@@ -203,28 +235,39 @@ export function TiroCourt({ shooter }: { shooter: Shooter }) {
             {muted ? <path d="M16 9.5l5 5M21 9.5l-5 5" /> : <path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.5a8 8 0 0 1 0 11" />}
           </svg>
         </button>
-      </header>
-
-      <p className="tiro-parola display" aria-live="polite">
-        {word && (
-          <span key={word.n} data-esito={word.grade}>
-            {T[word.grade]}
-          </span>
-        )}
-      </p>
-      {state === "carica" && <p className="tiro-attesa">Si accendono le luci…</p>}
-      {state === "niente" && <p className="tiro-attesa">Questo telefono non riesce ad aprire la palestra in 3D.</p>}
-
-      <div className="tiro-comandi">
-        {state === "pronto" && hud.made === 0 && <p>{T.aiuto}</p>}
-        <div className="linguette" role="group" aria-label="Da dove tiri">
-          {DISTANCES.map((d) => (
-            <button key={d.id} type="button" aria-pressed={d.id === distance.id} onClick={() => game.current?.go(d)}>
-              {d.nome}
-            </button>
-          ))}
-        </div>
       </div>
+
+      {playing && (
+        <p className="tiro-parola display" aria-live="polite">
+          {word && (
+            <span key={word.n} data-tono={word.tone}>
+              {word.text}
+              {word.small && <small>{word.small}</small>}
+            </span>
+          )}
+        </p>
+      )}
+      {!game && <p className="tiro-attesa">{fault ? "Questo telefono non riesce ad aprire il campetto in 3D." : "Si accendono le luci…"}</p>}
+
+      {value && (
+        <TiroContext value={value}>
+          {screen === "menu" && (player ? <Menu /> : <Players first onPick={(slug) => writeSave((s) => ({ ...s, giocatore: slug }))} />)}
+          {screen === "giocatore" && <Players onPick={(slug) => writeSave((s) => ({ ...s, giocatore: slug }))} />}
+          {screen === "campetti" && <Courts />}
+          {screen === "migliora" && <Upgrades />}
+          {screen === "spogliatoio" && <Wardrobe />}
+          {screen === "negozio" && <Shop />}
+          {screen === "carriera" && <Career hot={hot} />}
+          {screen === "bolo" && <Bolo />}
+          {(screen === "sfida" || screen === "classifica") && <Challenge key={screen} board={screen === "classifica"} />}
+        </TiroContext>
+      )}
     </main>
   );
 }
+
+const Cross = () => (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" aria-hidden>
+    <path d="M6 6l12 12M18 6L6 18" />
+  </svg>
+);

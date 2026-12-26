@@ -52,12 +52,15 @@ export function seeded(seed: number) {
   };
 }
 
-/** Com'è andata, dai secondi tenuti premuti. null = finta. */
-export function judge(held: number, d: Distance): { grade: Grade; error: number } | null {
+/** millisecondi interi: il database (tiro_giudizio) conta così, e sul filo devono dire la stessa cosa */
+const ms = (s: number) => Math.round(s * 1000);
+
+/** Com'è andata, dai secondi tenuti premuti. null = finta. shift = di quanto è spostato il momento giusto (vento). */
+export function judge(held: number, d: Distance, shift = 0): { grade: Grade; error: number } | null {
   if (held < FAKE) return null;
-  const error = Math.min(held, d.tempo * METER) - d.tempo;
+  const error = ms(Math.min(held, d.tempo * METER)) - ms(d.tempo + shift);
   const off = Math.abs(error);
-  return { grade: off <= d.perfetto ? "perfetto" : off <= d.buono ? "buono" : error < 0 ? "presto" : "tardi", error };
+  return { grade: off <= ms(d.perfetto) ? "perfetto" : off <= ms(d.buono) ? "buono" : error < 0 ? "presto" : "tardi", error: error / 1000 };
 }
 
 /** Rimbalzo contro una superficie ferma: n è la direzione che allontana il pallone. */

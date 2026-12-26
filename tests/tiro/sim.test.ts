@@ -16,7 +16,7 @@ describe("giudizio del tiro", () => {
   it("dipende solo da quando si lascia", () => {
     for (const d of DISTANCES) {
       expect(judge(d.tempo, d)?.grade).toBe("perfetto");
-      expect(judge(d.tempo + d.perfetto * 0.99, d)?.grade).toBe("perfetto");
+      expect(judge(d.tempo + d.perfetto - 0.001, d)?.grade).toBe("perfetto");
       expect(judge(d.tempo - (d.perfetto + d.buono) / 2, d)?.grade).toBe("buono");
       expect(judge(d.tempo - d.buono - 0.02, d)?.grade).toBe("presto");
       expect(judge(d.tempo + d.buono + 0.01, d)?.grade).toBe("tardi");
@@ -24,6 +24,13 @@ describe("giudizio del tiro", () => {
       expect(judge(9, d)?.grade).toBe("tardi");
       expect(d.tempo * METER).toBeGreaterThan(d.tempo + d.buono);
     }
+  });
+  it("sul filo decide al millesimo, senza errori di arrotondamento", () => {
+    for (const d of DISTANCES)
+      for (const s of [-1, 1]) {
+        expect(judge((d.tempo * 1000 + s * d.buono * 1000) / 1000, d)?.grade).toBe("buono");
+        expect(judge((d.tempo * 1000 + s * d.perfetto * 1000) / 1000, d)?.grade).toBe("perfetto");
+      }
   });
   it("un tocco brevissimo è una finta", () => expect(judge(0.05, DISTANCES[0])).toBeNull());
   it("più si è lontani, più la zona è stretta", () => {

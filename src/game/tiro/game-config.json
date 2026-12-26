@@ -1,12 +1,86 @@
 {
+  "nome": "Solo retina",
+  "moneta": { "una": "pasta", "tante": "paste" },
   "distanze": [
-    { "id": "sotto", "nome": "Sotto", "metri": 1.7, "tempo": 0.54, "perfetto": 0.058, "buono": 0.15, "angoli": [0, 40, -40, 65, -65] },
-    { "id": "media", "nome": "Media", "metri": 4.6, "tempo": 0.62, "perfetto": 0.046, "buono": 0.13, "angoli": [0, 34, -34, 60, -60] },
-    { "id": "tre", "nome": "Da tre", "metri": 7.1, "tempo": 0.7, "perfetto": 0.036, "buono": 0.112, "angoli": [0, 32, -32, 58, -58] },
-    { "id": "meta", "nome": "Metà campo", "metri": 12.4, "tempo": 0.82, "perfetto": 0.025, "buono": 0.085, "angoli": [0, 14, -14, 26, -26] }
+    { "id": "sotto", "nome": "Sotto", "metri": 1.7, "tempo": 0.54, "perfetto": 0.058, "buono": 0.15, "valore": 2, "angoli": [0, 40, -40, 65, -65] },
+    { "id": "media", "nome": "Media", "metri": 4.6, "tempo": 0.62, "perfetto": 0.046, "buono": 0.13, "valore": 3, "angoli": [0, 34, -34, 60, -60] },
+    { "id": "tre", "nome": "Da tre", "metri": 7.1, "tempo": 0.7, "perfetto": 0.036, "buono": 0.112, "valore": 5, "angoli": [0, 32, -32, 58, -58] },
+    { "id": "meta", "nome": "Metà campo", "metri": 12.4, "tempo": 0.82, "perfetto": 0.025, "buono": 0.085, "valore": 9, "angoli": [0, 14, -14, 26, -26] }
   ],
-  "canestriPerSpostarsi": 3,
-  "fuoco": { "perfettiDiFila": 3, "secondi": 12 },
+  "fuoco": { "perfettiDiFila": 3, "secondi": 10, "moltiplica": 2 },
+  "carriera": {
+    "secondi": 75,
+    "perfettoMoltiplica": 1.5,
+    "serie": { "ogni": 5, "premio": 6 },
+    "canestriPerSpostarsi": 2,
+    "erroriPerSpostarsi": 2
+  },
+  "campetti": [
+    { "id": "cortile", "nome": "Il cortile", "testo": "Asfalto, panni stesi e un ferro duro come il marmo. Si comincia tutti da qui.", "prezzo": 0, "moltiplica": 1, "variante": { "nome": "Ferro rigido", "testo": "La zona gialla è più stretta", "buono": 0.78 } },
+    { "id": "palestra", "nome": "La palestra di casa", "testo": "Mattoni, resina verde e ringhiera rossa. Qui conosci ogni riga per terra.", "prezzo": 500, "moltiplica": 1.4, "variante": { "nome": "Fattore campo", "testo": "La zona verde è più larga", "perfetto": 1.12 } },
+    { "id": "itaca", "nome": "Itaca", "testo": "Il campetto di J, davanti al mare. Polifemo non c'è, il vento sì.", "prezzo": 1800, "moltiplica": 1.9, "variante": { "nome": "Vento", "testo": "Il momento giusto cambia a ogni tiro", "vento": 0.075 } },
+    { "id": "tetti", "nome": "I tetti di Bologna", "testo": "Si tira al tramonto, con San Petronio che guarda.", "prezzo": 4500, "moltiplica": 2.5, "variante": { "nome": "Luce della sera", "testo": "A metà salita il pallone della guida sparisce", "buio": 0.52 } },
+    { "id": "ponte", "nome": "Il ponte degli Sgreeners", "testo": "Quello del logo. Ci arriva solo chi se l'è guadagnato.", "prezzo": 11000, "moltiplica": 3.5, "variante": { "nome": "Il ponte oscilla", "testo": "Le zone si muovono mentre carichi il tiro", "oscilla": 0.06 } }
+  ],
+  "campetto": [
+    { "id": "retina", "nome": "Retina", "livelli": ["Sfilacciata", "Nuova", "Di cotone spesso", "Con i colori della squadra"], "prezzi": [40, 140, 420], "effetto": "Più paste per i tiri perfetti", "perfetti": 0.08 },
+    { "id": "tabellone", "nome": "Tabellone", "livelli": ["Di legno", "Di vetro", "Con il logo"], "prezzi": [90, 380], "effetto": "Zona gialla più larga", "buono": 0.07 },
+    { "id": "luci", "nome": "Luci", "livelli": ["Quelle che ci sono", "Un faro", "Fari da partita"], "prezzi": [70, 300], "effetto": "Più paste per ogni canestro", "canestri": 0.06 },
+    { "id": "tribune", "nome": "Tribune", "livelli": ["Nessuna", "Una fila", "Due file", "Tre file"], "prezzi": [100, 320, 900], "effetto": "Fanno posto al pubblico" },
+    { "id": "pubblico", "nome": "Pubblico", "livelli": ["Nessuno", "Gli amici", "Le famiglie", "Mezzo quartiere", "Tutto esaurito"], "prezzi": [60, 200, 560, 1400], "effetto": "Più gente, più paste", "canestri": 0.12 }
+  ],
+  "abilita": [
+    { "id": "precisione", "nome": "Precisione", "testo": "Zona verde più larga", "passo": 0.07, "prezzo": 60 },
+    { "id": "raggio", "nome": "Raggio di tiro", "testo": "Da lontano la zona si stringe meno", "passo": 0.09, "prezzo": 70 },
+    { "id": "fuoco", "nome": "Durata del fuoco", "testo": "On fire più a lungo", "passo": 1.6, "prezzo": 50 },
+    { "id": "ricarica", "nome": "Ricarica", "testo": "Il pallone torna in mano prima", "passo": 0.035, "prezzo": 50 }
+  ],
+  "abilitaLivelli": 5,
+  "abilitaCresce": 1.75,
+  "metaCampoDaRaggio": 2,
+  "oggetti": [
+    { "id": "cuoio", "tipo": "pallone", "nome": "Cuoio classico", "prezzo": 0, "colori": ["#c4682a", "#1a1512"] },
+    { "id": "notte", "tipo": "pallone", "nome": "Notturno", "prezzo": 220, "colori": ["#23262e", "#f58a1f"], "paste": 0.03 },
+    { "id": "melma", "tipo": "pallone", "nome": "La melma di Peppo", "prezzo": 480, "colori": ["#5bb52c", "#10240c"], "paste": 0.05 },
+    { "id": "finale", "tipo": "pallone", "nome": "Pallone della finale", "prezzo": 1600, "colori": ["#d9a53a", "#fff3d0"], "paste": 0.08 },
+    { "id": "nera", "tipo": "divisa", "nome": "Maglia nera", "prezzo": 0 },
+    { "id": "bianca", "tipo": "divisa", "nome": "Maglia da trasferta", "prezzo": 260 },
+    { "id": "legno", "tipo": "scarpe", "nome": "Piedi di legno", "prezzo": 0, "colori": [] },
+    { "id": "lime", "tipo": "scarpe", "nome": "Verde neon", "prezzo": 150, "colori": ["#7ee02a", "#f4f7ee"], "ricarica": 0.01 },
+    { "id": "arancio", "tipo": "scarpe", "nome": "Arancio Sgreeners", "prezzo": 340, "colori": ["#f07818", "#15181c"], "ricarica": 0.02 },
+    { "id": "molle", "tipo": "scarpe", "nome": "Le molle di J", "prezzo": 900, "colori": ["#dfe6ea", "#2f8fd0"], "ricarica": 0.035 },
+    { "id": "niente", "tipo": "testa", "nome": "Testa libera", "prezzo": 0 },
+    { "id": "fascia", "tipo": "testa", "nome": "Fascia da capitano", "prezzo": 120 },
+    { "id": "casco", "tipo": "testa", "nome": "Il casco di Giamma", "prezzo": 420 },
+    { "id": "colbacco", "tipo": "testa", "nome": "Il colbacco di Pony", "prezzo": 650 },
+    { "id": "tricorno", "tipo": "testa", "nome": "Il tricorno di Sammy", "prezzo": 950 },
+    { "id": "corona", "tipo": "testa", "nome": "La corona di King", "prezzo": 2500, "fuoco": 1.5 },
+    { "id": "pugno", "tipo": "esultanza", "nome": "Pugni al cielo", "prezzo": 0 },
+    { "id": "gorilla", "tipo": "esultanza", "nome": "Il gorilla di Marçelo", "prezzo": 300 },
+    { "id": "pistole", "tipo": "esultanza", "nome": "Le pistole di Macca", "prezzo": 300 },
+    { "id": "elicottero", "tipo": "esultanza", "nome": "L'elicottero di Peppo", "prezzo": 700 }
+  ],
+  "negozio": {
+    "oreMassime": 10,
+    "articoli": [
+      { "id": "spille", "nome": "Spille", "testo": "Con il ponte del logo", "ora": 3, "prezzo": 60 },
+      { "id": "sciarpe", "nome": "Sciarpe", "testo": "Verde, giallo e arancio", "ora": 8, "prezzo": 260 },
+      { "id": "magliette", "nome": "Magliette", "testo": "Quelle bianche dello staff", "ora": 18, "prezzo": 800 },
+      { "id": "canotte", "nome": "Canotte da gara", "testo": "Nome e numero a scelta", "ora": 40, "prezzo": 2400 }
+    ],
+    "livelli": 5,
+    "cresce": 1.9
+  },
+  "bolo": {
+    "parola": "BOLO",
+    "parole": ["BOLO", "GREEN", "SGREENERS"],
+    "computer": [
+      { "id": "facile", "nome": "Facile", "errore": 0.15, "distanze": ["sotto", "media"] },
+      { "id": "medio", "nome": "Medio", "errore": 0.1, "distanze": ["sotto", "media", "tre"] },
+      { "id": "difficile", "nome": "Difficile", "errore": 0.07, "distanze": ["media", "tre", "meta"] }
+    ]
+  },
+  "sfida": { "tiri": 10 },
   "testi": {
     "aiuto": "Tieni premuto, lascia sul verde",
     "perfetto": "Perfetto!",

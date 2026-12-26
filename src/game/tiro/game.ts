@@ -6,18 +6,26 @@
 import type { V3 } from "@/components/scene/gl";
 import type { MannequinPose } from "@/components/scene/mannequin";
 import { Haptic, Sound } from "./audio";
-import { CONFIG, DISTANCES, METER, type Distance } from "./config";
+import { NO_COURT, type CourtLevels, type Rules } from "./career";
+import { CONFIG, DISTANCES, METER, READY, type Distance, type PlaceId } from "./config";
 import { Net } from "./net";
-import { Renderer, spun, type BallDraw, type Flame, type M3, type Shadow, type View } from "./render";
+import { Renderer, spun, type BallDraw, type Flame, type Look, type M3, type Shadow, type View } from "./render";
 import { BALL_R, DT, RIM_Y, judge, plan, seeded, spot, step, type Ball, type Grade, type Hit } from "./sim";
 
-export interface Hud {
-  shots: number;
-  made: number;
-  /** canestri di fila e perfetti di fila (per il fuoco) */
+/** com'è andato un tiro */
+export interface ShotInfo {
+  /** indice della distanza e dell'angolo in game-config.json */
+  d: number;
+  a: number;
+  grade: Grade;
+  made: boolean;
+  /** partito mentre il fuoco era acceso */
+  hot: boolean;
+  /** millisecondi tenuti premuti */
+  held: number;
+  /** canestri di fila e perfetti di fila, compreso questo */
   streak: number;
-  hot: number;
-  onFire: boolean;
+  perfects: number;
 }
 export interface MeterView {
   /** 0…1 lungo la guida */
@@ -27,22 +35,30 @@ export interface MeterView {
   /** null = sta ancora salendo */
   grade: Grade | null;
   show: boolean;
+  /** di quanto sono spostate le zone (0…1 della guida) */
+  shift: number;
+  /** 0 = il pallone della guida non si vede (la luce della sera) */
+  light: number;
 }
 export interface GameEvents {
-  hud(h: Hud): void;
+  /** appena il pallone lascia le mani: il giudizio si sa già */
   shot(grade: Grade): void;
-  result(made: boolean, grade: Grade): void;
-  distance(d: Distance): void;
+  /** quando il pallone entra, o non può più entrare */
+  result(s: ShotInfo): void;
+  /** chi tira è al suo posto con il pallone in mano */
+  ready(): void;
   meter(m: MeterView): void;
+  /** fuoco: quanto resta, 0…1 */
   fire(left: number): void;
+  /** le finestre di questo tiro (cambiano con distanza, miglioramenti e campetto) */
+  windows(d: Distance): void;
 }
+/** gioco = alle spalle di chi tira; mostra = gira piano attorno, per i menu; campetto = guarda canestro e tribune */
+export type Camera = "gioco" | "mostra" | "campetto";
 
 /** in salto: quanto dura metà volo e quanto si alza */
 const RISE = 0.32;
 const HOP = 0.5;
-/** dopo il tiro: quando arriva il pallone nuovo e quando si può tirare ancora */
-const NEXT_BALL = 0.24;
-const READY = 0.46;
 /** la guida si disegna un filo avanti: compensa il tempo che lo schermo ci mette a mostrarla */
 const LEAD = 0.018;
 
@@ -53,6 +69,7 @@ const mix3 = (a: V3, b: V3, u: number): V3 => [a[0] + (b[0] - a[0]) * u, a[1] + 
 const ease = (dt: number, k: number) => 1 - Math.exp(-dt * k);
 
 interface Shot {
+  info: Omit<ShotInfo, "streak" | "perfects" | "made">;
   b: Ball;
   spin: M3;
   grade: Grade;
@@ -80,8 +97,28 @@ export class Game {
   private readonly rand = seeded((Date.now() ^ 0x5bd1e995) >>> 0);
 
   private mode: Mode = "idle";
-  private distance: Distance;
-  private angleAt = 0;
+  private rules: Rules = { distances: DISTANCES, ready: READY, fire: CONFIG.fuoco.secondi, wind: 0, sway: 0, dark: null };
+  private camera3: Camera = "mostra";
+  private open = false;
+  private fireOn = true;
+  private look: Look = { ball: [[0.62, 0.185, 0.035], [0.018, 0.014, 0.012]], shoes: null, head: "niente" };
+  private shirt: 0 | 1 = 0;
+  private spotD = 1;
+  private spotA = 0;
+  /** dove andare appena si può */
+  private wanted: { d: number; a: number } | null = null;
+  private told = true;
+  /** di quanto è spostato il momento giusto in questo tiro, in secondi */
+  private wind = 0;
+  private swayFrom = 0;
+  /** il tiro del computer: quando lascerà */
+  private robot: number | null = null;
+  private cheer = 0;
+  private party = { t: 9, dur: 1.5, move: "pugno" };
+  private orbit = 1;
+  private tour = 0;
+  private streak = 0;
+  private perfects = 0;
   /** posizione di chi tira, in gradi e metri dal ferro */
   private angle = 0;
   private far: number;
@@ -91,8 +128,6 @@ export class Game {
   private motion = 9;
   private after = 9;
   private waiting = false;
-  private wantMove = false;
-  private madeHere = 0;
   private pose = { ball: [...HOLD] as V3, right: [0.3, 1, -0.22] as V3, left: [0.08, 1.05, -0.28] as V3, crouch: 0, lean: 0 };
   private phase = 0;
   private spinHeld: M3 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
@@ -107,8 +142,7 @@ export class Game {
   /** quanto si alza lo sguardo per seguire il pallone */
   private lift = 0;
   private meterAt: [number, number] = [0, 0];
-  private hud: Hud = { shots: 0, made: 0, streak: 0, hot: 0, onFire: false };
-  private meterState: { u: number; grade: Grade | null; hide: number } = { u: 0, grade: null, hide: 0 };
+  private meterState: { u: number; grade: Grade | null; hide: number; shift: number } = { u: 0, grade: null, hide: 0, shift: 0 };
 
   static create(canvas: HTMLCanvasElement, on: GameEvents, calm: boolean): Game | null {
     const net = new Net();
@@ -122,13 +156,56 @@ export class Game {
     private readonly calm: boolean,
   ) {
     this.render = render;
-    this.distance = DISTANCES[1];
     this.far = this.distance.metri;
   }
 
-  async dress(back: HTMLCanvasElement, front: HTMLCanvasElement) {
-    this.render.dress(back, front);
+  private get distance(): Distance {
+    return this.rules.distances[this.spotD];
+  }
+
+  // ---------------------------------------------------------------- preparare la scena
+  dress(who: 0 | 1, back: HTMLCanvasElement) {
+    this.render.dress(who, back);
+  }
+  async front(art: HTMLCanvasElement) {
+    this.render.front(art);
     await this.render.loaded;
+  }
+  wear(look: Look) {
+    this.look = look;
+  }
+  who(shirt: 0 | 1) {
+    this.shirt = shirt;
+  }
+  async scenery(place: PlaceId, court: CourtLevels = NO_COURT) {
+    await this.render.scenery(place, court);
+    this.net.style(court.retina);
+  }
+  play(rules: Rules) {
+    this.rules = rules;
+    this.on.windows(this.distance);
+  }
+  /** accetta i tiri oppure no (menu, fine partita, turno dell'altro) */
+  accept(on: boolean, fire = true) {
+    this.open = on;
+    this.fireOn = fire;
+    if (!on && this.robot === null) this.cancel();
+  }
+  view(c: Camera) {
+    this.camera3 = c;
+  }
+  /** si riparte da zero: niente fuoco, niente serie */
+  reset() {
+    this.streak = this.perfects = 0;
+    this.fireUntil = 0;
+    this.wanted = null;
+  }
+  get busy() {
+    return this.mode !== "idle" || this.shots.some((s) => s.settled === null);
+  }
+  celebrate(move: string, dur = 1.5) {
+    this.party = { t: 0, dur, move };
+    this.cheer = Math.max(this.cheer, 1);
   }
   start() {
     cancelAnimationFrame(this.raf);
@@ -147,24 +224,28 @@ export class Game {
   }
 
   // ---------------------------------------------------------------- comandi
-  go(d: Distance) {
-    if (d === this.distance) return;
-    this.distance = d;
-    this.angleAt = 0;
-    this.madeHere = 0;
-    this.wantMove = false;
-    this.on.distance(d);
-    if (this.mode === "hold") this.cancel();
-    this.move(0);
+  /** Vai lì: subito se si può, se no appena finito il tiro. */
+  goTo(d: number, a: number) {
+    this.wanted = { d, a };
+    this.told = false;
+  }
+  get spot() {
+    return this.wanted ?? { d: this.spotD, a: this.spotA };
+  }
+  /** Il tiro lo fa il computer, tenendo premuto così a lungo (secondi). */
+  auto(held: number) {
+    this.robot = held;
+    this.begin(performance.now());
   }
   press(at: number) {
     this.sound.wake();
-    if (this.mode === "idle") this.begin(at);
+    if (!this.open || this.robot !== null) return;
+    if (this.mode === "idle" && !this.wanted) this.begin(at);
     else this.waiting = true;
   }
   release(at: number) {
     this.waiting = false;
-    if (this.mode !== "hold") return;
+    if (this.mode !== "hold" || this.robot !== null) return;
     this.shoot((at - this.pressedAt) / 1000);
   }
   /** il dito è uscito, è arrivata una telefonata: il pallone resta in mano */
@@ -180,31 +261,50 @@ export class Game {
     this.mode = "hold";
     this.waiting = false;
     this.pressedAt = at;
-    this.meterState = { u: 0, grade: null, hide: 1 };
+    this.party.t = 9;
+    const { wind } = this.rules;
+    // il vento non soffia mai piano: o prima o dopo, mai in mezzo
+    this.wind = wind ? (this.rand() < 0.5 ? -1 : 1) * wind * (0.35 + 0.65 * this.rand()) : 0;
+    this.swayFrom = this.rand() * 6.28;
+    this.meterState = { u: 0, grade: null, hide: 1, shift: 0 };
     this.sound.shoe();
   }
-  private move(angle: number) {
-    this.walk = { t: 0, dur: 0.42 + 0.07 * Math.abs(this.distance.metri - this.far) + 0.004 * Math.abs(angle - this.angle) * (this.far / 5), a0: this.angle, a1: angle, f0: this.far, f1: this.distance.metri };
+  private move(d: number, a: number) {
+    this.spotD = d;
+    this.spotA = a;
+    const to = this.distance;
+    const angle = to.angoli[a] ?? 0;
+    const way = Math.hypot(to.metri - this.far, ((angle - this.angle) * Math.PI * this.far) / 180);
+    this.on.windows(to);
+    if (way < 0.05) return;
+    this.walk = { t: 0, dur: 0.3 + 0.062 * way, a0: this.angle, a1: angle, f0: this.far, f1: to.metri };
     this.mode = "walk";
     this.meterState.hide = 0;
+  }
+  /** quanto è spostato adesso il momento giusto */
+  private shiftAt(t: number) {
+    return this.wind + (this.rules.sway ? this.rules.sway * Math.sin(this.swayFrom + t * 5.2) : 0);
   }
 
   private shoot(held: number) {
     const d = this.distance;
-    const j = judge(held, d);
+    const shift = this.shiftAt(held);
+    const j = judge(held, d, shift);
     if (!j) return this.cancel();
+    const { grade, error } = j;
+    this.robot = null;
     this.mode = "after";
     this.after = 0;
     this.motion = held;
-    this.meterState = { u: clamp(held / (d.tempo * METER)), grade: j.grade, hide: 1 };
+    this.told = false;
+    this.meterState = { u: clamp(held / (d.tempo * METER)), grade, hide: 1, shift };
     const from = this.world(this.pose.ball, this.jump(held));
-    const p = plan(from, j.grade, j.error, d, this.rand);
+    const p = plan(from, grade, error, d, this.rand);
     const hot = this.onFire;
-    this.shots.push({ b: p.ball, spin: this.spinHeld, grade: j.grade, hot, goal: p.made, arrives: p.arrives, drops: p.drops, settled: null, spare: 0, from: [...from] });
-    if (this.shots.length > 4) this.shots.shift();
+    this.shots.push({ info: { d: this.spotD, a: this.spotA, grade, hot, held: Math.round(held * 1000) }, b: p.ball, spin: this.spinHeld, grade, hot, goal: p.made, arrives: p.arrives, drops: p.drops, settled: null, spare: 0, from: [...from] });
     this.sound.release();
-    this.haptic.tap(j.grade === "perfetto" ? [18, 30, 26] : j.grade === "buono" ? 12 : 6);
-    this.on.shot(j.grade);
+    this.haptic.tap(grade === "perfetto" ? [18, 30, 26] : grade === "buono" ? 12 : 6);
+    this.on.shot(grade);
   }
   private get onFire() {
     return this.clock < this.fireUntil;
@@ -213,26 +313,18 @@ export class Game {
   private settle(s: Shot, made: boolean) {
     if (s.settled !== null) return;
     s.settled = 0;
-    const h = this.hud;
-    h.shots++;
-    if (made) {
-      h.made++;
-      h.streak++;
-      if (++this.madeHere >= CONFIG.canestriPerSpostarsi) {
-        this.madeHere = 0;
-        this.wantMove = true;
-      }
-    } else h.streak = 0;
-    h.hot = s.grade === "perfetto" ? h.hot + 1 : 0;
-    if (h.hot >= CONFIG.fuoco.perfettiDiFila && !this.onFire) {
-      h.hot = 0;
-      this.fireUntil = this.clock + CONFIG.fuoco.secondi;
+    this.streak = made ? this.streak + 1 : 0;
+    this.perfects = s.grade === "perfetto" ? this.perfects + 1 : 0;
+    if (made) this.cheer = Math.max(this.cheer, s.grade === "perfetto" ? 0.9 : 0.55);
+    const info: ShotInfo = { ...s.info, made, streak: this.streak, perfects: this.perfects };
+    if (this.fireOn && this.perfects >= CONFIG.fuoco.perfettiDiFila && !this.onFire) {
+      this.perfects = 0;
+      this.fireUntil = this.clock + this.rules.fire;
+      this.cheer = 1.4;
       this.sound.fire();
       this.burst([0, RIM_Y - 0.25, 0], 46);
     }
-    h.onFire = this.onFire;
-    this.on.result(made, s.grade);
-    this.on.hud({ ...h });
+    this.on.result(info);
   }
 
   // ---------------------------------------------------------------- corpo
@@ -258,6 +350,7 @@ export class Game {
     let ball = true;
     let quick = 16;
     const take = this.distance.tempo - RISE;
+    const nextBall = this.rules.ready * 0.5;
     const shooting = this.mode === "hold" || (this.mode === "after" && this.motion < this.distance.tempo + RISE);
     if (shooting) up = this.jump(this.motion);
     if (this.mode === "hold") {
@@ -278,7 +371,35 @@ export class Game {
         want.lean = -2;
         quick = 30;
       } else want.crouch = 0.05 + 0.12 * Math.exp(-(((f - 0.42) / 0.09) ** 2));
-      ball = f >= NEXT_BALL;
+      ball = f >= nextBall;
+    }
+    // esultanza: solo a pallone fermo, e finisce appena si preme
+    let turn = 0;
+    if (this.party.t < this.party.dur && this.mode !== "hold" && this.mode !== "walk") {
+      const { t, dur, move } = this.party;
+      const k = Math.min(1, t / 0.16, (dur - t) / 0.2);
+      const beat = Math.sin(t * 17);
+      ball = false;
+      quick = 26;
+      if (move === "gorilla") {
+        want.right = [0.1 + 0.16 * Math.max(0, beat), 1.36, -0.24 - 0.12 * Math.max(0, beat)];
+        want.left = [-0.1 - 0.16 * Math.max(0, -beat), 1.36, -0.24 - 0.12 * Math.max(0, -beat)];
+        want.crouch = 0.12;
+        want.lean = -10;
+      } else if (move === "pistole") {
+        want.right = [0.3, 1.74 + 0.03 * beat, -0.06];
+        want.left = [-0.3, 1.74 - 0.03 * beat, -0.06];
+        want.lean = 4;
+      } else if (move === "elicottero") {
+        want.right = [0.8, 1.52, 0];
+        want.left = [-0.8, 1.52, 0];
+        turn = 720 * smooth(t / dur);
+        up = 0.28 * Math.sin(Math.PI * clamp(t / dur));
+      } else {
+        want.right = [0.3, 2.06 + 0.05 * beat, -0.12];
+        want.left = [-0.3, 2.06 + 0.05 * beat, -0.12];
+        up = 0.2 * Math.abs(Math.sin(t * 6.5)) * k;
+      }
     }
     const b = want.ball;
     // la destra sotto e dietro, la sinistra di lato
@@ -294,7 +415,7 @@ export class Game {
     let held: V3 | null = ball ? c.ball : null;
     if (this.mode === "after" && ball) {
       // il passaggio che arriva da bordo campo
-      const u = clamp((this.after - NEXT_BALL) / (READY - NEXT_BALL));
+      const u = clamp((this.after - nextBall) / (this.rules.ready - nextBall));
       held = mix3([1.7, 0.75, 1.5], HOLD, u);
       held[1] += 0.5 * u * (1 - u);
       this.spinHeld = spun(this.spinHeld, [9, 0, 6], dt);
@@ -303,7 +424,7 @@ export class Game {
     return {
       up,
       ball: held,
-      pose: { at: [0, up, 0], scale: 1, yaw: 0, crouch: c.crouch, lean: c.lean, walk: { phase: this.phase, size: going }, hands: [c.left, c.right], show: 1, air: clamp(up / 0.2) },
+      pose: { at: [0, up, 0], scale: 1, yaw: turn, crouch: c.crouch, lean: c.lean, walk: { phase: this.phase, size: going }, hands: [c.left, c.right], show: 1, air: clamp(up / 0.2) },
     };
   }
 
@@ -358,12 +479,13 @@ export class Game {
     if (this.mode === "hold") {
       this.motion = Math.max(0, (now - this.pressedAt) / 1000);
       const end = this.distance.tempo * METER;
-      if (this.motion >= end) this.shoot(end);
+      if (this.robot !== null && this.motion >= this.robot) this.shoot(this.robot);
+      else if (this.motion >= end) this.shoot(end);
       else this.meterState.u = clamp((this.motion + LEAD) / end);
     } else if (this.mode === "after") {
       this.motion += dt;
       this.after += dt;
-      if (this.after >= READY) {
+      if (this.after >= this.rules.ready) {
         this.mode = "idle";
         this.pose.ball = [...HOLD];
       }
@@ -377,11 +499,15 @@ export class Game {
       if (w.t >= w.dur) this.mode = "idle";
     }
     if (this.mode === "idle") {
-      if (this.wantMove) {
-        this.wantMove = false;
-        this.angleAt = (this.angleAt + 1) % this.distance.angoli.length;
-        this.move(this.distance.angoli[this.angleAt]);
-      } else if (this.waiting) this.begin(now);
+      if (this.wanted) {
+        const { d, a } = this.wanted;
+        this.wanted = null;
+        this.move(d, a);
+      } else if (this.waiting && this.open) this.begin(now);
+      else if (!this.told) {
+        this.told = true;
+        this.on.ready();
+      }
     }
     if (this.mode !== "hold" && this.meterState.hide > 0) this.meterState.hide -= dt / (this.meterState.grade ? 0.55 : 0.1);
 
@@ -410,11 +536,9 @@ export class Game {
 
     // ---- fuoco
     this.fire += ((this.onFire ? 1 : 0) - this.fire) * ease(dt, 4);
-    if (this.hud.onFire !== this.onFire) {
-      this.hud.onFire = this.onFire;
-      this.on.hud({ ...this.hud });
-    }
-    this.on.fire(this.onFire ? (this.fireUntil - this.clock) / CONFIG.fuoco.secondi : 0);
+    this.on.fire(this.onFire ? (this.fireUntil - this.clock) / this.rules.fire : 0);
+    this.party.t += dt;
+    this.cheer = Math.max(0, this.cheer - dt * 0.75);
 
     const { pose, ball, up } = this.body(dt);
     const place = this.place;
@@ -441,12 +565,28 @@ export class Game {
     ];
     const lit = draws.findLast((b) => b.hot && b.a > 0.5);
     const view = this.camera(dt, place, star);
-    this.render.draw(view, { at: place, yaw: this.angle, pose }, draws, this.net, shadows, this.flames, this.fire, [lit?.p ?? [0, 0, 0], lit ? this.fire / (1 + lit.p[1] * 0.5) : 0]);
+    this.render.draw({
+      view,
+      who: { at: place, yaw: this.angle, pose, shirt: this.shirt },
+      look: this.look,
+      balls: draws,
+      net: this.net,
+      shadows,
+      flames: this.flames,
+      fire: this.fire,
+      glow: [lit?.p ?? [0, 0, 0], lit ? this.fire / (1 + lit.p[1] * 0.5) : 0],
+      clock: this.clock,
+      cheer: Math.min(1, this.cheer),
+    });
 
     // la guida sta ferma accanto a chi tira, anche mentre salta e dopo che ha lasciato il pallone
     if (this.mode === "hold" || this.mode === "idle") this.meterAt = this.render.screen(this.world([0.36, 1.42, 0], 0));
     const [x, y] = this.meterAt;
-    this.on.meter({ u: this.meterState.u, grade: this.meterState.grade, show: this.meterState.hide > 0, x, y });
+    const full = this.distance.tempo * METER;
+    const shift = this.meterState.grade ? this.meterState.shift : this.shiftAt(this.motion);
+    const { dark } = this.rules;
+    const light = dark === null || this.meterState.grade ? 1 : 1 - clamp((this.meterState.u - dark) / 0.08);
+    this.on.meter({ u: this.meterState.u, grade: this.meterState.grade, show: this.meterState.hide > 0 && this.robot === null, x, y, shift: shift / full, light });
   }
 
   private hit(s: Shot, h: Hit) {
@@ -474,6 +614,8 @@ export class Game {
     const r: V3 = [-f[2], 0, f[0]];
     const from = (back: number, side: number, y: number): V3 => [-f[0] * back + r[0] * side, y, -f[2] * back + r[2] * side];
     const tall = this.render.aspect < 0.8;
+    this.orbit += ((this.camera3 === "gioco" ? 0 : 1) - this.orbit) * ease(dt, 3.2);
+    this.tour += ((this.camera3 === "campetto" ? 1 : 0) - this.tour) * ease(dt, 3.2);
     const u = smooth(clamp(this.follow));
     const home = from(d + (tall ? 4.1 : 4.6), tall ? 0.72 : 1.05, 1.95);
     const close = from(3.1 + d * 0.27, 0.6, 2.15);
@@ -493,11 +635,24 @@ export class Game {
     }
     this.lift += (lift - this.lift) * ease(dt, 9);
     look[1] += this.lift * Math.hypot(look[0] - eye[0], look[2] - eye[2]);
-    return { eye, look, fov, sx: blend(tall ? 0.16 : 0.1, 0), sy };
+    const shot = { eye, look, fov, sx: blend(tall ? 0.16 : 0.1, 0), sy };
+    if (this.orbit < 0.004) return shot;
+    // nei menu si guarda chi tira da vicino, girando piano; sta nella metà alta, sotto c'è il pannello
+    const o = smooth(clamp(this.orbit));
+    const w = ((this.angle + 24 * Math.sin(this.calm ? 0.4 : this.clock * 0.22)) * Math.PI) / 180;
+    const back = tall ? 4.3 : 4.6;
+    const t = smooth(clamp(this.tour));
+    const v = 0.34 + 0.16 * Math.sin(this.calm ? 0 : this.clock * 0.2);
+    const eye3: V3 = [Math.sin(v) * (tall ? 9.4 : 8), 2.1, Math.cos(v) * (tall ? 9.4 : 8)];
+    const eyeA: V3 = [place[0] + Math.sin(w) * back, 1.75, place[2] + Math.cos(w) * back];
+    const lookA: V3 = [place[0] - Math.sin(w) * 2, 1.62, place[2] - Math.cos(w) * 2];
+    const eye2 = mix3(eyeA, eye3, t);
+    const look2 = mix3(lookA, [0, 2.35, -1], t);
+    return { eye: mix3(eye, eye2, o), look: mix3(look, look2, o), fov: fov + ((tall ? 50 : 40) * (Math.PI / 180) - fov) * o, sx: shot.sx * (1 - o) - (tall ? 0 : 0.42 * o), sy: sy + ((tall ? 0.5 : 0.05) - sy) * o };
   }
 
   /** solo in sviluppo, per le prove automatiche */
   get debug() {
-    return { mode: this.mode, distance: this.distance, hud: this.hud, shots: this.shots.length, fire: this.onFire };
+    return { mode: this.mode, distance: this.distance, streak: this.streak, shots: this.shots.length, fire: this.onFire, shift: this.shiftAt(this.motion) };
   }
 }

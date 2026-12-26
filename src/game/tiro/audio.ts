@@ -117,6 +117,26 @@ export class Sound {
   shoe() {
     this.hiss(2100, 2900, 14, 0.05, 0.05);
   }
+  /** paste che entrano nella borsa */
+  coin(at = 0) {
+    this.tone(1180, 1175, 0.09, 0.12, "triangle", at);
+    this.tone(1760, 1750, 0.16, 0.1, "triangle", at + 0.055);
+  }
+  /** la sirena di fine partita, corta */
+  horn() {
+    for (const f of [233, 294, 349]) this.tone(f, f * 0.995, 0.75, 0.13, "sawtooth");
+  }
+  /** ultimi secondi */
+  tick() {
+    this.tone(880, 870, 0.05, 0.1, "square");
+  }
+  /** la gente che esulta: un soffio largo che sale e scende */
+  crowd(size: number) {
+    if (!size) return;
+    const v = 0.05 + size * 0.045;
+    this.hiss(700, 1250, 0.5, 1.1, v, 0, 0.16);
+    this.hiss(1500, 900, 0.7, 0.9, v * 0.6, 0.08, 0.2);
+  }
   /** la fiammata che si accende */
   fire() {
     this.hiss(180, 1500, 0.6, 0.7, 0.5, 0, 0.18);

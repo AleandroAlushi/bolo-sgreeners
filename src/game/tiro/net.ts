@@ -6,12 +6,16 @@ const COLS = 12;
 const ROWS = 7;
 const STEP = 1 / 120;
 const WIDE = 0.0065;
+/** quella sfilacciata del cortile: mancano questi pezzi */
+const TORN = [37, 52, 53, 71, 78, 90, 91, 103, 104, 109, 118, 119, 127, 128, 130, 137, 141];
 
 export class Net {
   private readonly p: Float32Array;
   private readonly q: Float32Array;
   private readonly links: [number, number, number][] = [];
   private spare = 0;
+  /** 0 sfilacciata, 1 nuova, 2 di cotone spesso, 3 con i colori */
+  private look = 1;
   /** quanto si muove ancora */
   private energy = 0;
   /** posizione (3) e lato del nastro (1), quattro vertici per ogni pezzo di spago */
@@ -44,6 +48,11 @@ export class Net {
   private far(a: number, b: number) {
     const { p } = this;
     return Math.hypot(p[a * 3] - p[b * 3], p[a * 3 + 1] - p[b * 3 + 1], p[a * 3 + 2] - p[b * 3 + 2]);
+  }
+
+  style(level: number) {
+    this.look = level;
+    this.energy = 1;
   }
 
   /** colpo secco: il ferro che trema, o la retina che schizza su quando il pallone esce */
@@ -105,7 +114,12 @@ export class Net {
   /** nastri sottili girati verso chi guarda */
   ribbons(eye: V3): Float32Array {
     const { p, mesh } = this;
+    const wide = this.look >= 2 ? WIDE * 1.45 : this.look === 0 ? WIDE * 0.85 : WIDE;
     this.links.forEach(([a, b], i) => {
+      if (this.look === 0 && TORN.includes(i)) {
+        mesh.fill(0, i * 16, i * 16 + 16);
+        return;
+      }
       const A = [p[a * 3], p[a * 3 + 1], p[a * 3 + 2]];
       const B = [p[b * 3], p[b * 3 + 1], p[b * 3 + 2]];
       const d = [B[0] - A[0], B[1] - A[1], B[2] - A[2]];
@@ -114,7 +128,7 @@ export class Net {
       const l = Math.hypot(s[0], s[1], s[2]) || 1;
       for (let k = 0; k < 4; k++) {
         const o = k < 2 ? A : B;
-        const w = ((k % 2 ? 1 : -1) * WIDE) / l;
+        const w = ((k % 2 ? 1 : -1) * wide) / l;
         mesh.set([o[0] + s[0] * w, o[1] + s[1] * w, o[2] + s[2] * w, k % 2 ? 1 : -1], i * 16 + k * 4);
       }
     });

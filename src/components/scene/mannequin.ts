@@ -50,13 +50,19 @@ export interface MannequinPose {
   air?: number;
 }
 
+/** dove sono finiti testa e piedi: chi disegna può metterci cappelli e scarpe */
+export interface MannequinJoints {
+  head: M4;
+  feet: M4[];
+}
+
 const HIP = 0.95;
 const SHOULDER = 1.5;
 const [UPPER, FORE] = [0.31, 0.29];
 const [THIGH, SHIN] = [0.45, 0.43];
 
 /** solido di rotazione attorno a y, dal profilo (y, raggio); flat schiaccia in profondità */
-function lathe(profile: [number, number][], sides = 20, flat = 1) {
+export function lathe(profile: [number, number][], sides = 20, flat = 1) {
   const m = new Mesh();
   const rows = profile.map(([y, r], j) => {
     const [a, b] = [profile[Math.max(0, j - 1)], profile[Math.min(profile.length - 1, j + 1)]];
@@ -210,9 +216,9 @@ export class Mannequins {
   }
 
   /** m: la telecamera; il test di profondità è già acceso */
-  draw(m: M4, which: number, p: MannequinPose) {
+  draw(m: M4, which: number, p: MannequinPose): MannequinJoints | null {
     const tex = this.shirts[which];
-    if (!tex || p.show <= 0.01) return;
+    if (!tex || p.show <= 0.01) return null;
     const { gl, parts } = this;
     const root = mul(model(p.at, [p.scale, p.scale, p.scale]), turnY(p.yaw));
 
@@ -252,7 +258,9 @@ export class Mannequins {
     put("neck", mul(torso, model([0, SHOULDER + 0.06, 0], one)), 0, 2);
     // la testa guarda dove lavorano le mani
     const look = p.hands[0] && p.hands[1] ? Math.max(-8, Math.min(26, ((p.hands[0][1] + p.hands[1][1]) / 2 - 1.1) * 44)) : 0;
-    put("head", mul(torso, model([0, SHOULDER + 0.255, -0.012], one, look - p.lean * 0.6)), 0, 3);
+    const head = mul(torso, model([0, SHOULDER + 0.255, -0.012], one, look - p.lean * 0.6));
+    const feet: M4[] = [];
+    put("head", head, 0, 3);
     put("pelvis", model([0, hipY + 0.02, shift], one), 1, 0, 0);
     [-1, 1].forEach((s, i) => {
       // gamba
@@ -267,7 +275,8 @@ export class Mannequins {
       put("ankle", model(ankle, one), 0, 10);
       // il piede: disteso in avanti, si alza di tallone mentre cammina
       const heel = 90 - p.walk.size * 24 * Math.max(0, Math.sin(a)) - (p.air ?? 0) * 52;
-      put("foot", mul(model([ankle[0], ankle[1] - 0.045, ankle[2] - 0.01], one, heel), model([0, 0, 0], one)), 0, 11 + i);
+      feet.push(mul(root, model([ankle[0], ankle[1] - 0.045, ankle[2] - 0.01], one, heel)));
+      put("foot", model([ankle[0], ankle[1] - 0.045, ankle[2] - 0.01], one, heel), 0, 11 + i);
 
       // braccio
       const joint = inTorso([s * 0.262, SHOULDER - 0.045, 0]);
@@ -301,5 +310,6 @@ export class Mannequins {
       gl.drawElements(gl.TRIANGLES, parts[side].count, gl.UNSIGNED_SHORT, 0);
     }
     gl.bindVertexArray(null);
+    return { head: mul(root, head), feet };
   }
 }
