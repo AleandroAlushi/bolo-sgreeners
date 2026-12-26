@@ -369,6 +369,43 @@ const picture = (src: string) => {
   return p;
 };
 
+/** Il davanti della canotta, come quella vera: il ponte del logo sul petto e il numero piccolo sopra. */
+export async function shirtFront(number: string | null, away = false): Promise<HTMLCanvasElement> {
+  const [art, logo] = await Promise.all([shirtArt({ kind: "canotta", name: "", number: null, away }), picture("/brand/logo.png")]);
+  const c = art.getContext("2d")!;
+  const [w, h] = [art.width, art.height];
+  if (logo) {
+    const wide = 400;
+    const tall = (wide * logo.naturalHeight) / logo.naturalWidth;
+    c.drawImage(logo, (w - wide) / 2, 390, wide, tall);
+    // sul bianco le linee chiare del logo si perdono: si ripassano
+    if (away) {
+      c.globalCompositeOperation = "multiply";
+      c.drawImage(logo, (w - wide) / 2, 390, wide, tall);
+      c.globalCompositeOperation = "source-over";
+    }
+  }
+  if (number) {
+    const kit = getComputedStyle(document.documentElement).getPropertyValue("--font-maglia").trim() || "sans-serif";
+    layered(
+      c,
+      w,
+      h,
+      (k) => {
+        k.font = `700 150px ${kit}`;
+        k.textAlign = "center";
+        k.fillText(number, w / 2, 330);
+      },
+      away ? "#4f97bd" : ORANGE,
+      [
+        [5, away ? "#f7f8f5" : BLUE],
+        [2, INK],
+      ],
+    );
+  }
+  return art;
+}
+
 /** Il disegno completo, pronto da stampare sulla stoffa. */
 export async function shirtArt(p: ShirtPrint): Promise<HTMLCanvasElement> {
   const cut = shirtCut(p.kind);

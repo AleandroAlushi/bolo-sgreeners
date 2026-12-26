@@ -168,16 +168,4 @@ float rum(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h
 void main(){ vec2 q=gl_PointCoord*2.-1.; if(vA.y<0.){ float r=length(q); float g=pow(max(0.,1.-r),2.6)*.5+exp(-r*r*60.)*.6; o=vec4(vec3(1.,.9,.72)*g*vA.x,0.); return; }
   float s=vA.y*37.; q+=(vec2(rum(q*2.2+s),rum(q*2.2+s+9.))-.5)*(.5+vA.x*.9);
   float r=length(q), d=smoothstep(1.,.05,r)*(.55+.45*rum(q*3.+s*2.)), u=vA.x; d*=(1.-u)*smoothstep(0.,.08,u+.03);
-  vec3 c=mix(vec3(1.,.86,.45),vec3(1.,.42,.06),smoothstep(0.,.4,u)); c=mix(c,vec3(.55,.08,.02),smoothstep(.4,.9,u)); o=vec4(c*d,d*.25*smoothstep(.3,1.,u)); }`;
-
-/** Il pubblico: tanti manichini in maglietta, disegnati in un colpo solo. aT.x dice che pezzo è, le braccia si alzano. */
-export const CROWD_VS = `layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec2 aT; layout(location=3) in vec4 aDove; layout(location=4) in vec4 aCome;
-uniform mat4 uVP; uniform float uOra,uFesta; out vec3 vN,vC; out float vY;
-void main(){ vec3 p=aP,n=aN; float f=aDove.w, su=clamp(uFesta*1.6-f*.6,0.,1.);
-  if(aT.x>1.5){ // braccia: dal grembo a sopra la testa
-    vec2 s=vec2(aT.y,1.02); float g=-su*(2.35+.25*sin(uOra*9.+f*40.)); float co=cos(g),si=sin(g); p.yz=mat2(co,si,-si,co)*(p.yz-vec2(s.y,0.))+vec2(s.y,0.); n.yz=mat2(co,si,-si,co)*n.yz; p.x+=su*sign(p.x)*.06*max(0.,p.y-1.); }
-  float salto=su*abs(sin(uOra*7.5+f*21.))*.17+.008*sin(uOra*1.7+f*30.); float dondola=.03*sin(uOra*(1.1+f)+f*50.); p.x+=dondola*max(0.,p.y-.5);
-  float c=cos(aCome.w),s=sin(aCome.w); p.xz=mat2(c,-s,s,c)*p.xz; n.xz=mat2(c,-s,s,c)*n.xz;
-  vec3 w=p*(.94+.1*f)+aDove.xyz+vec3(0.,salto,0.); vN=n; vY=aP.y; vC=aT.x<.5?mix(vec3(.74,.5,.27),vec3(.6,.36,.17),f):aT.x<1.5?aCome.xyz:mix(vec3(.74,.5,.27),vec3(.6,.36,.17),f); gl_Position=uVP*vec4(w,1.); }`;
-export const CROWD_FS = `${ROOM}
-in vec3 vN,vC; in float vY; out vec4 o; void main(){ vec3 n=normalize(vN); float d=max(dot(n,L),0.); vec3 c=vC*(d*vec3(1.7,1.55,1.35)*sole()+mix(vec3(.14,.14,.12),vec3(.5,.47,.42),n.y*.5+.5)*ombraCielo())*chiaro(); c*=mix(.45,1.,smoothstep(.3,.95,vY)); c+=.12*pow(max(dot(n,normalize(L+vec3(0,0,1))),0.),24.); o=vec4(pellicola(c),1.); }`;
+  vec3 c=mix(vec3(1.,.86,.45),vec3(1.,.42,.06),smoothstep(0.,.4,u)); c=mix(c,vec3(.55,.08,.02),smoothstep(.4,.9,u)); if(vA.y>=2.) c=mix(vec3(.85,.97,1.),vec3(.1,.45,1.),smoothstep(0.,.7,u)); o=vec4(c*d,d*.25*smoothstep(.3,1.,u)); }`;

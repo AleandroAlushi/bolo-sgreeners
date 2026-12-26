@@ -12,7 +12,35 @@ Parte delle note di lavoro: indice in [NOTE.md](../../NOTE.md). Chiesto dall'ute
 
 Nome, monete, ordine dei campetti, oggetti e prezzi sono **proposte da confermare**: stanno tutti in `src/game/tiro/game-config.json`.
 
-## A che punto siamo
+## Seconda versione (26/12/2026): come lo vuole l'utente
+
+Ha provato la prima versione e mandato due video di Basketball Stars: ne vuole la **dinamica** (mai grafica, nomi o suoni). Decisioni sue:
+
+- **Tiro con il dito** verso il canestro: la lunghezza è la forza (verde = retina, viola = tabellone), la direzione conta quanto la forza. Un tiro nel verde ma storto non entra.
+- **Uno contro uno**, tutti e due tirano insieme; barra del fuoco, bonus sul tabellone, palla fortunata.
+- **Niente manichini** (nemmeno il pubblico) e **niente giocatori della squadra più forti o più scarsi**: tutti partono dallo stesso personaggio, che si migliora.
+- Si guadagnano **brioche**; con quelle si aprono **pacchi**: palloni (migliorano le percentuali dei bonus), scarpe, vestiti, le maglie di tutti gli Sgreeners, oggetti della squadra (es. la tuta grigia di King).
+- **Cinque campetti veri della comunità**: Romainville a Casalecchio, "Dino" (da capire quale), il Salvemini terzo, poi un palazzetto famoso (Virtus o Fortitudo, o NBA). Manda foto e si ricostruiscono; dove serve, sfondi con Gemini in stile **realistico, non caricatura**.
+- Per avere tutto al massimo ci deve volere **circa un mese**.
+- Gli piacerebbe il **gioco delle schiacciate** (rincorsa, poi barra da fermare nel verde a mezz'aria).
+
+**Fatto (fase A):** tiro con il dito, partita da 60 secondi contro il computer (tre livelli), bonus, palla fortunata, fuoco, persona realistica in campo e sulle tribune, scelta della maglia. **Da provare e confermare prima di andare avanti.**
+
+**Dopo il suo ok:** B) brioche, pacchi, collezione, miglioramenti; C) i campetti veri; D) schiacciate; E) sfide online e BOLO con il tiro nuovo. Le schermate vecchie (carriera a tempo, BOLO, sfide, negozio) sono nel commit `23be624` e in quelli prima; le regole (`career.ts`, `bolo.ts`, `challenge.ts`) e la migration sono ancora qui ma vanno rifatte sul tiro nuovo: **la PR #113 non si unisce così com'è**.
+
+### La persona
+
+Modello "Man Base Mesh" di Grab3D, **CC0** (pubblico dominio, fatto con l'aiuto dell'AI): originale in `~/.cache/sg-modelli/man/`. `scripts/tiro/persona.mts` riconosce pelle e vestiti dai colori, toglie le maniche, ricava scarpe e calzini, riduce da 262.000 a 15.000 triangoli e scrive `public/gioco/persona.bin` e `pubblico.bin`. Carnagione, capelli, scarpe e maglia si scelgono nel gioco (`people.ts`). Lo scheletro è in `human.ts`: si dice dove vanno mani e piedi, il resto si piega da sé. I movimenti sono in `moves.ts`.
+
+### Il tiro
+
+`aim()` in `sim.ts`: forza = quanto è lungo, gradi = quanto è storto, poi decide la fisica. Due aiuti: verde e dritto è sempre retina, viola e dritto va di sponda. Numeri in `game-config.json` → `gesto`, `partita`, e `forza` di ogni distanza (dove sta il verde sulla barra). `match.ts` ha punti, bonus e fuoco. Chi inizia segna circa 4 tiri su 10, chi è bravo 8.
+
+### Prove del tiro nuovo
+
+`~/.cache/sg-strumenti/uno.cjs` (foto di un momento preciso) e `uno-partita.cjs` (partita intera da sola); i vecchi `gioco-*.cjs` non funzionano più.
+
+## Prima versione: a che punto era
 
 L'utente ha chiesto (notte del 26/12/2026) di andare avanti da soli con tutte le fasi, senza fermarsi. Le sei fasi sono fatte e provate sul server; **merge e migration aspettano il suo ok**. Da provare su un telefono vero: sensazione del tiro, suoni, vibrazione, fluidità.
 

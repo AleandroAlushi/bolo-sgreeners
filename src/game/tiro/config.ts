@@ -16,6 +16,8 @@ export interface Distance {
   buono: number;
   /** paste (o punti della sfida) per un canestro */
   valore: number;
+  /** dove sta la zona verde sulla barra della forza, 0…1 */
+  forza: number;
   /** da dove si tira, in gradi: 0 è di fronte al canestro */
   angoli: number[];
 }

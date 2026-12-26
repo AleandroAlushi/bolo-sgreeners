@@ -3,12 +3,13 @@
  * sito (public/scene), qui su superfici vere (scenery.ts, shaders.ts), così la telecamera si muove.
  */
 import { lookAt, mul, norm, perspective, program, project, type M4, type V3 } from "@/components/scene/gl";
-import { Mannequins, type MannequinPose } from "@/components/scene/mannequin";
 import { crowd, NO_COURT, type CourtLevels } from "./career";
 import type { PlaceId } from "./config";
+import type { HumanPose } from "./human";
 import type { Net } from "./net";
-import { buildParts, CROWD_SIZE, seats, spectator, type Parts } from "./scenery";
-import { CROWD_FS, CROWD_VS, FIRE_FS, FIRE_VS, FS, KIND, NET_FS, NET_VS, PLACE_INDEX, VS } from "./shaders";
+import { People, type Body } from "./people";
+import { buildParts, CROWD_SIZE, seats, type Parts } from "./scenery";
+import { FIRE_FS, FIRE_VS, FS, KIND, NET_FS, NET_VS, PLACE_INDEX, VS } from "./shaders";
 
 export interface View {
   eye: V3;
@@ -23,6 +24,8 @@ export interface BallDraw {
   spin: M3;
   a: number;
   hot: boolean;
+  /** cuoio e cuciture */
+  look: [V3, V3];
 }
 export type M3 = [number, number, number, number, number, number, number, number, number];
 export interface Shadow {
@@ -41,8 +44,8 @@ export interface Flame {
 }
 export interface Frame {
   view: View;
-  who: { at: V3; yaw: number; pose: MannequinPose; shirt: 0 | 1 };
-  look: Look;
+  /** chi gioca (0) e l'avversario (1) */
+  who: { at: V3; yaw: number; pose: HumanPose; shirt: 0 | 1; look: Look; show: number }[];
   balls: BallDraw[];
   net: Net;
   shadows: Shadow[];
@@ -53,6 +56,8 @@ export interface Frame {
   clock: number;
   /** 0…1: quanto fa festa il pubblico */
   cheer: number;
+  /** bonus acceso sul tabellone: quanti punti; 0 = spento */
+  bonus: number;
 }
 const FLAMES = 184;
 const I: M4 = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
@@ -61,8 +66,7 @@ const at = (x: number, y: number, z: number): M4 => new Float32Array([1, 0, 0, 0
 export interface Look {
   /** pallone: cuoio e cuciture */
   ball: [V3, V3];
-  /** scarpe: tomaia e suola; null = piedi di legno */
-  shoes: [V3, V3] | null;
+  body: Body;
   head: string;
 }
 /** maglie del pubblico: i colori della squadra, qualcuno in bianco */
@@ -74,13 +78,8 @@ export class Renderer {
   private readonly main;
   private readonly netProgram;
   private readonly fireProgram;
-  private readonly people: Mannequins;
-  private readonly crowdProgram;
+  private readonly people: People;
   private readonly parts: Parts;
-  private readonly crowdVao: WebGLVertexArrayObject;
-  private readonly crowdBuf: WebGLBuffer;
-  private readonly crowdFaces: number;
-  private people3 = 0;
   private place: PlaceId = "palestra";
   private court: CourtLevels = NO_COURT;
   private readonly tex: Record<string, WebGLTexture> = {};
@@ -117,31 +116,9 @@ export class Renderer {
     this.main = program(gl, VS, FS);
     this.netProgram = program(gl, NET_VS, NET_FS);
     this.fireProgram = program(gl, FIRE_VS, FIRE_FS);
-    this.people = new Mannequins(gl);
+    this.people = new People(gl);
     this.aniso = gl.getExtension("EXT_texture_filter_anisotropic");
     this.parts = buildParts(gl);
-    this.crowdProgram = program(gl, CROWD_VS, CROWD_FS);
-    const one = spectator();
-    this.crowdFaces = one.i.length;
-    this.crowdVao = gl.createVertexArray()!;
-    gl.bindVertexArray(this.crowdVao);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(one.v), gl.STATIC_DRAW);
-    [3, 3, 2].reduce((off, size, k) => {
-      gl.enableVertexAttribArray(k);
-      gl.vertexAttribPointer(k, size, gl.FLOAT, false, 32, off);
-      return off + size * 4;
-    }, 0);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(one.i), gl.STATIC_DRAW);
-    this.crowdBuf = gl.createBuffer()!;
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.crowdBuf);
-    for (const k of [0, 1]) {
-      gl.enableVertexAttribArray(3 + k);
-      gl.vertexAttribPointer(3 + k, 4, gl.FLOAT, false, 32, k * 16);
-      gl.vertexAttribDivisor(3 + k, 1);
-    }
-    gl.bindVertexArray(null);
 
     this.netVao = gl.createVertexArray()!;
     gl.bindVertexArray(this.netVao);
@@ -172,6 +149,7 @@ export class Renderer {
       this.load("ring", "/scene/ringhiera.webp", [0, 0, 0, 0]),
       this.load("legno", "/scene/legno.webp", [150, 105, 65]),
       this.load("logo", "/brand/logo.png", [0, 0, 0, 0]),
+      this.people.loaded,
     ]).then(() => {});
   }
 
@@ -199,10 +177,10 @@ export class Renderer {
 
   /** la maglia di chi tira: 0 il primo, 1 l'avversario */
   dress(who: 0 | 1, back: HTMLCanvasElement) {
-    this.people.dress(who, back);
+    this.people.dress(`dietro${who}`, back);
   }
-  front(art: HTMLCanvasElement) {
-    this.people.plain(art);
+  front(who: 0 | 1, art: HTMLCanvasElement) {
+    this.people.dress(`davanti${who}`, art);
   }
 
   /** Cambia campetto (e i suoi miglioramenti). La foto di Bologna si scarica solo se serve. */
@@ -210,16 +188,43 @@ export class Renderer {
     if ((place === "tetti" || place === "ponte") && !this.tex.foto) await this.load("foto", "/scene/bologna-sera.webp", [150, 80, 40]);
     this.place = place;
     this.court = court;
-    const { gl } = this;
     const list = seats(court.tribune).slice(0, CROWD_SIZE[crowd(court)]);
     const data = new Float32Array(list.length * 8);
     list.forEach((p, i) => {
       const r = (k: number) => Math.abs(Math.sin((i + 1) * k * 12.9898) * 43758.5453) % 1;
       data.set([p[0] + (r(1) - 0.5) * 0.16, p[1], p[2], r(2), ...hex(SHIRTS[Math.floor(r(3) * SHIRTS.length)]), Math.atan2(-p[0], 5 - p[2]) * 0.7 + (r(4) - 0.5) * 0.3], i * 8);
     });
-    this.people3 = list.length;
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.crowdBuf);
-    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    this.people.seat(data);
+  }
+
+  private shown = 0;
+  /** il "+5" dipinto sul tabellone quando il bonus è acceso */
+  private number(n: number) {
+    const { gl } = this;
+    this.shown = n;
+    const c = document.createElement("canvas");
+    c.width = c.height = 256;
+    const k = c.getContext("2d")!;
+    const font = getComputedStyle(document.documentElement).getPropertyValue("--font-maglia").trim() || "sans-serif";
+    k.lineWidth = 14;
+    k.strokeStyle = "#f58a1f";
+    k.beginPath();
+    k.arc(128, 128, 112, 0, Math.PI * 2);
+    k.fillStyle = "#0a2219e6";
+    k.fill();
+    k.stroke();
+    k.fillStyle = "#ffb35c";
+    k.font = `700 190px ${font}`;
+    k.textAlign = "center";
+    k.fillText(`+${n}`, 124, 192);
+    const t = (this.tex.bonus ??= gl.createTexture()!);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
   }
 
   slower() {
@@ -355,28 +360,36 @@ export class Renderer {
       put("board", KIND.wood, hex("#d8d3c4"));
       gl.uniform1f(u("uA"), 1);
     }
+    if (f.bonus) {
+      const beat = 0.75 + 0.25 * Math.sin(f.clock * 7);
+      put("frame", KIND.lamp, [1, 0.42, 0.04], 1.5 * beat);
+    }
     put("square", KIND.metal, good ? hex("#ee8a1c") : hex("#b5452a"), 40);
     put("bracket", KIND.metal, hex("#e2571a"), 40);
     put("rim", KIND.metal, good ? hex("#f0641c") : hex("#c24a1c"), 70);
 
     // ---- palloni
-    gl.uniform3fv(u("uColor2"), f.look.ball[1]);
     for (const b of f.balls) {
       if (b.a <= 0.01) continue;
+      gl.uniform3fv(u("uColor2"), b.look[1]);
       gl.uniformMatrix3fv(u("uBall"), false, b.spin);
       gl.uniform1f(u("uA"), b.a);
-      put("ball", KIND.ball, f.look.ball[0], b.hot ? 1 : 0, at(...b.p));
+      put("ball", KIND.ball, b.look[0], b.hot ? 1 : 0, at(...b.p));
     }
     gl.uniform1f(u("uA"), 1);
 
-    if (this.people3) {
-      gl.useProgram(this.crowdProgram.p);
-      room(this.crowdProgram.u);
-      gl.uniform1f(this.crowdProgram.u("uOra"), f.clock);
-      gl.uniform1f(this.crowdProgram.u("uFesta"), f.cheer);
-      gl.bindVertexArray(this.crowdVao);
-      gl.drawElementsInstanced(gl.TRIANGLES, this.crowdFaces, gl.UNSIGNED_SHORT, 0, this.people3);
+    if (f.bonus) {
+      // il numero sul tabellone
+      if (this.shown !== f.bonus) this.number(f.bonus);
+      gl.useProgram(p);
+      bind(0, tex.bonus);
+      put("bonus", KIND.print, [1.6, 1.6, 1.6]);
     }
+
+    // la luce principale viene da sopra la spalla di chi guarda, così le schiene non sono mai in ombra
+    const to = norm([view.eye[0] - view.look[0], 0, view.eye[2] - view.look[2]]);
+    const key = norm([to[0] * 0.62 - to[2] * 0.42, 0.78, to[2] * 0.62 + to[0] * 0.42]);
+    this.people.crowd(room, key, f.clock, f.cheer);
 
     gl.useProgram(this.netProgram.p);
     room(this.netProgram.u);
@@ -400,30 +413,30 @@ export class Renderer {
       gl.depthMask(true);
     }
 
-    // chi tira, nel suo sistema: così la luce sulla maglia è sempre quella di chi lo guarda da dietro
-    const a = (f.who.yaw * Math.PI) / 180;
-    const turn: M4 = new Float32Array([Math.cos(a), 0, -Math.sin(a), 0, 0, 1, 0, 0, Math.sin(a), 0, Math.cos(a), 0, f.who.at[0], f.who.at[1], f.who.at[2], 1]);
-    const joints = this.people.draw(mul(vp, turn), f.who.shirt, f.who.pose);
-    if (joints) {
+    for (const w of f.who) {
+      const a = (w.yaw * Math.PI) / 180;
+      const turn: M4 = new Float32Array([Math.cos(a), 0, -Math.sin(a), 0, 0, 1, 0, 0, Math.sin(a), 0, Math.cos(a), 0, w.at[0], w.at[1], w.at[2], 1]);
+      const j = this.people.draw(room, key, turn, w.shirt, w.pose, w.look.body, w.show);
+      if (w.show < 0.5 || w.look.head === "niente") continue;
+      // cappelli: il modello è pensato attorno a una testa ovale, un po' più larga di quella vera
       gl.useProgram(p);
       bind(0, tex.legno);
-      const { look } = f;
-      if (look.shoes)
-        for (const foot of joints.feet) {
-          put("shoe", KIND.metal, look.shoes[0], 30, mul(turn, foot));
-          put("sole", KIND.metal, look.shoes[1], 12, mul(turn, foot));
-        }
-      const head = mul(turn, joints.head);
+      const t = j.head.turn;
+      const K = 0.86;
+      const up = 0.128;
+      const o = [0, 1, 2].map((k) => j.head.at[k] + t[1][k] * up + t[2][k] * 0.012);
+      const head = mul(turn, new Float32Array([...t[0].map((v) => v * K), 0, ...t[1].map((v) => v * K), 0, ...t[2].map((v) => v * K * 1.12), 0, ...o, 1]));
       const wear = (name: string, kind: number, color: string, gloss = 30) => put(name, kind, hex(color), gloss, head);
-      if (look.head === "fascia") wear("fascia", KIND.metal, "#f07818", 8);
-      else if (look.head === "corona") {
+      const kind = w.look.head;
+      if (kind === "fascia") wear("fascia", KIND.metal, "#f07818", 8);
+      else if (kind === "corona") {
         wear("corona", KIND.metal, "#e8b32c", 60);
         wear("gemme", KIND.metal, "#c8202c", 90);
-      } else if (look.head === "colbacco") wear("colbacco", KIND.fur, "#6b4526");
-      else if (look.head === "tricorno") {
+      } else if (kind === "colbacco") wear("colbacco", KIND.fur, "#6b4526");
+      else if (kind === "tricorno") {
         wear("tricorno", KIND.metal, "#1d1a1c", 8);
         wear("gallone", KIND.metal, "#e0ae35", 50);
-      } else if (look.head === "casco") {
+      } else if (kind === "casco") {
         wear("casco", KIND.metal, "#58c323", 70);
         wear("prese", KIND.metal, "#0d110f", 20);
       }

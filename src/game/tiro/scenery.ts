@@ -13,18 +13,6 @@ const add = (m: Mesh, b: Mesh, move: V3 = [0, 0, 0], tag?: V3) => {
   return m;
 };
 const boxes = (list: Box[]) => list.reduce((m, [c, s, bevel]) => add(m, new Mesh().box(s[0], s[1], s[2], bevel), c), new Mesh());
-/** ruota i vertici di 90° attorno a x: un arto che pende diventa disteso in avanti */
-const tilt = (m: Mesh, deg: number) => {
-  const [c, s] = [Math.cos((deg * Math.PI) / 180), Math.sin((deg * Math.PI) / 180)];
-  for (let i = 0; i < m.v.length; i += 8)
-    for (const o of [0, 3]) {
-      const [y, z] = [m.v[i + o + 1], m.v[i + o + 2]];
-      m.v[i + o + 1] = c * y - s * z;
-      m.v[i + o + 2] = s * y + c * z;
-    }
-  return m;
-};
-
 const quadMesh = (o: V3, u: V3, v: V3, n: V3, tu = 1, tv = 1) => {
   const m = new Mesh();
   const p = (a: number, b: number): V3 => [o[0] + u[0] * a + v[0] * b, o[1] + u[1] * a + v[1] * b, o[2] + u[2] * a + v[2] * b];
@@ -44,27 +32,6 @@ export const seats = (rows: number) => {
   return out.map((p, i) => ({ p, k: Math.abs(p[0]) * 0.35 + ((i * 0.618) % 1) * 2.4 - p[1] * 0.5 })).sort((x, y) => x.k - y.k).map((x) => x.p);
 };
 export const CROWD_SIZE = [0, 5, 16, 36, 66];
-
-/** Un manichino seduto: poche facce, perché ce ne sono tanti. x della texture: 0 legno, 1 maglia, 2 braccia */
-export function spectator() {
-  const m = new Mesh();
-  const egg: [number, number][] = Array.from({ length: 9 }, (_, k) => {
-    const t = (k / 8) * Math.PI;
-    return [0.158 * Math.cos(t), Math.max(0.002, 0.118 * Math.sin(t) * (1 + 0.13 * Math.cos(t)))];
-  });
-  add(m, lathe(egg, 10), [0, 1.36, 0], [0, 0, 0]);
-  add(m, lathe([[0.1, 0.045], [-0.05, 0.05]], 8), [0, 1.16, 0], [0, 0, 0]);
-  add(m, lathe([[0.02, 0.05], [0, 0.17], [-0.05, 0.225], [-0.2, 0.225], [-0.42, 0.185], [-0.58, 0.2]], 12, 0.62), [0, 1.09, 0], [1, 0, 0]);
-  for (const s of [-1, 1]) {
-    // cosce in avanti, stinchi giù; il pubblico guarda verso +z
-    add(m, tilt(lathe([[0, 0.078], [-0.4, 0.056]], 8), -90), [s * 0.1, 0.5, 0.04], [0, 0, 0]);
-    add(m, lathe([[0, 0.054], [-0.42, 0.034]], 8), [s * 0.1, 0.48, 0.44], [0, 0, 0]);
-    add(m, new Mesh().box(0.09, 0.06, 0.2, 0.02), [s * 0.1, 0.03, 0.5], [0, 0, 0]);
-    add(m, lathe([[0, 0.05], [-0.28, 0.036]], 8), [s * 0.25, 1.03, 0], [2, 1.02, 0]);
-    add(m, tilt(lathe([[0, 0.036], [-0.27, 0.026]], 8), -62), [s * 0.25, 0.76, 0], [2, 1.02, 0]);
-  }
-  return m;
-}
 
 export function buildParts(gl: WebGL2RenderingContext): Parts {
   const parts: Parts = {};
@@ -163,6 +130,7 @@ export function buildParts(gl: WebGL2RenderingContext): Parts {
   const logo = new Mesh();
   for (const x of [-0.8, 0.8 - LW]) add(logo, quadMesh([x, 3.52, z + 0.012], [LW, 0, 0], [0, LW * 0.742, 0], [0, 0, 1]));
   solid("logo", logo);
+  solid("bonus", quadMesh([-0.24, 3.46, z + 0.034], [0.48, 0, 0], [0, 0.48, 0], [0, 0, 1]));
   solid("pads", boxes([[[0, BOARD.y0, z], [1.86, 0.08, 0.09], 0.03], [[-0.9, BOARD.y0 + 0.17, z], [0.07, 0.38, 0.09], 0.03], [[0.9, BOARD.y0 + 0.17, z], [0.07, 0.38, 0.09], 0.03]]));
   const ring: V3[] = Array.from({ length: 49 }, (_, k) => {
     const a = (k / 48) * Math.PI * 2;
@@ -207,12 +175,7 @@ export function buildParts(gl: WebGL2RenderingContext): Parts {
   solid("poles", poles);
   solid("lamps", boxes(lamps));
 
-  // ---- accessori, nel sistema della testa (centro dell'uovo) e del piede
-  solid("shoe", lathe([[0.078, 0.02], [0.05, 0.05], [0, 0.06], [-0.09, 0.062], [-0.16, 0.05], [-0.19, 0.012]], 18, 0.78));
-  // suola e calzino: il piede è disteso, quindi +z è verso terra e −z verso la caviglia
-  const sole = add(new Mesh(), lathe([[0.084, 0.02], [0.055, 0.054], [0, 0.066], [-0.09, 0.068], [-0.165, 0.055], [-0.198, 0.014]], 18, 0.4), [0, 0, 0.024]);
-  add(sole, tilt(lathe([[0.15, 0.036], [0.145, 0.043], [0.03, 0.047], [0, 0.05]], 14), -90), [0, 0.012, -0.03]);
-  solid("sole", sole);
+  // ---- cappelli, nel sistema della testa (centro dell'uovo)
   const band = lathe([[0.03, 0.121], [0.024, 0.129], [-0.024, 0.133], [-0.03, 0.126]], 28);
   solid("fascia", add(new Mesh(), band, [0, 0.052, 0]));
   {

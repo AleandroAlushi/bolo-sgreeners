@@ -7,7 +7,7 @@
  *
  * Misure in metri. Il centro del ferro è sopra l'origine, chi tira sta a z positivo.
  */
-import { FAKE, METER, type Distance } from "./config";
+import { CONFIG, FAKE, METER, type Distance } from "./config";
 import type { V3 } from "@/components/scene/gl";
 
 export const RIM_Y = 3.05;
@@ -176,6 +176,8 @@ export interface Plan {
   arrives: number;
   drops: number | null;
   clean: boolean;
+  /** ha toccato il tabellone */
+  board: boolean;
 }
 
 export const copy = (b: Ball): Ball => ({ ...b, p: [...b.p], v: [...b.v], w: [...b.w] });
@@ -187,12 +189,14 @@ function rehearse(start: Ball): Omit<Plan, "ball"> {
   let arrives = 0;
   let drops: number | null = null;
   let touches = 0;
+  let board = false;
   while (b.t < 5) {
     hits.length = 0;
     step(b, hits);
     for (const h of hits) {
       if (h.what === "ferro" || h.what === "tabellone") {
         touches++;
+        if (h.what === "tabellone") board = true;
         arrives ||= b.t;
       }
       if (h.what === "dentro") {
@@ -203,7 +207,7 @@ function rehearse(start: Ball): Omit<Plan, "ball"> {
     if (!arrives && b.v[1] < 0 && b.p[1] < RIM_Y) arrives = b.t;
     if (drops !== null || (b.v[1] < 0 && b.p[1] < RIM_Y - 0.6)) break;
   }
-  return { made: drops !== null, arrives, drops, clean: touches === 0 };
+  return { made: drops !== null, arrives, drops, clean: touches === 0, board };
 }
 
 /**
@@ -256,4 +260,69 @@ export function plan(from: V3, grade: Grade, error: number, d: Distance, rand: (
 export function spot(d: Distance, angle: number): V3 {
   const a = (angle * Math.PI) / 180;
   return [Math.sin(a) * d.metri, 0, Math.cos(a) * d.metri];
+}
+
+// ---------------------------------------------------------------- il tiro con il dito: forza e direzione
+export type Zone = "verde" | "viola" | "corto" | "lungo";
+export interface Swipe {
+  /** quanto è salito il dito, 0…1 della barra */
+  force: number;
+  /** gradi rispetto alla direzione del canestro: + a destra */
+  angle: number;
+}
+export interface Aim extends Plan {
+  zone: Zone;
+  /** forza nel verde e direzione giusta */
+  perfect: boolean;
+  /** è entrato di tabellone */
+  bank: boolean;
+}
+const G2 = CONFIG.gesto;
+export const zoneOf = (force: number, d: Distance, wide = 1): Zone => {
+  const e = force - d.forza;
+  if (Math.abs(e) <= G2.verde * wide) return "verde";
+  if (Math.abs(e - G2.viola.sopra) <= G2.viola.mezza * wide) return "viola";
+  return e < 0 ? "corto" : "lungo";
+};
+
+/**
+ * Dove va il pallone. Forza = quanto è lungo il tiro, direzione = quanto è storto: poi decide la fisica,
+ * quindi un tiro con la forza perfetta ma storto prende il ferro ed esce. Solo due aiuti: nel verde e dritto
+ * è sempre retina, nel viola e dritto il tabellone lo butta dentro. wide allarga le zone (miglioramenti).
+ */
+export function aim(from: V3, d: Distance, s: Swipe, wide: number, rand: () => number): Aim {
+  const flat = Math.sqrt(from[0] * from[0] + from[2] * from[2]) || 1;
+  const fwd = [-from[0] / flat, -from[2] / flat];
+  const zone = zoneOf(s.force, d, wide);
+  const straight = Math.abs(s.angle) <= G2.gradi * wide;
+  const e = s.force - d.forza;
+  const deg = Math.abs(s.angle) / wide;
+  const side = Math.sign(s.angle) * (deg <= G2.gradi ? (deg / G2.gradi) * 0.045 : 0.045 + (deg - G2.gradi) * G2.metriPerGrado);
+  const over = Math.max(0, Math.abs(e) / wide - G2.verde);
+  const along = Math.sign(e) * (over ? 0.05 + over * G2.metriPerForza : (Math.abs(e) / G2.verde) * 0.03);
+  // lo storto si misura guardando il canestro: destra di chi tira = (−fz, fx)
+  const throwAt = (a: number, b: number, loft: number): Ball => {
+    const spin = 9 + rand() * 3;
+    return { p: [...from], v: launch(from, [fwd[0] * a - fwd[1] * b, RIM_Y, fwd[1] * a + fwd[0] * b], loft), w: [-fwd[1] * spin, 0, fwd[0] * spin], t: 0, made: false, inNet: false };
+  };
+  if (zone === "viola" && deg <= G2.gradi * 1.5) {
+    // di sponda: si mira il punto del tabellone da cui il rimbalzo torna al ferro (di lato, più in là)
+    const x0 = Math.max(-0.78, Math.min(0.78, (from[0] / Math.max(0.6, from[2])) * 0.4));
+    for (let i = 0; i < 90; i++) {
+      const to: V3 = [x0 * (0.8 + rand() * 0.45) + side * 0.4 + (rand() - 0.5) * 0.12, RIM_Y + 0.14 + rand() * (0.42 + Math.abs(x0) * 0.4), BOARD.z + BALL_R];
+      const spin = 7 + rand() * 3;
+      const ball: Ball = { p: [...from], v: launch(from, to, 0.02 + rand() * 0.16), w: [-fwd[1] * spin, 0, fwd[0] * spin], t: 0, made: false, inNet: false };
+      const r = rehearse(ball);
+      if (r.made && r.board && r.drops! - r.arrives < 0.8) return { ball, ...r, zone, perfect: false, bank: true };
+    }
+  }
+  const perfect = zone === "verde" && straight;
+  let ball = perfect ? throwAt(along * 0.5, side * 0.4, 0.14) : throwAt(along + (rand() - 0.5) * 0.02, side + (rand() - 0.5) * 0.02, 0.13 + rand() * 0.03);
+  let r = rehearse(ball);
+  // barra piena a caso: il tabellone non regala canestri a chi tira troppo forte
+  for (let i = 0; i < 12 && r.made && e > G2.viola.sopra + G2.viola.mezza * wide; i++) {
+    ball = throwAt(along + 0.1 + rand() * 0.5, side + (rand() - 0.5) * 0.3, 0.13 + rand() * 0.1);
+    r = rehearse(ball);
+  }
+  return { ball, ...r, zone, perfect: perfect && r.made, bank: r.made && r.board };
 }
