@@ -37,19 +37,22 @@ export function PersonalRecords({ scopes }: { scopes: RecordScope[] }) {
   const [current, setCurrent] = useState(scopes[0]?.id ?? "sempre");
   const scope = scopes.find((s) => s.id === current) ?? scopes[0];
   if (!scope) return null;
+  // una statistica mai messa a segno non è un record: non si mostra
+  const reached = RECORD_STATS.filter(({ key }) => scope.records[key].length > 0);
   return (
     <div>
       <ScopePills scopes={scopes} current={scope.id} onPick={setCurrent} />
-      <ul className="primati pannello">
-        {RECORD_STATS.map(({ key, label }) => {
+      {reached.length === 0 && <p className="text-muted">Ancora nessun record in questo periodo.</p>}
+      <ul className={cx("primati", reached.length > 0 && "pannello")}>
+        {reached.map(({ key, label }) => {
           const r = scope.records[key][0];
           return (
             <li key={key}>
-              <strong className="display">{r ? <Roll text={r.value} /> : "–"}</strong>
+              <strong className="display"><Roll text={r.value} /></strong>
               <span>
                 <b>{label}</b>
-                {r && <Link href={`/partite/${r.matchId}`}>{where(r)}</Link>}
-                {r && r.ties > 0 && <small>eguagliato {r.ties === 1 ? "un'altra volta" : `altre ${r.ties} volte`}</small>}
+                <Link href={`/partite/${r.matchId}`}>{where(r)}</Link>
+                {r.ties > 0 && <small>eguagliato {r.ties === 1 ? "un'altra volta" : `altre ${r.ties} volte`}</small>}
               </span>
             </li>
           );

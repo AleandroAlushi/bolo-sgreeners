@@ -2,7 +2,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { PlayerGameLine, TeamMatchStats } from "@/lib/data/matches";
-import { formatMadeAttempted, formatMinutes, formatNumber, formatPct, formatSigned, ratio } from "@/lib/domain/format";
+import { formatMadeAttempted, formatMinutes, formatNumber, formatPct, formatSigned, initialName, ratio } from "@/lib/domain/format";
 import { publicMediaUrl } from "@/lib/media";
 import { STAT_INFO, STAT_INFO_BY_KEY, gameScore, lineEff } from "@/lib/domain/advanced";
 import { buildLeaderboard, PER_30_MIN_MINUTES, per30, per30Minutes, thresholdLabel, type StatDefinition, type TotalsRow } from "@/lib/domain/stats";
@@ -152,7 +152,8 @@ export function BoxScore({ lines, teamTotals }: { lines: PlayerGameLine[]; teamT
       l.player_slug ? (
         <Link href={`/giocatori/${l.player_slug}`} className="flex items-center gap-2 hover:text-primary">
           <span className="w-6 text-right text-xs text-muted tabular-nums">{l.jersey_number ?? ""}</span>
-          <span className="truncate font-semibold">{l.player_name}</span>
+          <span className="truncate font-semibold md:hidden">{initialName(l.player_name ?? "")}</span>
+          <span className="hidden truncate font-semibold md:block">{l.player_name}</span>
         </Link>
       ) : (
         <span className="flex items-center gap-2 text-muted" title="Riga non attribuita a un giocatore">

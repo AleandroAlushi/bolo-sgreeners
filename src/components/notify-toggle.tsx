@@ -95,7 +95,7 @@ export function NotifyToggle({ className }: { className?: string }) {
         </p>
       </div>
       {state === "off" && (
-        <button type="button" onClick={enable} className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-ink">
+        <button type="button" onClick={enable} className="press bottone bottone-corto">
           Attiva
         </button>
       )}

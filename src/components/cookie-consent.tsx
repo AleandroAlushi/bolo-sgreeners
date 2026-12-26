@@ -94,7 +94,7 @@ export function CookieConsent() {
       aria-describedby="cookie-testo"
       className="fixed inset-x-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-[250] mx-auto max-w-lg md:bottom-4"
     >
-      <div className="foglio relative p-4 pr-12 shadow-2xl shadow-black/50">
+      <div className="foglio sospeso relative p-4 pr-12 shadow-2xl shadow-black/50">
         <button
           type="button"
           onClick={() => choose(false)}

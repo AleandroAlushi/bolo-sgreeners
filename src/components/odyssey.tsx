@@ -230,7 +230,7 @@ function Odyssey({
             <button
               type="button"
               onClick={() => setStage(nextStop.stage)}
-              className="mt-4 w-full rounded-2xl bg-primary py-3 font-bold text-primary-ink transition active:scale-[0.98]"
+              className="press bottone mt-4 w-full"
             >
               {reached === 0 ? "Salpa! ⛵" : "Riparti ⛵"}
             </button>
@@ -376,7 +376,7 @@ const Btn = ({
         }
       : { onClick: () => onClick() })}
     disabled={disabled}
-    className="mt-4 w-full rounded-2xl bg-primary py-3 font-bold text-primary-ink transition active:scale-[0.98] disabled:opacity-50"
+    className="press bottone mt-4 w-full disabled:opacity-50"
   >
     {children}
   </button>

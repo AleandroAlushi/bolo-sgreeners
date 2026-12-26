@@ -79,7 +79,7 @@ export function FeedbackForm() {
         </label>
       </fieldset>
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={pending} className="rounded-full bg-primary px-5 py-2 font-semibold text-primary-ink disabled:opacity-50">
+        <button type="submit" disabled={pending} className="press bottone bottone-corto disabled:opacity-50">
           {pending ? "Invio…" : "Invia"}
         </button>
         {state && (

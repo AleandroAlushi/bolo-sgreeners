@@ -290,7 +290,7 @@ function LiveBoxScore({ s, roster }: { s: LiveSummary; roster: LiveRosterEntry[]
     { label: "TIRI", v: (l) => `${l.fgm}/${l.fga}` },
     { label: "3P", v: (l) => `${l.fg3m}/${l.fg3a}` },
     { label: "TL", v: (l) => `${l.ftm}/${l.fta}` },
-    { label: "RIM", v: (l) => String(l.reb) },
+    { label: "RT", v: (l) => String(l.reb) },
     { label: "AST", v: (l) => String(l.ast) },
     { label: "REC", v: (l) => String(l.stl) },
     { label: "PP", v: (l) => String(l.tov) },

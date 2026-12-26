@@ -50,11 +50,11 @@ export default async function SeasonsPage() {
                       <dd className="display text-2xl">{s.played}</dd>
                     </div>
                     <div>
-                      <dt className="text-xs text-muted">PF/G</dt>
+                      <dt className="text-xs text-muted">Fatti</dt>
                       <dd className="display text-2xl">{formatNumber(s.pointsFor / s.played, 1)}</dd>
                     </div>
                     <div>
-                      <dt className="text-xs text-muted">PS/G</dt>
+                      <dt className="text-xs text-muted">Subiti</dt>
                       <dd className="display text-2xl">{formatNumber(s.pointsAgainst / s.played, 1)}</dd>
                     </div>
                   </dl>

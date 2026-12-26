@@ -36,7 +36,7 @@ export function StatsUnlockCard({ onUnlocked }: { onUnlocked?: () => void }) {
           aria-label="Password per sbloccare le statistiche"
           className="min-w-0 flex-1 rounded-full border border-border bg-surface-2 px-4 py-2 text-sm"
         />
-        <button type="submit" disabled={pending} className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-ink disabled:opacity-50">
+        <button type="submit" disabled={pending} className="press bottone bottone-corto disabled:opacity-50">
           {pending ? "…" : "Sblocca"}
         </button>
       </form>
@@ -72,7 +72,7 @@ export function ReleaseStatsButton({ onReleased }: { onReleased?: () => void }) 
             }
           })
         }
-        className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-ink disabled:opacity-50"
+        className="press bottone bottone-corto disabled:opacity-50"
       >
         {pending ? "…" : "Mostra le statistiche a tutti"}
       </button>

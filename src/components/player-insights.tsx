@@ -1,10 +1,11 @@
 /** Sezioni della pagina giocatore: andamento, ultime partite, rendimento per contesto, MVP. */
+import { Fragment } from "react";
 import Link from "next/link";
 import type { PlayerGameLine } from "@/lib/data/matches";
 import type { MatchView } from "@/lib/data/players";
 import { PointsChart } from "./points-chart";
 import { ScrollX } from "./scroll-x";
-import { formatDate, formatNumber } from "@/lib/domain/format";
+import { formatDate, formatNumber, syllables } from "@/lib/domain/format";
 import { contextSplits } from "@/lib/domain/player";
 import { Roll } from "./scene/roll";
 import { cx } from "./ui";
@@ -52,7 +53,15 @@ export function RecentForm({ lines, names = {} }: { lines: PlayerGameLine[]; nam
               <Roll text={l.points ?? "–"} />
             </strong>
             <i aria-hidden />
-            <span>{names[l.opponent_id ?? ""] ?? l.opponent_name}</span>
+            <span>
+              {/* ogni parola è un blocco: va a capo intera, e si divide in sillabe solo se da sola non ci sta */}
+              {(names[l.opponent_id ?? ""] ?? l.opponent_name ?? "").split(" ").map((w, k) => (
+                <Fragment key={k}>
+                  {k > 0 && " "}
+                  <span className="inline-block max-w-full">{syllables(w)}</span>
+                </Fragment>
+              ))}
+            </span>
           </Link>
         </li>
       ))}
@@ -73,7 +82,7 @@ export function ContextSplits({ lines }: { lines: PlayerGameLine[] }) {
             <th>Contesto</th>
             <th>PG</th>
             <th>PTS</th>
-            <th>RIM</th>
+            <th>RT</th>
             <th>AST</th>
             <th>TIRO</th>
             <th>3P</th>
@@ -99,7 +108,6 @@ export function ContextSplits({ lines }: { lines: PlayerGameLine[] }) {
         </tbody>
       </table>
       </ScrollX>
-      <p className="pannello-piede">Valori a partita; percentuali su tutti i tiri del contesto.</p>
     </div>
   );
 }

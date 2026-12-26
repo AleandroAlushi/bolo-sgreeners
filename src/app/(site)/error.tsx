@@ -10,7 +10,7 @@ export default function SiteError({ error, reset }: { error: Error & { digest?: 
       {error.name !== "DataError" && (error.digest || error.message) && (
         <p className="mt-2 break-all font-mono text-[0.65rem] text-muted/70">{error.digest ? `Codice ${error.digest}` : error.message.slice(0, 200)}</p>
       )}
-      <button onClick={reset} className="mt-3 rounded-full bg-primary px-4 py-1.5 text-sm font-semibold text-primary-ink">
+      <button onClick={reset} className="press bottone bottone-corto mt-3">
         Riprova
       </button>
     </EmptyState>

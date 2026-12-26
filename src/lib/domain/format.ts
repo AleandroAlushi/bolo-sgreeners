@@ -53,6 +53,13 @@ export function formatNumber(value: number | null | undefined, decimals = 0): st
 export const formatPct = (ratio: number | null | undefined, decimals = 1) =>
   ratio === null || ratio === undefined || Number.isNaN(ratio) ? "–" : `${formatNumber(ratio * 100, decimals)}%`;
 
+/** "Francesco Giordani" → "F. Giordani" (dove il nome intero non ci sta) */
+export const initialName = (name: string) => name.replace(/^(\S)\S*\s+(?=\S)/, "$1. ");
+
+/** Trattini invisibili fra le sillabe: nelle colonne strette "Jailbreakers" va a capo come "Jail-breakers" */
+export const syllables = (text: string) =>
+  text.replace(/([a-z][aeiou])([b-df-hj-np-tv-z]*?)(?=(?:[bcdfgptv][lr]|ch|gh|gn|[b-df-hj-np-tv-z])[aeiou])/gi, "$1$2\u00AD");
+
 export const formatSigned = (n: number | null | undefined) =>
   n === null || n === undefined ? "–" : n > 0 ? `+${n}` : String(n);
 
