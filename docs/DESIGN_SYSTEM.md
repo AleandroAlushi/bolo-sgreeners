@@ -5,7 +5,8 @@ Come è fatta la grafica del sito e come usarla quando aggiungi una pagina o un 
 **L'idea:** tutto il sito è un luogo solo, il palazzetto degli Sgreeners. Sul muro di mattoni c'è
 scritto dove sei, sul parquet succede qualcosa di basket, sotto ci sono i pannelli con i contenuti.
 Materiali veri (mattoni, parquet, cuoio, tessuto), mai disegni piatti, e niente metafore fuori dal
-basket. Fa eccezione il ponte su Bologna: è l'ingresso e il simbolo di ogni stagione.
+basket. Fa eccezione il ponte del logo: è l'ingresso e il simbolo di ogni stagione, davanti alle lame di luce
+delle grafiche Instagram.
 
 | File | Cosa contiene |
 | --- | --- |
@@ -22,8 +23,8 @@ basket. Fa eccezione il ponte su Bologna: è l'ingresso e il simbolo di ogni sta
 
 **Chi visita sceglie il colore del sito** fra i tre del logo: **verde** (quello di partenza), azzurro, arancio. Si cambia dai
 tre pallini in alto o dal menu (`src/components/colour-switch.tsx`) e resta sul telefono (`sg-colore`). Il fondo è
-sempre scuro. Ogni colore cambia scritte, numeri, pulsanti **e la luce del palazzetto**: muro, parquet, cuoio, sfondo e cielo di
-Bologna (`scripts/marchio/atmosfere.mts` prepara le immagini, `globals.css` le sceglie).
+sempre scuro. Ogni colore cambia scritte, numeri, pulsanti **e la luce del palazzetto**: muro, parquet, cuoio e
+sfondo (`scripts/marchio/atmosfere.mts` prepara le immagini, `globals.css` le sceglie).
 
 | Variabile | A cosa serve |
 | --- | --- |
@@ -52,14 +53,14 @@ Nelle scene ci sono i colori pieni della divisa: `--campo-verde`,
 
 ## Caratteri
 
-**Un carattere solo per tutto il sito: "Sgreeners"**, in due pesi. Nasce dal Dangior di Tommaso Pedretti (maiuscole e quasi tutti i
-numeri); minuscole, 6, 9, punteggiatura, segni e accenti li disegna `scripts/marchio/font.cjs` con gli stessi spessori. Credito nel piè
-di pagina: non toglierlo.
+**Gli stessi delle grafiche Instagram** (`src/app/layout.tsx`, file in `src/app/fonts`), e il sito pubblico è **tutto in maiuscolo**.
 
-- `.display` (`--font-display`): titoli e numeri grandi. Niente tutto maiuscolo.
-- Il resto (`--font-body`): testi, etichette, tabelle. Le cifre sono tutte larghe uguale, quindi le colonne restano in riga.
+- `.display` (`--font-display`): **Bebas Neue** per titoli, numeri e nomi delle persone.
+- Il resto (`--font-body`): **Barlow** per testi, etichette, tabelle. Le cifre sono tutte larghe uguale, quindi le colonne restano in riga.
 - **Teko** (`--font-maglia`) solo sulle maglie, come sulla divisa vera.
-- Testo da 15 px in su, mai sotto i 13. Se manca un segno si aggiunge nello script, non si cambia carattere.
+- Il maiuscolo lo mette `body` in `globals.css`. Con la classe **`.testo`** resta com'è scritto: messaggi della chat, privacy, admin
+  (e i campi da compilare). Sulla stoffa e sulle assi, disegnate in un canvas, va messo a mano.
+- Testo da 15 px in su, mai sotto i 13. Il maiuscolo è più largo: controllare sempre a 320 px.
 
 ## Componenti
 
@@ -88,6 +89,18 @@ I pannelli sono di vetro scuro: lasciano vedere `.fondale`, la palestra fuori fu
 L'immagine è **già sfocata** (`scripts/scene/fondale.mts`), quindi non serve `backdrop-filter`, che su
 molti telefoni fa scattare lo scorrimento. Il filo di luce sul bordo e la grana sono in `.pannello`.
 I pannelli con una tabella hanno il fondo pieno, perché la prima colonna resta ferma sopra le altre.
+
+### Il ponte e le lame
+
+Una scena sola in WebGL (`season-bridge.tsx`, `bridge-gl.ts`), tutta dello stesso vetro illuminato dal bordo:
+
+- **Assi**: una per partita, in fila da sinistra a destra, dall'azzurro all'arancio, grigie se perse, scure con la data se da giocare.
+  Il risultato è inciso. L'asse sotto il dito si alza e si accende, le vicine la seguono; vicino al bordo dello schermo la vista scorre.
+- **Lame**: stanno dietro come piloni, inclinate e di traverso, con un giocatore dentro. Il ponte è **basso, non deve coprirle**. Le
+  figure le prepara `scripts/scene/lame.py` dagli scontorni in `data/private`: **chi arriva nuovo va aggiunto lì e in
+  `team-blades.ts`**. Il personaggio da sbloccare non ci va. Le stagioni passate e l'archivio hanno lame di sola luce.
+- **Nastro** sul bordo del ponte, come nei palazzetti: "Primi in classifica", vinte e perse (`seasonWords` in `games.ts`).
+- **Targa** sotto: un filo di luce la lega all'asse scelta. Non deve sembrare parte della prossima partita, che ha il suo titolo.
 
 ### La stoffa
 

@@ -2,181 +2,293 @@ import type { SceneGame } from "./games";
 import { Pace, setEffects } from "./pace";
 import { BALL_GLSL, lookAt, Mesh, model, mul, norm, ortho, perspective, program, project, upload, type Drawable, type M4, type V3 } from "./gl";
 
-const PITCH = 0.92;
-const W = 4.4;
-const TOWER = 8.2;
-const SAG = 1.5;
-const R = 0.62;
+/*
+ * Il ponte della stagione: assi di vetro in fila da sinistra a destra (una per partita, con il risultato inciso) e dietro,
+ * come piloni, le lame di vetro con i giocatori. Tutto è dello stesso vetro illuminato dal bordo. Unità: 1 = un'asse.
+ */
+const DEPTH = 2.7; // lunghezza delle assi, verso il fondo
+const FLOOR = -1.15;
+const R = 0.35; // pallone
+const BLADE = { w: 1.72, h: 5.9, t: 0.12, step: 1.66, turn: 0.55, lean: 0.17, z: -DEPTH / 2 - 0.75, y: -0.75 };
+const RIBBON = { h: 0.42, w: 5 };
 
 const VS = `
 layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec2 aT;
 uniform mat4 uVP, uM, uL;
-out vec3 vW, vN, vO; out vec2 vT; out vec4 vS;
-void main(){ vec4 w=uM*vec4(aP,1.); vW=w.xyz; vN=mat3(uM)*aN; vO=aN; vT=aT; vS=uL*w; gl_Position=uVP*w; }`;
+out vec3 vW, vN, vO, vP; out vec2 vT; out vec4 vS;
+void main(){ vec4 w=uM*vec4(aP,1.); vW=w.xyz; vP=aP; vN=mat3(uM)*aN; vO=aN; vT=aT; vS=uL*w; gl_Position=uVP*w; }`;
 const FS = `
-in vec3 vW, vN, vO; in vec2 vT; in vec4 vS; out vec4 o;
-uniform vec3 uEye, uSun, uSunC, uSky, uLow, uColor, uFog; uniform int uKind; uniform float uSeed, uLit; uniform mat3 uBall;
-uniform sampler2D tWood, tFloor; uniform sampler2DShadow tShadow; uniform float uFloor, uMirror; uniform vec3 uMid, uRim, uRimDir;
+in vec3 vW, vN, vO, vP; in vec2 vT; in vec4 vS; out vec4 o;
+uniform vec3 uEye, uSun, uColor; uniform int uKind; uniform float uSeed, uLit, uRows, uMirror, uCam, uOn; uniform mat3 uBall;
+uniform sampler2D tText, tMan, tRibbon; uniform sampler2DShadow tShadow;
 ${BALL_GLSL}
-float ombra(vec3 n){
+float ombra(){
   vec3 s=vS.xyz*.5+.5; if(s.x<0.||s.x>1.||s.y<0.||s.y>1.) return 1.;
-  float b=.0012+.003*(1.-max(dot(n,uSun),0.)), a=0.;
-  for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++) a+=texture(tShadow,vec3(s.xy+vec2(x,y)/1024.,s.z-b));
-  return a/9.;
+  float a=0.; for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++) a+=texture(tShadow,vec3(s.xy+vec2(x,y)/700.,s.z-.004)); return a/9.;
+}
+// i colori delle lame, dall'alto in basso: azzurro, verde, giallo, arancio
+vec3 lama(float t){
+  vec3 c=mix(vec3(.04,.24,.74),vec3(.08,.64,.82),smoothstep(0.,.25,t));
+  c=mix(c,vec3(.06,.6,.21),smoothstep(.22,.48,t)); c=mix(c,vec3(.48,.64,.05),smoothstep(.45,.72,t));
+  return mix(c,vec3(.85,.34,.03),smoothstep(.7,.97,t));
+}
+vec3 pellicola(vec3 c){ c*=.72; return pow(clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),0.,1.),vec3(1./2.2)); }
+void esci(vec3 c,float a){
+  // sotto il pavimento c'è il riflesso: si spegne in fretta
+  float k=uMirror>.5?.5*exp(-(vW.y-(${FLOOR.toFixed(2)}))*.62):1.;
+  o=vec4(pellicola(c)*k,a*k);
 }
 void main(){
-  vec3 n=normalize(vN), v=normalize(uEye-vW), base; float gloss=20., spec=.05, ao=1.;
-  if(uKind==3){
-    // il pavimento: prende l'ombra vera del ponte e si perde nel buio tutto attorno
-    float s=ombra(vec3(0.,1.,0.)), r=length((vW-uMid)*vec3(1.15,0.,.82))/15.;
-    float luce=exp(-r*r*2.1);
-    vec3 f=uSeed>.5?pow(texture(tFloor,vW.xz*.085).rgb,vec3(2.2))*(uSunC*(.10+.30*s)+uSky*.2)*luce:uColor*(.35+.65*s)*luce;
-    f*=uEsp*1.4; f=(f*(2.51*f+.03))/(f*(2.43*f+.59)+.14);
-    float a=(uSeed>.5?.86:.62)*smoothstep(1.25,.35,r);
-    o=vec4(pow(clamp(f,0.,1.),vec3(1./2.2))*a,a); return;
+  vec3 n=normalize(vN), v=normalize(uEye-vW);
+  if(uKind==0){
+    // ---- lama di vetro con un giocatore dentro (la faccia di dietro non si disegna: sdoppierebbe la figura)
+    if(vO.z<-.7) discard;
+    vec2 p=vec2(vP.x/${BLADE.w.toFixed(2)}+.5,vP.y/${BLADE.h.toFixed(2)}+.5);
+    vec3 L=lama(1.-p.y);
+    if(abs(vO.z)<.7){ esci((L*(vO.x<0.?2.3:.9)+vec3(vO.x<0.?.34:.06))*mix(1.,.55,smoothstep(1.4,5.,abs(vW.x-uCam))),1.); return; } // il bordo, dove esce la luce
+    vec2 e=vec2(min(p.x,1.-p.x)*${BLADE.w.toFixed(2)},min(p.y,1.-p.y)*${BLADE.h.toFixed(2)});
+    float smusso=1.-smoothstep(.0,.085,min(e.x,e.y));
+    // vicino al bordo smussato il vetro piega l'immagine
+    vec2 q=p; q.x+=(p.x<.5?1.:-1.)*smusso*.075;
+    vec4 m=texture(tMan,vec2(q.x,1.-q.y))*uOn;
+    // la luce entra dal bordo di sinistra e si spegne dentro il vetro
+    float g=pow(1.-p.x,3.2)*.42+.022+.05*pow(p.x,8.);
+    // riflessi obliqui, che scorrono quando ci si muove
+    float r=p.x*.9+p.y*2.1-(vW.x-uCam)*.16+uSeed*.37;
+    float riga=smoothstep(.44,.5,fract(r*.62))*smoothstep(.74,.66,fract(r*.62))+.6*smoothstep(.80,.82,fract(r*.62))*smoothstep(.87,.85,fract(r*.62));
+    vec3 c=L*g; c=mix(c,pow(m.rgb,vec3(2.2))*1.12,m.a);
+    c+=(L*.30+.05)*riga*.30*(1.-.5*m.a);
+    c+=(L*.75+vec3(.10))*smusso*.55;
+    c+=vec3(.10,.42,.62)*exp(-e.x*46.)*step(p.x,.5)+vec3(.62,.26,.05)*exp(-e.x*46.)*step(.5,p.x);
+    // chi è lontano dal centro resta più in ombra
+    c*=mix(1.,.5,smoothstep(1.4,5.,abs(vW.x-uCam)));
+    float a=mix(.34+g*.6,.98,m.a); esci(c,max(a,smusso*.7)); return;
   }
-  if(uKind==2){ vec3 q=transpose(uBall)*normalize(vO), m; base=cuoio(q,.6,m); n=normalize(uBall*m); gloss=22.; spec=.11; ao=.62+.38*smoothstep(-1.,.35,n.y); }
-  else if(uKind==1){
-    vec2 t=vec2(vT.x*.82+uSeed*.37,vT.y*.14+uSeed*.173);
-    vec3 legno=pow(texture(tWood,t).rgb,vec3(2.2));
-    float vena=texture(tWood,t*vec2(1.,2.6)+.31).g, bordo=min(min(vT.x,1.-vT.x)*9.,min(vT.y,1.-vT.y)*2.6);
-    float vernice=smoothstep(.2,.36,vena*.62+min(bordo,1.)*.3-.16*texture(tWood,t*.4+.7).r);
-    vec3 pitta=uColor*(.5+.95*dot(legno,vec3(.6)));
-    base=uFloor>-50.?mix(legno*uColor*2.1,legno*.8,.12):mix(legno*1.05,pitta,vernice*.93); spec=uFloor>-50.?.12:mix(.02,.09,vernice); gloss=28.;
-    ao=n.y>.3?1.:.62;
-  } else { base=uColor; spec=.28; gloss=46.; }
-  float s=ombra(n), d=max(dot(n,uSun),0.)*s; vec3 h=normalize(uSun+v);
-  vec3 cielo=mix(uLow,uSky,n.y*.5+.5);
-  float f=pow(1.-max(dot(n,v),0.),4.);
-  vec3 c=base*(d*uSunC+cielo*ao)+uSunC*s*spec*pow(max(dot(n,h),0.),gloss)*3.+cielo*f*(spec*2.2);
-  c+=base*uLit*(uFloor>-50.?1.1:.35);
-  // controluce colorato: stacca il ponte dal fondo scuro
-  c+=uRim*pow(1.-max(dot(n,v),0.),2.2)*(.25+.75*max(dot(n,uRimDir),0.));
-  float nebbia=1.-exp(-max(length(uEye-vW)-uFogDa,0.)*.021);
-  c=mix(c,uFog,nebbia);
-  c*=uEsp;
-  c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);
-  float a=uFloor>-50.?1.:smoothstep(-6.6,-3.2,vW.y);
-  if(uMirror>.5) a*=uMirror*.5*exp(-(vW.y-uFloor)*.30);
-  o=vec4(pow(clamp(c,0.,1.),vec3(1./2.2))*a,a);
-}`.replace("uniform float uSeed", "uniform float uFogDa, uEsp, uSeed");
-
-interface Mood {
-  sun: V3;
-  sunC: V3;
-  sky: V3;
-  low: V3;
-  fog: V3;
-  esp: number;
-  /** solo per gli aspetti nuovi, con il pavimento */
-  rim?: V3;
-  rimDir?: V3;
-  floor?: "parquet" | "lucido";
-  tower?: string;
-  cable?: V3;
-  planks?: string[];
-  lost?: string;
-}
-export type Look = "foto" | "luci" | "palestra" | "buio";
-const MOODS: Record<"day" | "dusk", Mood> = {
-  day: { sun: norm([0.5, 0.95, 0.42]), sunC: [2.6, 2.3, 1.85], sky: [0.34, 0.44, 0.6], low: [0.2, 0.13, 0.09], fog: [0.3, 0.38, 0.5], esp: 0.62 },
-  dusk: { sun: norm([0.75, 0.62, -0.42]), sunC: [3.9, 1.95, 0.8], sky: [0.4, 0.34, 0.36], low: [0.2, 0.11, 0.06], fog: [0.5, 0.24, 0.07], esp: 0.6 },
-};
+  if(uKind==1){
+    // ---- asse di vetro: tinta piena se giocata, scura se da giocare
+    vec2 p=vec2(vP.x/.88+.5,vP.z/${DEPTH.toFixed(2)}+.5);
+    float s=ombra();
+    if(vO.y>.7){
+      vec2 e=vec2(min(p.x,1.-p.x)*.88,min(p.y,1.-p.y)*${DEPTH.toFixed(2)});
+      float d=min(e.x,e.y), bordo=exp(-d*11.), filo=exp(-d*70.);
+      // dentro è quasi buio: la tinta sta sui bordi, come nelle lame
+      vec3 c=uColor*(.10+.55*bordo+.10*p.y)*(.45+.55*s);
+      // le lame dietro si specchiano sull'asse
+      c+=lama(.45+.5*p.y)*.20*(1.-p.y)*(.6+.4*sin(vW.x*3.9+1.));
+      c+=(uColor*1.1+.20)*filo;
+      float t=texture(tText,vec2((mod(uSeed,8.)+clamp(p.x,.02,.98))/8.,(floor(uSeed/8.+.01)+p.y)/uRows)).r;
+      c=mix(c,vec3(1.)*(uOn>.5?1.15:.34)*(.7+.3*s),t);
+      c+=uLit*uColor*(.42+.5*bordo)*(1.-t);
+      esci(c,.90); return;
+    }
+    vec3 c=uColor*(vO.z>.5?1.5:.75)+vec3(vO.z>.5?.16:.03); esci(c*(1.+uLit*1.1),1.); return;
+  }
+  if(uKind==2){
+    // ---- pallone di cuoio, con il controluce delle lame
+    vec3 q=transpose(uBall)*normalize(vO), m, b=cuoio(q,.6,m); n=normalize(uBall*m);
+    float s=ombra(), d=max(dot(n,uSun),0.);
+    vec3 c=b*(d*vec3(2.7,2.5,2.2)*mix(.6,1.,s)+vec3(.26,.32,.3)*(.6+.4*n.y))+vec3(.12)*pow(max(dot(n,normalize(uSun+v)),0.),24.);
+    c+=lama(.4+.3*n.x)*pow(1.-max(dot(n,v),0.),2.4)*.9; esci(c,1.); return;
+  }
+  if(uKind==3){
+    // ---- nastro luminoso sul bordo del ponte, come nei palazzetti
+    float u=(vW.x-uCam)/${RIBBON.w.toFixed(2)}+.5, y=vP.y/${RIBBON.h.toFixed(2)}+.5;
+    vec3 c=vec3(.006,.012,.010);
+    if(vO.z>.5&&u>0.&&u<1.) c+=texture(tRibbon,vec2(u,1.-y)).rgb*1.2;
+    float filo=smoothstep(.93,.96,y)+smoothstep(.07,.04,y);
+    c+=lama(clamp(.5+(vW.x-uCam)*.11,0.,1.))*filo*1.3;
+    esci(c,1.); return;
+  }
+  if(uKind==5){
+    // ---- alone di luce attorno alle lame
+    float g=exp(-dot(vP.xy*vec2(1.35,.52),vP.xy*vec2(1.35,.52))); o=vec4(pellicola(lama(.5-vP.y*.17)*g*.13),0.); return;
+  }
+  esci(vec3(.30,.36,.35)+uColor*.1,.55); // cavi
+}`;
 
 const lin = (hex: string): V3 => [1, 3, 5].map((i) => Math.pow(parseInt(hex.slice(i, i + 2), 16) / 255, 2.2)) as V3;
-/** gli aspetti senza la foto di Bologna */
-const LOOKS: Record<Exclude<Look, "foto">, Mood> = {
-  luci: { sun: norm([0.55, 0.9, 0.25]), sunC: [2.5, 2.45, 2.3], sky: [0.16, 0.24, 0.26], low: [0.05, 0.08, 0.05], fog: [0.01, 0.02, 0.02], esp: 0.66, rim: [0.2, 0.75, 0.62], rimDir: norm([-0.8, 0.35, -0.5]), floor: "lucido", tower: "#46545a", cable: [0.3, 0.33, 0.34], planks: ["#5cc6ea", "#62d08e", "#cfd84a", "#f59a35"], lost: "#5d6462" },
-  palestra: { sun: norm([0.42, 1, 0.3]), sunC: [3.1, 2.75, 2.2], sky: [0.2, 0.24, 0.2], low: [0.12, 0.09, 0.05], fog: [0.02, 0.05, 0.03], esp: 0.64, rim: [0.22, 0.34, 0.2], rimDir: norm([-0.7, 0.5, -0.5]), floor: "parquet", tower: "#3b4a43", cable: [0.27, 0.28, 0.26], planks: ["#d8bd98", "#d8bd98"], lost: "#6a5644" },
-  buio: { sun: norm([0.5, 1, 0.1]), sunC: [2.9, 2.85, 2.6], sky: [0.12, 0.2, 0.15], low: [0.03, 0.06, 0.04], fog: [0.01, 0.03, 0.02], esp: 0.66, rim: [0.28, 0.6, 0.34], rimDir: norm([-0.75, 0.45, -0.5]), floor: "lucido", tower: "#2c3833", cable: [0.34, 0.37, 0.34], planks: ["#dcc3a0", "#dcc3a0"], lost: "#5a4e42" },
-};
-
-const STOPS = ["#1f8f2c", "#6fae22", "#f09a12", "#ee6a06"].map(lin);
-/** dalla prima giocata (verde) all'ultima (arancio), come i colori del logo */
-function paint(t: number, stops = STOPS): V3 {
-  const x = Math.min(0.999, Math.max(0, t)) * (stops.length - 1);
+const SUN = norm([-0.35, 1, 0.42]);
+const LOST = lin("#5c6967");
+const TO_PLAY = lin("#1c3a33");
+/** dalla prima giocata all'ultima: azzurro, verde, giallo, arancio, come le lame e il logo */
+const STOPS = ["#1fa6dc", "#1fb866", "#a9bf14", "#f0801a"].map(lin);
+function paint(t: number): V3 {
+  const x = Math.min(0.999, Math.max(0, t)) * (STOPS.length - 1);
   const k = Math.floor(x);
-  return stops[k].map((c, i) => c + (stops[k + 1][i] - c) * (x - k)) as V3;
+  return STOPS[k].map((c, i) => c + (STOPS[k + 1][i] - c) * (x - k)) as V3;
+}
+
+const family = () => getComputedStyle(document.documentElement).getPropertyValue("--font-titoli").split(",")[0] || "sans-serif";
+
+/** Le incisioni delle assi, in una griglia larga 8 (una colonna sola supererebbe la misura massima di molti telefoni): i nostri punti grandi e i loro sotto; la data se si deve ancora giocare. */
+function engravings(games: SceneGame[]) {
+  const [w, h] = [148, 454];
+  const c = document.createElement("canvas");
+  const small = 0.85;
+  c.width = Math.round(w * small) * 8;
+  c.height = Math.round(h * small) * Math.ceil(games.length / 8);
+  const k = c.getContext("2d")!;
+  k.fillRect(0, 0, c.width, c.height);
+  k.textAlign = "center";
+  k.scale(c.width / (w * 8), c.height / (h * Math.ceil(games.length / 8)));
+  games.forEach((g, i) => {
+    const x = w * (i % 8);
+    const y = h * Math.floor(i / 8);
+    const write = (s: string, at: number, size: number, tall: number, light = 1) => {
+      k.save();
+      k.globalAlpha = light;
+      k.fillStyle = "#fff";
+      k.translate(x + w / 2, y + at);
+      // le assi si vedono di scorcio: le cifre si allungano, così si leggono dritte
+      k.scale(1, tall);
+      k.font = `${size}px ${family()}`;
+      k.fillText(s, 0, 0);
+      k.restore();
+    };
+    if (g.own !== null) {
+      write(String(g.own), 262, 122, 2.1);
+      write(String(g.opp), 402, 84, 1.9, 0.72);
+    } else {
+      const [day, month] = g.day.split(" ");
+      write(day ?? "", 250, 84, 2, 1);
+      write(month ?? "", 372, 54, 2, 1);
+    }
+  });
+  return c;
+}
+
+/** Il nastro: posizione e bilancio, sempre al centro dello schermo. */
+function ribbonArt(words: string[], tint: string) {
+  const [w, h] = [1488, 110];
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const k = c.getContext("2d")!;
+  k.fillRect(0, 0, w, h);
+  k.font = `84px ${family()}`;
+  k.letterSpacing = "3px";
+  const gap = 64;
+  const wide = words.map((x) => k.measureText(x).width);
+  const all = wide.reduce((s, x) => s + x, 0) + gap * (words.length - 1);
+  k.scale(Math.min(1, (w - 40) / all), 1);
+  let x = (Math.max(w, all + 40) - all) / 2;
+  words.forEach((s, i) => {
+    k.fillStyle = i === 0 ? "#ffffff" : tint;
+    k.fillText(s, x, 85);
+    x += wide[i] + gap;
+    if (i < words.length - 1) {
+      k.fillStyle = "#ffffff66";
+      k.fillRect(x - gap / 2 - 3, 38, 6, 34);
+    }
+  });
+  return c;
 }
 
 export interface Bridge {
   pick(i: number): void;
-  at(clientX: number, clientY: number): number;
-  mood(m: "day" | "dusk"): void;
+  /** l'asse sotto il dito */
+  at(clientX: number): number;
+  /** il dito è appoggiato: la vista aspetta che arrivi vicino al bordo prima di scorrere */
+  hold(down: boolean): void;
   destroy(): void;
 }
 
-/**
- * Il ponte della stagione in 3D: assi di legno verniciato (una per partita giocata), torri e cavi
- * d'acciaio, pallone di cuoio che ci rimbalza. Il fondo è trasparente: dietro c'è la foto di Bologna.
- * Restituisce null se il telefono non ha WebGL2.
- */
-export function createBridge(canvas: HTMLCanvasElement, games: SceneGame[], opt: { look?: Look; mood: "day" | "dusk"; top: number; calm: boolean; wait: number; /** dopo ogni disegno; `still` quando non si muove più niente e il legno è caricato */ onDraw?: (still: boolean) => void }): Bridge | null {
+export interface BridgeOptions {
+  /** indirizzi delle figure da mettere nelle lame; vuoto = lame di sola luce */
+  players: string[];
+  /** scritte sul nastro */
+  words: string[];
+  calm: boolean;
+  wait: number;
+  /** tutta la stagione in un'immagine sola (archivio) */
+  whole?: boolean;
+  /** a ogni disegno: dove sta sullo schermo l'asse scelta, in pixel dal bordo sinistro */
+  onMove?: (x: number, y: number) => void;
+  /** dopo ogni disegno; `still` quando non si muove più niente ed è tutto caricato */
+  onDraw?: (still: boolean) => void;
+}
+
+/** Disegna il ponte; restituisce null se il telefono non ha WebGL2. */
+export function createBridge(canvas: HTMLCanvasElement, games: SceneGame[], opt: BridgeOptions): Bridge | null {
   const gl = canvas.getContext("webgl2", { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: "low-power" });
   if (!gl) return null;
   const n = games.length;
   const last = Math.max(0, games.findLastIndex((g) => g.own !== null));
-  const len = n * PITCH;
   const main = program(gl, VS, FS);
   const depth = program(gl, `layout(location=0) in vec3 aP; uniform mat4 uL,uM; void main(){ gl_Position=uL*uM*vec4(aP,1.); }`, "void main(){}");
 
-  const zOf = (i: number) => -(i + 0.5) * PITCH;
-  const cable = (z: number) => SAG + (TOWER - 0.5 - SAG) * Math.pow((2 * -z) / len - 1, 2);
-  const E = W / 2 + 0.12;
-  const look = opt.look && opt.look !== "foto" ? LOOKS[opt.look] : null;
-  const slim = look !== null;
-  const ground = look ? -3.1 : -99;
-  const stops = look?.planks?.map(lin);
-  // i cavi partono dalla cima delle torri e si aprono verso i lati, come nel logo
-  const wide = (z: number) => E - (E - 0.24) * Math.pow(Math.abs((2 * -z) / len - 1), 2.4);
-  const line = (x: (z: number) => number, y: (z: number) => number): V3[] => Array.from({ length: 49 }, (_, k) => [x((-k / 48) * len), y((-k / 48) * len), (-k / 48) * len]);
-  const steel = new Mesh();
-  for (const s of [-1, 1]) steel.tube(line((z) => s * wide(z), cable), slim ? 0.05 : 0.075).tube(line(() => s * E, () => -0.2), slim ? 0.07 : 0.09);
-  const frame = new Mesh();
-  for (const z of [0.25, -len - 0.25]) {
-    for (const s of [-1, 1]) frame.tube([[s * (E + (look ? 0.5 : 0.75)), look ? ground : -7, z], [s * (E + 0.18), -0.2, z], [s * 0.2, TOWER, z]], look ? 0.15 : 0.2, 14);
-    frame.tube([[-E * 0.56, TOWER * 0.42, z], [E * 0.56, TOWER * 0.42, z]], 0.13, 10).tube([[0, TOWER - 0.4, z], [0, TOWER + 1.5, z]], 0.12, 10);
-  }
-  const mSteel = upload(gl, steel);
-  const mFrame = upload(gl, frame);
-  const mPlank = upload(gl, new Mesh().box(W, 0.2, PITCH * 0.86, 0.035));
-  const mBar = upload(gl, new Mesh().box(W + 0.2, 0.09, 0.12, 0.02));
-  const mRod = upload(gl, new Mesh().tube([[0, 0, 0], [0, 1, 0]], slim ? 0.021 : 0.032, 6));
-  const mBall = upload(gl, new Mesh().sphere(R));
-  const plane = new Mesh();
-  plane.quad(...([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, z]) => plane.vert([x * 34, 0, z * 34], [0, 1, 0], x, z)) as [number, number, number, number]));
-  const mFloor = upload(gl, plane);
+  const mBlade = upload(gl, new Mesh().box(BLADE.w, BLADE.h, BLADE.t, 0.012));
+  const mPlank = upload(gl, new Mesh().box(0.88, 0.15, DEPTH, 0.02));
+  const mRibbon = upload(gl, new Mesh().box(n + (opt.whole ? 0.5 : 9), RIBBON.h, 0.1, 0.01));
+  const mBall = upload(gl, new Mesh().sphere(R, 32));
+  const sheet = new Mesh();
+  sheet.quad(...([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => sheet.vert([x * 1.9, y * 4.4, 0], [0, 0, 1], x, y)) as [number, number, number, number]));
+  const mGlow = upload(gl, sheet);
 
-  const wood = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, wood);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([170, 120, 80, 255]));
-  const img = new Image();
-  let woodReady = false;
-  img.onload = () => {
-    if (dead) return;
-    woodReady = true;
-    gl.bindTexture(gl.TEXTURE_2D, wood);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
-    gl.generateMipmap(gl.TEXTURE_2D);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-    wake();
-  };
-  img.src = "/scene/legno.webp";
-  const boards = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, boards);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([90, 70, 45, 255]));
-  if (look?.floor === "parquet") {
-    const p = new Image();
-    p.onload = () => {
-      if (dead) return;
-      gl.bindTexture(gl.TEXTURE_2D, boards);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, p);
-      gl.generateMipmap(gl.TEXTURE_2D);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-      wake();
-    };
-    p.src = /url\("?([^")]+)/.exec(getComputedStyle(document.documentElement).getPropertyValue("--img-parquet"))?.[1] ?? "/scene/parquet-verde.webp";
+  // le lame proseguono oltre il ponte: ai due capi non resta mai il vuoto
+  const bladeAt = (k: number) => -5.2 + k * BLADE.step;
+  const blades = Array.from({ length: Math.ceil((n + 10.5) / BLADE.step) }, (_, k) => {
+    const [c, s] = [Math.cos(BLADE.turn), Math.sin(BLADE.turn)];
+    // girata di traverso e inclinata, come una lama di vetro piantata dietro al ponte
+    const m = new Float32Array([c, 0, -s, 0, BLADE.lean, 1, 0, 0, s, 0, c, 0, bladeAt(k), BLADE.y + BLADE.h / 2, BLADE.z, 1]) as M4;
+    return { x: bladeAt(k), m, man: opt.players.length ? k % opt.players.length : -1 };
+  });
+  const cable = new Mesh();
+  const tip = (k: number): V3 => [bladeAt(k) - (BLADE.w / 2) * Math.cos(BLADE.turn) + BLADE.lean * (BLADE.h * 0.47), BLADE.y + BLADE.h * 0.97, BLADE.z + (BLADE.w / 2) * Math.sin(BLADE.turn) + 0.12];
+  for (let k = 0; k + 1 < blades.length; k++) {
+    const [a, b] = [tip(k), tip(k + 1)];
+    cable.tube(Array.from({ length: 13 }, (_, j) => { const u = j / 12; return [a[0] + (b[0] - a[0]) * u, a[1] - 0.34 * 4 * u * (1 - u), a[2]] as V3; }), 0.009, 6);
   }
+  const mCable = upload(gl, cable);
+
+  let dead = false;
+  let waiting = 1;
+  const texture = (draw: TexImageSource | null, mip = true) => {
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+    if (draw) fill(t, draw, mip);
+    return t;
+  };
+  const sharp = gl.getExtension("EXT_texture_filter_anisotropic");
+  const fill = (t: WebGLTexture, img: TexImageSource, mip = true) => {
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    if (mip) gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+    if (sharp && mip) gl.texParameterf(gl.TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, 6);
+  };
+  const tText = texture(null);
+  const tRibbon = texture(null);
+  void document.fonts.load(`80px ${family()}`).catch(() => []).then(() => {
+    if (dead) return;
+    const tint = getComputedStyle(document.documentElement).getPropertyValue("--tinta").trim() || "#a3f084";
+    fill(tText, engravings(games));
+    fill(tRibbon, ribbonArt(opt.words, tint));
+    waiting--;
+    wake();
+  });
+  const men = opt.players.map((src) => {
+    // ogni figura si scarica solo quando la sua lama sta per entrare nello schermo
+    const man = { t: texture(null), on: 0, ready: false, asked: false, ask: () => {} };
+    man.ask = () => {
+      if (man.asked) return;
+      man.asked = true;
+      const img = new Image();
+      img.onload = () => {
+        if (dead) return;
+        fill(man.t, img);
+        man.ready = true;
+        if (opt.calm) man.on = 1;
+        wake();
+      };
+      img.src = src;
+    };
+    return man;
+  });
 
   const SH = 1024;
   const shadow = gl.createTexture();
@@ -195,63 +307,22 @@ export function createBridge(canvas: HTMLCanvasElement, games: SceneGame[], opt:
   gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shadow, 0);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 
-  // ---- inquadratura: la distanza giusta perché tutto il ponte stia nello spazio sotto il titolo
-  const mid: V3 = [0, 1.6, -len / 2];
-  const dir = norm([0.86, 0.62, 1.02]);
-  let eye: V3 = [0, 0, 1];
-  let vp: M4 = model([0, 0, 0], [1, 1, 1]);
-  let near = 10;
-  const pace = new Pace([2, 1.5, 1.15], (done) => {
-    if (done) setEffects(true, "solo");
-    frameUp();
-  });
-  const frameUp = () => {
-    const r = canvas.getBoundingClientRect();
-    const dpr = pace.ratio;
-    canvas.width = Math.max(1, Math.round(r.width * dpr));
-    canvas.height = Math.max(1, Math.round(r.height * dpr));
-    const aspect = canvas.width / canvas.height;
-    const pts: V3[] = [];
-    for (const z of [0.25, -len - 0.25]) pts.push([E + 0.6, look ? ground : -1.4, z], [-E - 0.6, look ? ground : -1.4, z], [0, TOWER + 1.5, z]);
-    const room = 2 - opt.top * 2;
-    let x0 = 0;
-    let y0 = 0;
-    for (let d = 14; d < 120; d += 0.5) {
-      eye = [mid[0] + dir[0] * d, mid[1] + dir[1] * d, mid[2] + dir[2] * d];
-      const m = mul(perspective(0.56, aspect, 1, 200), lookAt(eye, mid));
-      const seen = pts.map((p) => project(m, p));
-      const xs = seen.map((p) => p[0]);
-      const ys = seen.map((p) => p[1]);
-      x0 = (Math.min(...xs) + Math.max(...xs)) / 2;
-      y0 = (Math.min(...ys) + Math.max(...ys)) / 2;
-      near = d - len * 0.45;
-      if (Math.max(...xs) - Math.min(...xs) < 1.93 && Math.max(...ys) - Math.min(...ys) < room * 0.98) break;
-    }
-    vp = mul(perspective(0.56, aspect, 1, 200, -x0, -1 + room / 2 - y0), lookAt(eye, mid));
-  };
-
-  let mood = look ?? MOODS[opt.mood];
-  const lightVP = () => {
-    const c: V3 = [0, 0, -len / 2];
-    const s = mood.sun;
-    return mul(ortho(len * 0.62 + 3, len * 0.62 + 3, 1, 90), lookAt([c[0] + s[0] * 40, c[1] + s[1] * 40, c[2] + s[2] * 40], c));
-  };
-
   // ---- movimento
-  const planks = games.map((g, i) => ({ done: g.own !== null, lost: g.own !== null && g.own < (g.opp ?? 0), y: 0, v: 0, to: 0, tilt: (Math.sin(i * 12.9) * 43758) % 1, lit: 0 }));
+  const planks = games.map((g) => ({ done: g.own !== null, lost: g.own !== null && g.own < (g.opp ?? 0), y: 0, v: 0, to: 0, lit: 0 }));
   let active = opt.calm ? last : -1;
-  const hop = { from: opt.calm ? last : 0, to: opt.calm ? last : 0, t: 0, dur: 0.5, h: opt.calm ? 0 : 7, drop: !opt.calm, done: opt.calm };
+  const hop = { from: opt.calm ? last : 0, to: opt.calm ? last : 0, t: 0, dur: 0.5, h: opt.calm ? 0 : 5, drop: !opt.calm, done: opt.calm };
   let roll = 0.5;
+  let held = false;
   const queue: number[] = [];
   if (!opt.calm) {
-    const stride = Math.max(1, Math.ceil(last / 14));
+    const stride = Math.max(1, Math.ceil(last / 12));
     for (let i = stride; i < last; i += stride) queue.push(i);
     if (last > 0) queue.push(last);
   }
-  const aim = () => planks.forEach((p, i) => (p.to = (p.lost ? -0.55 : 0) + (active < 0 ? 0 : 0.42 * Math.exp(-((i - active) ** 2) / 1.5))));
+  const aim = () => planks.forEach((p, i) => (p.to = (p.lost ? -0.2 : 0) + (active < 0 ? 0 : 0.36 * Math.exp(-((i - active) ** 2) / 1.3))));
   const land = (i: number) => {
-    planks[i].v -= 5.4;
-    for (const j of [i - 1, i + 1]) if (planks[j]) planks[j].v -= 1.9;
+    planks[i].v -= 4.2;
+    for (const j of [i - 1, i + 1]) if (planks[j]) planks[j].v -= 1.5;
   };
   const nextHop = () => {
     const to = queue.shift();
@@ -259,22 +330,48 @@ export function createBridge(canvas: HTMLCanvasElement, games: SceneGame[], opt:
       hop.done = true;
       active = hop.to;
       aim();
-    } else Object.assign(hop, { from: hop.to, to, t: 0, dur: Math.max(0.17, Math.min(0.27, 2.2 / Math.max(1, last))), h: 1.55, drop: false, done: false });
+    } else Object.assign(hop, { from: hop.to, to, t: 0, dur: Math.max(0.19, Math.min(0.3, 2.6 / Math.max(1, last))), h: 1.25, drop: false, done: false });
   };
   aim();
   planks.forEach((p) => (p.y = p.to));
 
+  // ---- inquadratura: di fronte e un po' di traverso; scorre lungo il ponte con l'asse scelta
+  let cam = opt.whole ? (n - 1) / 2 : opt.calm ? last : 0;
+  let eye: V3 = [0, 0, 1];
+  let vp: M4 = model([0, 0, 0], [1, 1, 1]);
+  let aspect = 1;
+  const pace = new Pace([2, 1.5, 1.15], (done) => {
+    if (done) setEffects(true, "solo");
+    size();
+  });
+  const size = () => {
+    const r = canvas.getBoundingClientRect();
+    canvas.width = Math.max(1, Math.round(r.width * pace.ratio));
+    canvas.height = Math.max(1, Math.round(r.height * pace.ratio));
+    aspect = canvas.width / canvas.height;
+  };
+  const FOV = 0.42;
+  const look = () => {
+    // quanto mondo si vede in altezza; nell'archivio il ponte ci sta tutto in larghezza
+    const tall = opt.whole ? Math.max(8.6, (n + 1.5) / aspect) : 7.9;
+    const d = tall / 2 / Math.tan(FOV / 2);
+    const to: V3 = [cam, opt.whole ? 1.7 : 1.62, -0.4];
+    const dir = norm([-0.2, 0.44, 1]);
+    eye = [to[0] + dir[0] * d, to[1] + dir[1] * d, to[2] + dir[2] * d];
+    vp = mul(perspective(FOV, aspect, 1, 200), lookAt(eye, to));
+  };
+
   let raf = 0;
   let before = 0;
-  let dead = false;
   const start = performance.now() + opt.wait;
+  const ballX = () => hop.from + (hop.to - hop.from) * (hop.done ? 1 : Math.min(1, hop.t));
   const step = (dt: number, now: number) => {
     let alive = false;
     if (!hop.done) {
       alive = true;
       if (now >= start) {
         hop.t += dt / hop.dur;
-        roll += dt * (hop.drop ? 2 : 7.5) * Math.sign(hop.to - hop.from || 1);
+        roll -= dt * (hop.drop ? 1.5 : 6.5) * Math.sign(hop.to - hop.from || 1);
         if (hop.t >= 1) {
           hop.t = 1;
           land(hop.to);
@@ -282,6 +379,21 @@ export function createBridge(canvas: HTMLCanvasElement, games: SceneGame[], opt:
         }
       }
     }
+    if (!opt.whole) {
+      const x = ballX();
+      // col dito appoggiato la vista si muove solo vicino ai bordi, così le assi restano ferme sotto il dito
+      const to = held ? Math.min(Math.max(cam, x - 1.7), x + 1.7) : x;
+      const go = Math.min(n - 1, Math.max(0, to)) - cam;
+      if (Math.abs(go) > 0.004) {
+        cam += go * (opt.calm ? 1 : 1 - Math.exp(-dt * (held ? 5 : 6.5)));
+        alive = true;
+      }
+    }
+    for (const m of men)
+      if (m.ready && m.on < 1) {
+        m.on = Math.min(1, m.on + dt * 1.6);
+        alive = true;
+      }
     planks.forEach((p, i) => {
       p.v += (-190 * (p.y - p.to) - 11 * p.v) * dt;
       p.y += p.v * dt;
@@ -293,41 +405,33 @@ export function createBridge(canvas: HTMLCanvasElement, games: SceneGame[], opt:
   };
 
   const draw = () => {
-    const L = lightVP();
+    look();
+    const c: V3 = [cam, 0, 0];
+    const L = mul(ortho(9, 5, 1, 60), lookAt([c[0] + SUN[0] * 30, c[1] + SUN[1] * 30, c[2] + SUN[2] * 30], c));
     const u = hop.done ? 1 : Math.min(1, hop.t);
-    const pos = hop.from + (hop.to - hop.from) * u;
-    const k = Math.min(n - 1, Math.max(0, Math.round(pos)));
+    const pos = ballX();
+    const under = planks[Math.min(n - 1, Math.max(0, Math.round(pos)))];
     const up = hop.done ? 0 : hop.drop ? hop.h * (1 - u * u) : 4 * hop.h * u * (1 - u);
-    const ballM = model([0, planks[k].y + 0.1 + R + up, zOf(pos)], [1, 1, 1]);
-    const [c, s] = [Math.cos(roll), Math.sin(roll)];
-    const items: { d: Drawable; m: M4; kind: number; color: V3; seed?: number; lit?: number }[] = [
-      { d: mSteel, m: model([0, 0, 0], [1, 1, 1]), kind: 0, color: look?.cable ?? [0.36, 0.38, 0.4] },
-      { d: mFrame, m: model([0, 0, 0], [1, 1, 1]), kind: 0, color: lin(look?.tower ?? "#4fb3da") },
-    ];
-    planks.forEach((p, i) => {
-      const z = zOf(i);
-      const y = p.done ? p.y : -0.12;
-      items.push(
-        p.done
-          ? { d: mPlank, m: model([0, p.y, z], [1, 1, 1], p.v * 0.9 + (p.tilt - 0.5) * 0.8, (p.tilt - 0.5) * 0.9), kind: 1, color: p.lost ? lin(look?.lost ?? "#e9e4d4") : paint(last ? i / last : 1, stops), seed: i, lit: p.lit }
-          : { d: mBar, m: model([0, y, z], [1, 1, 1]), kind: 0, color: [0.3, 0.31, 0.32], lit: p.lit * 1.6 },
-      );
-      for (const s of [-1, 1]) {
-        // il tirante va dal bordo dell'asse al cavo, un po' inclinato
-        const m = model([s * E, y - 0.05, z], [1, Math.max(0.05, cable(z) - y + 0.05), 1]);
-        m[4] = s * (wide(z) - E);
-        items.push({ d: mRod, m, kind: 0, color: look?.cable ?? [0.4, 0.42, 0.44] });
-      }
-    });
-    if (hop.done || performance.now() >= start) items.push({ d: mBall, m: ballM, kind: 2, color: [1, 1, 1] });
+    // il pallone sta in fondo all'asse: davanti restano le cifre
+    const ballM = model([pos, under.y + 0.075 + R + up, -DEPTH / 2 + 0.24], [1, 1, 1]);
+    const [co, s] = [Math.cos(roll), Math.sin(roll)];
+    type Item = { d: Drawable; m: M4; kind: number; color: V3; seed?: number; lit?: number; on?: number };
+    const near = (x: number, more = 0) => opt.whole || Math.abs(x - cam) < 4.6 * Math.max(1, aspect * 1.45) + more;
+    const slabs: Item[] = planks.flatMap((p, i) =>
+      near(i, 1) ? [{ d: mPlank, m: model([i, p.y, 0], [1, 1, 1], p.v * 0.5, -p.v * 0.5), kind: 1, color: p.done ? (p.lost ? LOST : paint(last ? i / last : 1)) : TO_PLAY, seed: i, lit: p.lit, on: p.done ? 1 : 0 }] : [],
+    );
+    const ball: Item = { d: mBall, m: ballM, kind: 2, color: [1, 1, 1] };
+    const showBall = hop.done || performance.now() >= start;
 
+    // ombre sulle assi
     gl.enable(gl.DEPTH_TEST);
+    gl.depthMask(true);
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
     gl.viewport(0, 0, SH, SH);
     gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.useProgram(depth.p);
     gl.uniformMatrix4fv(depth.u("uL"), false, L);
-    for (const it of items) {
+    for (const it of showBall ? [...slabs, ball] : slabs) {
       gl.uniformMatrix4fv(depth.u("uM"), false, it.m);
       gl.bindVertexArray(it.d.vao);
       gl.drawElements(gl.TRIANGLES, it.d.count, gl.UNSIGNED_SHORT, 0);
@@ -337,62 +441,67 @@ export function createBridge(canvas: HTMLCanvasElement, games: SceneGame[], opt:
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.useProgram(main.p);
-    gl.uniformMatrix4fv(main.u("uVP"), false, vp);
     gl.uniformMatrix4fv(main.u("uL"), false, L);
     gl.uniform3fv(main.u("uEye"), eye);
-    gl.uniform3fv(main.u("uSun"), mood.sun);
-    gl.uniform3fv(main.u("uSunC"), mood.sunC);
-    gl.uniform3fv(main.u("uSky"), mood.sky);
-    gl.uniform3fv(main.u("uLow"), mood.low);
-    gl.uniform3fv(main.u("uFog"), mood.fog);
-    gl.uniform1f(main.u("uFogDa"), near);
-    gl.uniform1f(main.u("uEsp"), mood.esp);
-    gl.uniformMatrix3fv(main.u("uBall"), false, [0.94, 0.34 * c, 0.34 * s, -0.34, 0.94 * c, 0.94 * s, 0, -s, c]);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, wood);
-    gl.uniform1i(main.u("tWood"), 0);
+    gl.uniform3fv(main.u("uSun"), SUN);
+    gl.uniform1f(main.u("uRows"), Math.ceil(n / 8));
+    gl.uniform1f(main.u("uCam"), cam);
+    gl.uniformMatrix3fv(main.u("uBall"), false, [co, s, 0, -s * 0.94, co * 0.94, 0.34, s * 0.34, -co * 0.34, 0.94]);
+    [tText, null, tRibbon, shadow].forEach((t, i) => {
+      gl.activeTexture(gl.TEXTURE0 + i);
+      if (t) gl.bindTexture(gl.TEXTURE_2D, t);
+    });
+    gl.uniform1i(main.u("tText"), 0);
+    gl.uniform1i(main.u("tMan"), 1);
+    gl.uniform1i(main.u("tRibbon"), 2);
+    gl.uniform1i(main.u("tShadow"), 3);
     gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D, shadow);
-    gl.uniform1i(main.u("tShadow"), 1);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.uniform1f(main.u("uFloor"), ground);
-    gl.uniform1f(main.u("uMirror"), 0);
-    gl.uniform3fv(main.u("uMid"), [0, ground, -len / 2]);
-    gl.uniform3fv(main.u("uRim"), look?.rim ?? [0, 0, 0]);
-    gl.uniform3fv(main.u("uRimDir"), look?.rimDir ?? [0, 1, 0]);
-    gl.activeTexture(gl.TEXTURE2);
-    gl.bindTexture(gl.TEXTURE_2D, boards);
-    gl.uniform1i(main.u("tFloor"), 2);
-    gl.activeTexture(gl.TEXTURE0);
-    const paintAll = () => {
-    for (const it of items) {
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+
+    const put = (it: Item) => {
       gl.uniformMatrix4fv(main.u("uM"), false, it.m);
       gl.uniform1i(main.u("uKind"), it.kind);
       gl.uniform3fv(main.u("uColor"), it.color);
       gl.uniform1f(main.u("uSeed"), it.seed ?? 0);
       gl.uniform1f(main.u("uLit"), it.lit ?? 0);
+      gl.uniform1f(main.u("uOn"), it.on ?? 0);
       gl.bindVertexArray(it.d.vao);
       gl.drawElements(gl.TRIANGLES, it.d.count, gl.UNSIGNED_SHORT, 0);
-    }
     };
-    if (look) {
-      // prima il riflesso (lo stesso ponte, capovolto sotto il pavimento), poi il pavimento, poi il ponte
-      gl.enable(gl.BLEND);
-      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      gl.uniformMatrix4fv(main.u("uVP"), false, mul(vp, model([0, 2 * ground, 0], [1, -1, 1])));
-      gl.uniform1f(main.u("uMirror"), look.floor === "parquet" ? 0.8 : 1.3);
-      paintAll();
-      gl.uniform1f(main.u("uMirror"), 0);
-      gl.uniformMatrix4fv(main.u("uVP"), false, vp);
-      gl.uniformMatrix4fv(main.u("uM"), false, model([0, ground, -len / 2], [1, 1, 1]));
-      gl.uniform1i(main.u("uKind"), 3);
-      gl.uniform1f(main.u("uSeed"), look.floor === "parquet" ? 1 : 0);
-      gl.uniform3fv(main.u("uColor"), [0.028, 0.045, 0.036]);
-      gl.bindVertexArray(mFloor.vao);
-      gl.drawElements(gl.TRIANGLES, mFloor.count, gl.UNSIGNED_SHORT, 0);
-      gl.disable(gl.BLEND);
+    const scene = (mirror: boolean) => {
+      // il vetro è trasparente: si dipinge da dietro in avanti, senza scrivere la profondità
+      gl.depthMask(false);
+      blades.forEach((b, k) => {
+        if (b.man >= 0 && near(b.x, 3.4)) men[b.man].ask();
+        if (!near(b.x, 1.6)) return;
+        if (!mirror) put({ d: mGlow, m: model([b.x, BLADE.y + BLADE.h / 2, BLADE.z - 0.5], [1, 1, 1]), kind: 5, color: [0, 0, 0] });
+        const man = b.man >= 0 ? men[b.man] : null;
+        gl.bindTexture(gl.TEXTURE_2D, man?.t ?? tText);
+        put({ d: mBlade, m: b.m, kind: 0, color: [0, 0, 0], seed: k, on: man?.on ?? 0 });
+      });
+      if (!mirror) put({ d: mCable, m: model([0, 0, 0], [1, 1, 1]), kind: 4, color: [0.3, 0.5, 0.45] });
+      gl.depthMask(true);
+      slabs.forEach(put);
+      put({ d: mRibbon, m: model([(n - 1) / 2, -0.33, DEPTH / 2 + 0.02], [1, 1, 1]), kind: 3, color: [0, 0, 0] });
+      if (showBall) put(ball);
+    };
+    // prima il riflesso (la stessa scena capovolta sotto il pavimento), poi la scena
+    gl.uniform1f(main.u("uMirror"), 1);
+    gl.uniformMatrix4fv(main.u("uVP"), false, mul(vp, model([0, 2 * FLOOR, 0], [1, -1, 1])));
+    scene(true);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.uniform1f(main.u("uMirror"), 0);
+    gl.uniformMatrix4fv(main.u("uVP"), false, vp);
+    scene(false);
+    gl.disable(gl.BLEND);
+
+    if (opt.onMove) {
+      const i = Math.min(n - 1, Math.max(0, Math.round(pos)));
+      const p = project(vp, [i, FLOOR + 0.55, DEPTH / 2 + 0.1]);
+      const r = canvas.getBoundingClientRect();
+      opt.onMove(((p[0] + 1) / 2) * r.width, ((1 - p[1]) / 2) * r.height);
     }
-    paintAll();
   };
 
   const loop = (now: number) => {
@@ -408,7 +517,7 @@ export function createBridge(canvas: HTMLCanvasElement, games: SceneGame[], opt:
       left -= 0.008;
     }
     draw();
-    opt.onDraw?.(!alive && woodReady);
+    opt.onDraw?.(!alive && waiting <= 0);
     if (alive && !dead) raf = requestAnimationFrame(loop);
     else pace.rest();
   };
@@ -418,11 +527,11 @@ export function createBridge(canvas: HTMLCanvasElement, games: SceneGame[], opt:
     raf = requestAnimationFrame(loop);
   }
   const ro = new ResizeObserver(() => {
-    frameUp();
+    size();
     wake();
   });
   ro.observe(canvas);
-  frameUp();
+  size();
   wake();
 
   return {
@@ -430,26 +539,24 @@ export function createBridge(canvas: HTMLCanvasElement, games: SceneGame[], opt:
       queue.length = 0;
       active = i;
       aim();
-      const from = hop.done ? hop.to : hop.from + (hop.to - hop.from) * Math.min(1, hop.t);
+      const from = ballX();
       const far = Math.abs(i - from);
-      Object.assign(hop, { from, to: i, t: 0, dur: 0.3 + Math.min(0.32, far * 0.03), h: 1.3 + Math.min(3.6, far * 0.45), drop: false, done: opt.calm });
+      Object.assign(hop, { from, to: i, t: 0, dur: 0.24 + Math.min(0.3, far * 0.03), h: 0.7 + Math.min(2.2, far * 0.35), drop: false, done: opt.calm });
       wake();
     },
-    at(cx, cy) {
+    at(cx) {
       const r = canvas.getBoundingClientRect();
       const x = ((cx - r.left) / r.width) * 2 - 1;
-      const y = 1 - ((cy - r.top) / r.height) * 2;
       let best = 0;
       let dist = 1e9;
       for (let i = 0; i < n; i++) {
-        const p = project(vp, [0, 0, zOf(i)]);
-        const d = ((p[0] - x) * r.width) ** 2 + ((p[1] - y) * r.height) ** 2;
+        const d = Math.abs(project(vp, [i, 0, 0.3])[0] - x);
         if (d < dist) [dist, best] = [d, i];
       }
       return best;
     },
-    mood(m) {
-      mood = MOODS[m];
+    hold(down) {
+      held = down;
       wake();
     },
     destroy() {

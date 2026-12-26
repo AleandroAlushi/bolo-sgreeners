@@ -44,13 +44,11 @@
   --img-parquet: url("/scene/parquet-verde.webp");
   --img-fondale: url("/scene/fondale-verde.webp");
   --img-cuoio: url("/scene/cuoio-verde.webp");
-  --img-bologna: url("/scene/bologna-sera-verde.webp");
   --faro: #d6ffd0; /* luce dei fari */
   --penombra: #04170e; /* dove la luce non arriva */
   --buio: #020c07;
   --suolo-pieno: #2b3322; /* pavimento prima che arrivi l'immagine, e il suo bordo */
   --calce: #f3fbea; /* scritte sul muro */
-  --tramonto: linear-gradient(#dfeebb, #c9e3a8 22%, #8cc48a 32%, #3f8f66 42%, #1d5a41 52%, #0d3123 68%, #071d14);
   --sg-gold: #f2c659; /* finali e premi */
   --sg-sky: #8fd6ee;
   --sg-win: #6fd163;
@@ -70,13 +68,11 @@
   --img-parquet: url("/scene/parquet-azzurro.webp");
   --img-fondale: url("/scene/fondale-azzurro.webp");
   --img-cuoio: url("/scene/cuoio-azzurro.webp");
-  --img-bologna: url("/scene/bologna-sera-azzurro.webp");
   --faro: #d3f1ff;
   --penombra: #04141d;
   --buio: #020a0f;
   --suolo-pieno: #2b343a;
   --calce: #eef9ff;
-  --tramonto: linear-gradient(#ece8d6, #c8dfe0 22%, #8cc1d6 32%, #3f86a8 42%, #1f5878 52%, #0f3248 68%, #081d2b);
 }
 :root[data-colore="arancio"] {
   --tinta: #ffa94f;
@@ -88,13 +84,11 @@
   --img-parquet: url("/scene/parquet.webp");
   --img-fondale: url("/scene/fondale.webp");
   --img-cuoio: url("/scene/cuoio.webp");
-  --img-bologna: url("/scene/bologna-sera.webp");
   --faro: #ffc88a;
   --penombra: #2a0f04;
   --buio: #160702;
   --suolo-pieno: #6b3a14;
   --calce: #fff6e6;
-  --tramonto: linear-gradient(#ffc979, #ffcb70 22%, #f1a634 32%, #dd7b14 42%, #944f0f 52%, #44270a 68%, #271505);
 }
 
 /* il testo piu' piccolo del sito: 13 pixel, sotto non si legge sul telefono. Sta qui e non in @theme, che
@@ -122,7 +116,7 @@
   --color-sky: var(--sg-sky);
   --font-serif: var(--font-accent), ui-serif, Georgia, serif;
   --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
-  /* titoli, numeri ed etichette: il carattere degli Sgreeners (scripts/marchio/font.cjs) */
+  /* titoli, numeri e nomi: Bebas Neue (layout.tsx) */
   --font-display: var(--font-titoli), var(--font-maglia), var(--font-body), ui-sans-serif, sans-serif;
 }
 
@@ -142,10 +136,15 @@ body {
   color: var(--sg-text);
   font-family: var(--font-sans);
   font-feature-settings: "tnum" 1;
+  letter-spacing: 0.012em;
+  /* tutto maiuscolo, come le grafiche; restano normali i testi da leggere e quello che scrivono le persone (.testo) */
+  text-transform: uppercase;
 }
+button, select, optgroup { text-transform: inherit; }
+.testo, input, textarea { text-transform: none; }
 
 @layer components {
-  /* titoli e numeri nel carattere degli Sgreeners; le maiuscole solo per le scritte grandi sul muro (.murale) */
+  /* titoli, numeri e nomi: Bebas Neue, come nelle grafiche Instagram */
   .display {
     font-family: var(--font-display);
     font-weight: 600;
@@ -157,7 +156,6 @@ body {
   .accent-serif {
     font-family: var(--font-display);
     font-weight: 500;
-    text-transform: none;
     letter-spacing: 0;
   }
   /* riga piccola sopra o accanto a un titolo */

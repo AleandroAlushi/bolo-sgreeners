@@ -1,6 +1,6 @@
 /*
  * Il palazzetto degli Sgreeners: un luogo solo per tutto il sito, fatto di materiali veri (mattoni, parquet, cuoio, legno,
- * tessuto e le foto di Bologna in public/scene; vedi CREDITI.txt).
+ * tessuto e giocatori in public/scene; vedi CREDITI.txt).
  * Regola: una stanza, un pannello, un pallone; niente metafore fuori dal basket. Si muovono solo transform e opacity.
  */
 :root {
@@ -325,7 +325,7 @@ body { background: var(--sg-bg); }
 .palazzetto:has(.campo:not(.finestra *):not([style*="display: none"] *)) { --parquet: calc(var(--metro) * 13.4); }
 .palazzetto:has(.testa-pagina:not([style*="display: none"] *)) { --orizzonte: 8.75rem; --parquet: 12rem; }
 .stanza { position: absolute; inset: 0 0 auto; z-index: -1; height: calc(var(--orizzonte) + var(--parquet)); overflow: hidden; -webkit-mask-image: linear-gradient(#000 calc(100% - 9rem), transparent); mask-image: linear-gradient(#000 calc(100% - 9rem), transparent); }
-/* la home ha il ponte su Bologna; le pagine con i soli moduli restano semplici */
+/* la home ha il ponte davanti alle lame; le pagine con i soli moduli restano semplici */
 .palazzetto:has(.ponte:not([style*="display: none"] *)) > .stanza, .palazzetto:not(:has(:is(.scena, .insegna, .testa-pagina, .bordocampo):not([style*="display: none"] *))) > .stanza { display: none; }
 .stanza .muro { inset: 0 0 auto; height: var(--orizzonte); }
 .stanza .pavimento { inset: var(--orizzonte) 0 0; height: auto; perspective: calc(var(--metro) * 22); perspective-origin: 50% 0; box-shadow: 0 -5px 0 var(--penombra), 0 -14px 24px #000a; }
@@ -432,43 +432,39 @@ main:has(.insegna-sopra), main:has(.insegna-squadra) { position: relative; }
 .rullo-cifra i { display: block; height: 1em; font-style: normal; text-align: center; }
 .rullo[data-fermo] .rullo-cifra > span { transform: none; transition: none; }
 
-/* ---------- home: il ponte davanti a Bologna, l'ingresso ---------- */
-.apre { margin-top: -1.5rem; }
+/* ---------- home: il ponte di vetro retto dalle lame con i giocatori (bridge-gl.ts) ---------- */
+.apre { margin: -1.5rem -1rem 0; }
 .panoramica { margin-top: -5rem; }
 .insegna:has(+ * .panoramica), .palazzetto:has(.panoramica:not([style*="display: none"] *)) .insegna { position: relative; z-index: 5; }
-/* --tramonto: il cielo senza la foto, si vede nell'attimo in cui, tornando alla Home, la foto si ridisegna */
-.ponte { position: relative; }
-.ponte-vista { position: relative; height: min(38rem, calc(100svh - 13rem)); min-height: 27rem; overflow: clip; background: var(--img-bologna) 62% 0 / cover, var(--tramonto); }
-.panoramica .ponte-vista { height: 29rem; }
-.panoramica .ponte-vista { background: linear-gradient(color-mix(in srgb, var(--penombra) 88%, transparent), color-mix(in srgb, var(--penombra) 62%, transparent) 7rem, transparent 13rem), var(--img-bologna) 62% 0 / cover, var(--tramonto); }
-.ponte-vista { -webkit-mask-image: linear-gradient(#000 78%, transparent); mask-image: linear-gradient(#000 78%, transparent); }
-.ponte-vista::after { content: ""; position: absolute; inset: 45% 0 0; background: linear-gradient(transparent, #07170fd9 72%, #07170f); pointer-events: none; }
-.ponte-tela canvas { display: block; width: 100%; height: 100%; }
-.ponte-tela { position: absolute; inset: 0; z-index: 1; touch-action: pan-y; cursor: ew-resize; --cielo: 0.2; }
-.panoramica .ponte-tela { --cielo: 0.13; }
-.apre-titolo { position: relative; z-index: 2; padding: 1.1rem 1rem 0; pointer-events: none; color: var(--campo-inchiostro); }
-.apre-titolo h1 { font-size: clamp(4.5rem, 23vw, 7.5rem); line-height: 0.76; }
-.apre-titolo p { padding-top: 0.4rem; font-size: 1.125rem; font-weight: 700; }
-.ponte-lettura { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; min-height: 5rem; padding: 0.25rem 1rem 0; color: var(--sg-text); font-weight: 500; line-height: 1.25; }
-.ponte-chi { font-size: 1.375rem; font-weight: 800; line-height: 1.1; }
-.ponte-lettura span:nth-child(2) { grid-row: 2; color: var(--sg-muted); }
-.ponte-lettura strong { grid-area: 1 / 2 / 3 / 3; font-size: 3.75rem; line-height: 1; color: var(--sg-accent); }
+.ponte { position: relative; isolation: isolate; padding-bottom: 0.75rem; background: linear-gradient(#020504, #030806 70%, transparent); }
+.panoramica .ponte { padding-top: 5.5rem; background: linear-gradient(var(--sg-bg), #020504 6rem, #030806 70%, transparent); }
+.panoramica .ponte-tela { height: 27rem; }
+.ponte-tela { position: relative; height: calc(100svh - 16.5rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)); min-height: 21rem; max-height: 40rem; touch-action: pan-y; cursor: ew-resize; -webkit-mask-image: linear-gradient(#000 88%, transparent); mask-image: linear-gradient(#000 88%, transparent); }
+.ponte-tela canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; animation: ponte-entra 700ms var(--ease-esce) both; }
+@keyframes ponte-entra { from { opacity: 0; } }
+/* la targa della partita: un filo di luce scende dall'asse scelta e la tiene appesa */
+.ponte-filo { --x: 50%; position: relative; z-index: 2; margin-top: -3.4rem; padding: 2.4rem 1rem 0; pointer-events: none; }
+.ponte-filo::before { content: ""; position: absolute; top: 0; left: var(--x); width: 2px; height: 2.4rem; margin-left: -1px; background: linear-gradient(transparent, var(--tinta)); box-shadow: 0 0 10px var(--tinta-piena); }
+.ponte-targa { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 1rem; padding: 0.7rem 1rem 0.65rem; border-radius: 0.5rem; background: linear-gradient(105deg, #ffffff1f, #ffffff0a 45%, #ffffff14); box-shadow: inset 0 0 0 1px #ffffff24, inset 0 1px 0 #ffffff40, 0 14px 30px -12px #000; pointer-events: auto; }
+/* il bordo di sopra si accende sotto il filo, come il vetro delle assi */
+.ponte-targa::before { content: ""; position: absolute; inset: -1px 0 auto; height: 2px; border-radius: 2px; background: radial-gradient(5.5rem 2px at calc(var(--x) - 1rem) 50%, #fff, var(--tinta) 35%, transparent); }
+.ponte-targa > .display:first-child { overflow: hidden; font-size: 1.625rem; line-height: 1; text-overflow: ellipsis; white-space: nowrap; }
+.ponte-targa small { font-size: 0.875rem; color: var(--sg-muted); }
+.ponte-targa strong { grid-area: 1 / 2 / 3 / 3; font-size: 2.75rem; line-height: 1; }
+.ponte-targa [data-esito="W"] { color: var(--sg-win); }
+.ponte-targa [data-esito="L"] { color: var(--sg-loss); }
 
-/* su computer la foto va da un bordo all'altro dello schermo, il testo resta in colonna */
+/* su computer la scena va da un bordo all'altro dello schermo, la targa resta in colonna */
 .palazzetto { overflow-x: clip; }
 @media (min-width: 72rem) {
-  .apre, .panoramica { margin-inline: calc(50% - 50vw); --colonna: calc(50vw - 35rem); }
-  .ponte-vista { height: min(46rem, calc(100svh - 11rem)); background-position: 50% 30%; }
-  .panoramica .ponte-vista { height: min(34rem, calc(100svh - 14rem)); background-position: 50% 30%; }
-  .apre-titolo, .ponte-lettura { padding-inline: var(--colonna); }
-  .ponte-tela, .panoramica .ponte-tela { --cielo: 0.04; }
-  .apre .ponte-tela { left: 26%; }
-  .apre-titolo { padding-top: 3rem; }
+  .apre, .panoramica { margin-inline: calc(50% - 50vw); }
+  .ponte-targa { width: 26rem; margin-left: clamp(calc(50vw - 36rem), calc(var(--x) - 13rem), calc(50vw + 8rem)); }
+  .ponte-targa::before { display: none; }
 }
 
 .prossima { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 1.1rem; row-gap: 0.5rem; padding: 1.3rem 1.1rem 1.1rem; background: linear-gradient(100deg, color-mix(in srgb, var(--tinta-fonda) 25%, transparent), color-mix(in srgb, var(--penombra) 62%, transparent)), var(--img-cuoio) 50% 50% / cover !important; color: #fff; text-shadow: 0 1px 3px #3a1200b3; }
 .prossima-quando { grid-row: 1 / 3; font-size: 4.25rem; line-height: 0.76; }
-.prossima-quando small { display: block; margin-top: 0.7rem; font-family: var(--font-body); font-size: 1rem; font-weight: 700; line-height: 1.2; text-transform: none; white-space: nowrap; }
+.prossima-quando small { display: block; margin-top: 0.7rem; font-family: var(--font-body); font-size: 1rem; font-weight: 700; line-height: 1.2; white-space: nowrap; }
 .prossima-chi { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-width: 0; }
 .prossima-chi h2 { font-size: 2.75rem; line-height: 0.85; min-width: 0; overflow-wrap: anywhere; }
 .prossima-dove { font-weight: 600; line-height: 1.35; }
@@ -933,7 +929,7 @@ li[data-migliore] .campo-targa :is(strong, b) { color: var(--tinta-ink); }
 .tabellone-diretta { height: auto; max-width: none; padding-bottom: 0.9rem; }
 .tabellone-diretta::after { top: 3rem; bottom: auto; height: 7rem; }
 .striscia-diretta { display: flex; align-items: center; gap: 0.75rem; min-height: 3.5rem; padding: 0.4rem 1rem; border-radius: 1.125rem; background: linear-gradient(#12382b, #0a2219 60%); color: #f4f9ef; box-shadow: inset 0 0 0 1px #ffffff1a, inset 0 1px 0 #ffffff40, 0 18px 30px -20px #000d; }
-.chat-nota { margin-left: 0.6rem; font-family: var(--font-body); font-size: 0.9375rem; font-weight: 500; text-transform: none; color: var(--sg-muted); }
+.chat-nota { margin-left: 0.6rem; font-family: var(--font-body); font-size: 0.9375rem; font-weight: 500; color: var(--sg-muted); }
 .chat-riga { font-size: 1rem; line-height: 1.35; }
 
 /* ---------- a bordo campo: tasti grandi, da premere senza guardare ---------- */
@@ -1000,11 +996,11 @@ li[data-migliore] .campo-targa :is(strong, b) { color: var(--tinta-ink); }
 .menu li a[aria-current] strong { color: var(--sg-accent); }
 
 /* archivio: ogni stagione è il suo ponte, in piccolo */
-.ponte-foto { position: relative; display: block; height: 13rem; overflow: hidden; border-radius: 1.375rem 1.375rem 0 0; background: var(--img-bologna) 62% 12% / cover; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+.ponte-foto { position: relative; display: block; height: 13rem; overflow: hidden; border-radius: 1.375rem 1.375rem 0 0; background: linear-gradient(#040a08, #0a1712); -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
 .ponte-foto::after { content: ""; position: absolute; inset: 72% 0 0; background: linear-gradient(transparent, #07170fcc); }
 .ponte-foto > canvas:first-child { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 500ms; }
 .ponte-foto[data-pronta] > canvas:first-child { opacity: 1; }
-.assi { position: relative; display: flex; align-items: flex-start; gap: 3px; height: 6.5rem; padding: 2.6rem 1rem 0; overflow: hidden; border-radius: 1.125rem 1.125rem 0 0; background: linear-gradient(#0a22190d, #0a2219a6), var(--img-bologna) 60% 34% / cover; }
+.assi { position: relative; display: flex; align-items: flex-start; gap: 3px; height: 6.5rem; padding: 2.6rem 1rem 0; overflow: hidden; border-radius: 1.125rem 1.125rem 0 0; background: linear-gradient(transparent 30%, #030605 88%), repeating-linear-gradient(90deg, transparent 0, #030605 24%, #030605 25%), linear-gradient(#3a86df, #43cd7e 40%, #b9d23c 70%, #e79a34); }
 .assi-cavo { position: absolute; inset: 0.9rem -4% auto; height: 2.4rem; border-bottom: 3px solid #d7dcdd; border-radius: 0 0 50% 50% / 0 0 100% 100%; filter: drop-shadow(0 2px 2px #0008); }
 .asse-vinta, .asse-persa { position: relative; flex: 1 1 0; height: 1.5rem; margin-top: var(--giu); border-radius: 2px; transform: skewX(-16deg); background: url("/scene/legno.webp") 0 0 / 220px, #f07a10; background-blend-mode: hard-light; box-shadow: inset 0 1px 0 #fff6, inset 0 -5px 0 #0005, 0 6px 7px -2px #000a; }
 .asse-persa { top: 9px; background-color: #d9d4c6; }
@@ -1039,8 +1035,6 @@ li[data-migliore] .campo-targa :is(strong, b) { color: var(--tinta-ink); }
   .graduatoria ol li > * { gap: 0.5rem; }
   .graduatoria ol li[data-nostra] strong { font-size: 3rem; }
   .graduatoria ol li[data-nostra] .graduatoria-nome { font-size: 1.125rem; }
-  .ponte-lettura strong { font-size: 3rem; }
-  .ponte-chi { font-size: 1.25rem; }
   .parziali .stat-table :is(th, td) { padding-inline: 0.2rem !important; }
   .parziali .stat-table :is(th, td):first-child { padding-left: 0.8rem !important; }
   .parziali .stat-table td:not(:first-child) { font-size: 1.3125rem !important; }
@@ -1056,9 +1050,11 @@ li[data-migliore] .campo-targa :is(strong, b) { color: var(--tinta-ink); }
   .duello i { grid-row: 3; }
   .duello i:last-child { grid-row: 3; }
 }
-.apre-titolo p { text-shadow: 0 0 10px color-mix(in srgb, var(--calce) 85%, transparent), 0 0 4px var(--calce); }
-/* computer: il cielo chiaro della foto arriva sotto tutto il titolo della Home */
-@media (min-width: 48rem) {
-  .apre .ponte-vista { background-position: 50% 0%, 0 0; }
-}
 .piede-scelte { grid-template-columns: 17rem minmax(0, 22rem); align-items: center; gap: 2rem; }
+
+/* i nomi delle persone: Bebas, piccoli */
+:is(.capi-chi b, .capi ol b, .campo-targa > b, .stat-table a[href^="/giocatori/"]) { font-family: var(--font-display); font-weight: 600; letter-spacing: 0.02em; }
+.capi-chi b { font-size: 1.375rem; line-height: 1; }
+.capi ol b { font-size: 1.1875rem; line-height: 1.1; }
+.campo-targa > b { font-size: 1.125rem; line-height: 1; }
+.stat-table a[href^="/giocatori/"] { font-size: 1.0625rem; }

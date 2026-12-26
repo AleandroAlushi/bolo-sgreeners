@@ -3,8 +3,8 @@ import { LiveBanner } from "@/components/live/live-match";
 import { NotifyToggle } from "@/components/notify-toggle";
 import { TeamBadge } from "@/components/match";
 import { Countdown } from "@/components/scene/countdown";
-import { sceneGames } from "@/components/scene/games";
 import { SeasonBridge } from "@/components/scene/season-bridge";
+import { sceneGames, seasonWords } from "@/components/scene/games";
 import { LeaderList } from "@/components/stats";
 import { EmptyState, MoreLink, SectionTitle } from "@/components/ui";
 import { dbReady, getToday } from "@/lib/data/core";
@@ -54,35 +54,14 @@ export default async function HomePage() {
   const games = sceneGames(matches, standings.find((s) => s.competition.kind === "regular_season")?.shortNames);
   const leaderDefs = ["ppg", "rpg", "apg", "spg", "bpg"].map((k) => defs.find((d) => d.key === k)).filter((d) => d !== undefined);
   const nextGame = games.find((g) => g.id === next?.id);
+  const ribbon = seasonWords(featured, ownStanding?.row.position);
 
   return (
     <div className="space-y-10">
-      {/* la stagione è un ponte: un'asse per partita, il pallone ci rimbalza sopra */}
+      {/* la stagione è un ponte: un'asse per partita, le lame con i giocatori lo reggono, la classifica corre sul nastro */}
       <section className="scena apre">
-        <SeasonBridge games={games}>
-          <div className="apre-titolo">
-            <h1 className="display">
-              {featured.played > 0 ? (
-                <>
-                  {featured.wins} {featured.wins === 1 ? "vinta" : "vinte"}
-                  <br />
-                  {featured.losses} {featured.losses === 1 ? "persa" : "perse"}
-                </>
-              ) : (
-                <>
-                  Stagione
-                  <br />
-                  {featured.slug}
-                </>
-              )}
-            </h1>
-            {ownStanding && (
-              <p>
-                {ownStanding.row.position}° posto su {ownStanding.total} in {ownStanding.comp.name}
-              </p>
-            )}
-          </div>
-        </SeasonBridge>
+        <h1 className="sr-only">Bolo Sgreeners, {ribbon.join(", ")}</h1>
+        <SeasonBridge games={games} words={ribbon} team />
       </section>
 
       {/* il giorno della partita: striscia "LIVE" se qualcuno prende le statistiche dal sito */}
@@ -93,6 +72,8 @@ export default async function HomePage() {
       <div className="casa">
         <div>
       {next?.involves_own_team && nextGame && (
+        <section>
+        <SectionTitle>Prossima partita</SectionTitle>
         <Link href={`/partite/${next.id}`} className="prossima pannello press">
           <span className="prossima-quando display">
             {nextGame.day.split(" ")[0]}
@@ -115,6 +96,7 @@ export default async function HomePage() {
             {next.venue_name}
           </span>
         </Link>
+        </section>
       )}
 
       {form.length > 0 && (

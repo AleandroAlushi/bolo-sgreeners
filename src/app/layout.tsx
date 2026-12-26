@@ -8,39 +8,31 @@ import { RotateHint } from "@/components/rotate-hint";
 import { Intro } from "@/components/scene/intro";
 import "./globals.css";
 import "./scene.css";
-import "./prova.css";
-import { Prova } from "@/components/prova";
 
-// Un carattere solo per tutto il sito, quello degli Sgreeners (src/app/fonts): testi in due pesi, titoli e numeri più
-// grandi con --font-titoli. Sta dentro il sito: la build non dipende da download esterni.
+// Gli stessi caratteri delle grafiche Instagram (src/app/fonts): Bebas Neue per titoli, numeri e nomi, Barlow per i testi.
+// Stanno dentro il sito: la build non dipende da download esterni. Il sito è tutto in maiuscolo (globals.css), quindi
+// Barlow è un po' ridotto con size-adjust.
 const body = localFont({
   variable: "--font-body",
   display: "swap",
   src: [
-    { path: "./fonts/Sgreeners-Regular.otf", weight: "300 500" },
-    { path: "./fonts/Sgreeners-Bold.otf", weight: "600 800" },
+    { path: "./fonts/Barlow-400.woff2", weight: "300 450" },
+    { path: "./fonts/Barlow-500.woff2", weight: "451 550" },
+    { path: "./fonts/Barlow-600.woff2", weight: "551 800" },
   ],
-  declarations: [
-    { prop: "size-adjust", value: "92%" },
-    { prop: "ascent-override", value: "103%" },
-    { prop: "descent-override", value: "27%" },
-    { prop: "line-gap-override", value: "0%" },
-  ],
+  declarations: [{ prop: "size-adjust", value: "91%" }],
 });
-// Titoli, numeri ed etichette: il carattere degli Sgreeners (scripts/marchio/font.cjs), nato dal Dangior di Tommaso
-// Pedretti con in piu' minuscole, 6, 9, segni e accenti. size-adjust porta le maiuscole all'altezza di quelle di Teko, su cui
-// sono tarate le misure del sito; Teko resta per le maglie.
 const titles = localFont({
   variable: "--font-titoli",
   display: "swap",
-  src: "./fonts/Sgreeners-Regular.otf",
+  src: "./fonts/BebasNeue.woff2",
   // un peso solo, dichiarato per tutti: il browser non deve ingrossarlo da sé
   weight: "300 800",
   adjustFontFallback: false,
   declarations: [
-    { prop: "size-adjust", value: "88.6%" },
-    { prop: "ascent-override", value: "97.1%" },
-    { prop: "descent-override", value: "31.6%" },
+    { prop: "size-adjust", value: "98%" },
+    { prop: "ascent-override", value: "93%" },
+    { prop: "descent-override", value: "23%" },
     { prop: "line-gap-override", value: "0%" },
   ],
 });
@@ -96,7 +88,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Intro />
         {/* telefono in orizzontale: il sito è fatto per il verticale, tranne la diretta (data-allow-landscape) */}
         <RotateHint />
-        <Prova />
         {children}
         {/* visite e velocità, senza cookie e senza riconoscere le persone: non serve il consenso */}
         <Analytics />

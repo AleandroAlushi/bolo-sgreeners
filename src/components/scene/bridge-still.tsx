@@ -43,8 +43,9 @@ export function BridgeStill({ games }: { games: SceneGame[] }) {
         let bridge: ReturnType<typeof createBridge> = null;
         try {
           bridge = createBridge(canvas, games, {
-            mood: "dusk",
-            top: 0.02,
+            players: [],
+            words: [],
+            whole: true,
             calm: true,
             wait: 0,
             onDraw: (still) => {
