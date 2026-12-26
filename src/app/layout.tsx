@@ -8,6 +8,8 @@ import { RotateHint } from "@/components/rotate-hint";
 import { Intro } from "@/components/scene/intro";
 import "./globals.css";
 import "./scene.css";
+import "./prova.css";
+import { Prova } from "@/components/prova";
 
 // Un carattere solo per tutto il sito, quello degli Sgreeners (src/app/fonts): testi in due pesi, titoli e numeri più
 // grandi con --font-titoli. Sta dentro il sito: la build non dipende da download esterni.
@@ -94,6 +96,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Intro />
         {/* telefono in orizzontale: il sito è fatto per il verticale, tranne la diretta (data-allow-landscape) */}
         <RotateHint />
+        <Prova />
         {children}
         {/* visite e velocità, senza cookie e senza riconoscere le persone: non serve il consenso */}
         <Analytics />

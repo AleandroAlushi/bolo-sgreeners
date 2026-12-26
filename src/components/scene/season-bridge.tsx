@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createBridge, type Bridge } from "./bridge-gl";
 import type { SceneGame } from "./games";
 import { lightEffects } from "./pace";
+import { useProva } from "@/components/prova";
 import { useRevive } from "./use-revive";
 import { lessMotion } from "./use-scene";
 
@@ -19,6 +20,7 @@ export function SeasonBridge({ games, children }: { games: SceneGame[]; children
   const stage = useRef<HTMLDivElement>(null);
   const bridge = useRef<Bridge | null>(null);
   const { life, watch } = useRevive();
+  const { apertura } = useProva();
 
   useEffect(() => {
     const root = document.documentElement;
@@ -30,7 +32,7 @@ export function SeasonBridge({ games, children }: { games: SceneGame[]; children
     const top = parseFloat(getComputedStyle(stage.current!).getPropertyValue("--cielo")) || 0;
     let b: Bridge | null = null;
     try {
-      b = createBridge(canvas, games, { mood: "dusk", top, calm: lessMotion() || lightEffects(), wait: intro ? 1900 : 350 });
+      b = createBridge(canvas, games, { look: apertura, mood: "dusk", top, calm: lessMotion() || lightEffects(), wait: intro ? 1900 : 350 });
     } catch (e) {
       // senza 3D restano la foto, i risultati e la scelta con il dito o la tastiera
       console.warn("Ponte 3D non disponibile", e);
@@ -41,7 +43,7 @@ export function SeasonBridge({ games, children }: { games: SceneGame[]; children
       canvas.remove();
       bridge.current = null;
     };
-  }, [games, life, watch]);
+  }, [games, life, watch, apertura]);
 
   const pick = (i: number) => {
     if (i === picked) return;

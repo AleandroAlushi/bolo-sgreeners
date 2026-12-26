@@ -1,0 +1,48 @@
+/* SOLO PER LA PROVA (non va online) */
+@font-face { font-family: "IG Titoli"; src: url("/prova/BebasNeue-400-latin.woff2"); font-weight: 100 900; size-adjust: 98%; ascent-override: 93%; descent-override: 23%; line-gap-override: 0%; }
+@font-face { font-family: "IG Cifre"; src: url("/prova/Barlow-600-latin.woff2"); font-weight: 100 900; size-adjust: 96%; unicode-range: U+002B, U+002C, U+002D, U+002E, U+002F, U+0030-003A, U+0025, U+2013, U+2212; }
+@font-face { font-family: "IG Testo"; src: url("/prova/Barlow-400-latin.woff2"); font-weight: 100 450; size-adjust: 98%; }
+@font-face { font-family: "IG Testo"; src: url("/prova/Barlow-500-latin.woff2"); font-weight: 451 550; size-adjust: 98%; }
+@font-face { font-family: "IG Testo"; src: url("/prova/Barlow-600-latin.woff2"); font-weight: 551 900; size-adjust: 98%; }
+@font-face { font-family: "IG Nomi"; src: url("/prova/PlayfairDisplay-500-700-latin.woff2"); font-weight: 500 700; size-adjust: 99%; }
+
+:root[data-font="a"], :root[data-font="b"] { --font-body: "IG Testo"; --font-titoli: "IG Titoli"; }
+:root[data-font] body { --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif; }
+:root[data-font="a"] { --font-titoli: "IG Cifre", "IG Titoli"; }
+:root:is([data-font="a"], [data-font="b"]) .display { letter-spacing: 0.01em; }
+/* i nomi delle persone in corsivo, come nel box score di Instagram */
+:root:is([data-font="a"], [data-font="b"]) :is(.accent-serif, .figurina-nome, .riga-giocatore b.display, .capi-chi b, .capi ol b, .campo-targa > b, .migliore b.display, .giocatore-testa h1, .stat-table td:first-child a[href^="/giocatori/"]) { font-family: "IG Nomi", Georgia, serif !important; font-weight: 500 !important; letter-spacing: 0; }
+
+/* ---------- apertura ---------- */
+:root:not([data-apertura="foto"]) .ponte-vista { --campo-inchiostro: var(--calce); background: #050b08; isolation: isolate; }
+:root:not([data-apertura="foto"]) .ponte-vista::after { display: none; }
+:root:not([data-apertura="foto"]) .apre-titolo { color: var(--calce); }
+:root:not([data-apertura="foto"]) .apre-titolo p { text-shadow: 0 1px 6px #000a; }
+:root:not([data-apertura="foto"]) .ponte-tela { --cielo: 0.19; }
+:root:not([data-apertura="foto"]) .ponte-vista::before { content: ""; position: absolute; inset: 0; z-index: -1; }
+/* luci: le lame di luce delle grafiche, con la grana */
+:root[data-apertura="luci"] .ponte-vista { background: radial-gradient(80% 45% at 60% 78%, #14201b, transparent), #040706; }
+:root[data-apertura="luci"] .ponte-vista::before {
+  
+  background: url("/scene/grana.png"), linear-gradient(180deg, #3f8fe0, #5ad9ee 14%, #45cf7d 38%, #c3d83a 58%, #f0a02e88 70%, transparent 84%); background-blend-mode: overlay;
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0, #0007 28%, transparent 78%, transparent 100%) 0 0 / 25% 100%, linear-gradient(90deg, #000c, #0004 45%, #000e);
+  mask: linear-gradient(90deg, #000 0, #000a 30%, transparent 96%) 0 0 / 20% 100%, linear-gradient(90deg, #0001, #0006 45%, #000);
+  -webkit-mask-composite: source-in; mask-composite: intersect;
+}
+/* palestra: gli stessi mattoni delle altre pagine, un faro solo */
+:root[data-apertura="palestra"] .ponte-vista { background: radial-gradient(75% 55% at 55% 42%, color-mix(in srgb, var(--faro) 14%, transparent), color-mix(in srgb, var(--penombra) 45%, transparent) 60%, color-mix(in srgb, var(--buio) 88%, transparent)), linear-gradient(transparent 45%, var(--buio) 78%), var(--img-muro) 0 0 / 420px; }
+/* buio: un controluce morbido e basta */
+:root[data-apertura="buio"] .ponte-vista { background: radial-gradient(58% 40% at 56% 56%, color-mix(in srgb, var(--tinta-fonda) 55%, transparent), color-mix(in srgb, var(--tinta-fonda) 14%, transparent) 58%, transparent), linear-gradient(var(--sg-bg), #030906 60%, var(--sg-bg)); }
+
+.prova { position: fixed; z-index: 90; right: 0.6rem; bottom: calc(5.2rem + env(safe-area-inset-bottom)); display: grid; justify-items: end; gap: 0.5rem; font: 600 14px/1.2 system-ui, sans-serif; color: #fff; }
+.prova > div { width: min(21rem, calc(100vw - 1.2rem)); padding: 0.8rem; border-radius: 1rem; background: #0b1511f2; box-shadow: 0 10px 30px #000a, inset 0 0 0 1px #ffffff24; }
+.prova > div > div { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.4rem 0 0.7rem; }
+.prova > div button { min-height: 2.75rem; padding: 0 0.8rem; border-radius: 0.7rem; background: #ffffff17; }
+.prova [aria-pressed="true"] { background: #fff !important; color: #08120d; }
+.prova-apri { min-height: 2.75rem; padding: 0 1rem; border-radius: 2rem; background: #fff; color: #08120d; box-shadow: 0 6px 18px #000a; }
+
+@media (min-width: 72rem) {
+  :root[data-apertura="luci"] .ponte-vista::before { mask-size: 9% 100%, 100% 100%; -webkit-mask-size: 9% 100%, 100% 100%; }
+}
+body:has(.apre:not([style*="display: none"] *)) .prova { top: calc(4.4rem + env(safe-area-inset-top)); bottom: auto; }
+body:has(.apre:not([style*="display: none"] *)) .prova-apri { order: -1; }
