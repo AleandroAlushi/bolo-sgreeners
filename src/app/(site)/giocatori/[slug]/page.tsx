@@ -110,7 +110,7 @@ async function Profile({ params }: { params: Promise<{ slug: string }> }) {
       <PhotoViewer photos={viewerPhotos}>
       <div className="giocatore-testa">
       <JerseyFlip
-        surname={jerseyName(player.slug, player.last_name)}
+        name={jerseyName(player.slug, player.last_name)}
         number={latestRoster?.jersey_number ?? null}
         since={seasonItems.length ? `Sgreener dal ${seasonItems[0].season_slug}` : null}
         front={
