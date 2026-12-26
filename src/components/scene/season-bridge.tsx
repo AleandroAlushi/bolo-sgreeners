@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { createBridge, type Bridge } from "./bridge-gl";
+import { createBridge, plankColour, type Bridge } from "./bridge-gl";
 import type { SceneGame } from "./games";
 import { lightEffects } from "./pace";
 import { TEAM_BLADES } from "./team-blades";
@@ -50,8 +50,9 @@ export function SeasonBridge({ games, words, team = false }: { games: SceneGame[
         words: line.split("|"),
         calm: lessMotion() || lightEffects(),
         wait: intro ? 1900 : 350,
-        onMove: (x) => {
+        onMove: (x, up) => {
           tag.current?.style.setProperty("--x", `${x.toFixed(1)}px`);
+          tag.current?.style.setProperty("--su", `${up.toFixed(1)}px`);
           if (finger.current !== null) pickRef.current(b!.at(finger.current));
         },
       });
@@ -108,14 +109,15 @@ export function SeasonBridge({ games, words, team = false }: { games: SceneGame[
         onPointerUp={drop}
         onPointerCancel={drop}
       />
-      <div ref={tag} className="ponte-filo">
+      <div ref={tag} className="ponte-filo" style={{ ["--asse" as string]: plankColour(games, picked) }}>
         <Link href={`/partite/${g.id}`} className="ponte-targa press">
           <span className="display">{g.opponent}</span>
           <strong className="display tabular-nums" data-esito={done ? (g.own! > g.opp! ? "W" : "L") : undefined}>
             {done ? `${g.own}–${g.opp}` : (g.time ?? "")}
           </strong>
           <small>
-            {g.date}, {g.home ? "in casa" : "in trasferta"}
+            <span className="ponte-giorno">{g.date.split(" ")[0]} </span>
+            {g.date.split(" ").slice(1).join(" ")}, {g.home ? "in casa" : "in trasferta"}
           </small>
         </Link>
       </div>

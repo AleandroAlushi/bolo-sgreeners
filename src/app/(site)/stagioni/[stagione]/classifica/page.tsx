@@ -95,7 +95,7 @@ async function Standings({ params }: { params: Promise<{ stagione: string }> }) 
               zone: zoneOf(raceFormat, r.position) ? ZONE_COLOR[zoneOf(raceFormat, r.position)!.key] : null,
               position: r.position,
               points: r.points,
-              record: `${r.wins} vinte, ${r.losses} perse`,
+              record: `${r.wins} ${r.wins === 1 ? "vinta" : "vinte"}, ${r.losses} ${r.losses === 1 ? "persa" : "perse"}`,
               href: r.is_own_team ? `/stagioni/${season.slug}/squadra` : race.slugs[r.team_id] ? `/stagioni/${season.slug}/classifica/${race.slugs[r.team_id]}` : null,
             };
           })}

@@ -96,11 +96,15 @@ Una scena sola in WebGL (`season-bridge.tsx`, `bridge-gl.ts`), tutta dello stess
 
 - **Assi**: una per partita, in fila da sinistra a destra, dall'azzurro all'arancio, grigie se perse, scure con la data se da giocare.
   Il risultato è inciso. L'asse sotto il dito si alza e si accende, le vicine la seguono; vicino al bordo dello schermo la vista scorre.
-- **Lame**: stanno dietro come piloni, inclinate e di traverso, con un giocatore dentro. Il ponte è **basso, non deve coprirle**. Le
-  figure le prepara `scripts/scene/lame.py` dagli scontorni in `data/private`: **chi arriva nuovo va aggiunto lì e in
-  `team-blades.ts`**. Il personaggio da sbloccare non ci va. Le stagioni passate e l'archivio hanno lame di sola luce.
+- **Lame**: stanno dietro le assi, inclinate e di traverso, con una persona ciascuna. Si dividono la lunghezza del ponte, così ognuno a un
+  certo punto si vede intero. Le figure le prepara `scripts/scene/lame.py` dagli scontorni in `data/private`: **chi arriva nuovo va
+  aggiunto lì e in `team-blades.ts`**. Solo foto vere della persona, mai un viso montato sul corpo di un altro. Il personaggio da
+  sbloccare non ci va. Le stagioni passate e l'archivio hanno lame di sola luce.
+- **Torri, cavi e tiranti**: ad A come nel logo, inclinate come le lame e **negli spazi fra una e l'altra**, per non coprire nessuno.
+  Il cavo davanti resta sopra le cifre, i tiranti sono solo dietro, il piede davanti è trasparente.
 - **Nastro** sul bordo del ponte, come nei palazzetti: "Primi in classifica", vinte e perse (`seasonWords` in `games.ts`).
-- **Targa** sotto: un filo di luce la lega all'asse scelta. Non deve sembrare parte della prossima partita, che ha il suo titolo.
+- **Targa**: un pezzo del ponte, della tinta dell'asse scelta (`plankColour`) e appesa al suo bordo con un filo di luce. Sotto serve spazio:
+  non deve sembrare parte della prossima partita.
 
 ### La stoffa
 

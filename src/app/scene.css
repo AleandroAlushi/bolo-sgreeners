@@ -433,26 +433,25 @@ main:has(.insegna-sopra), main:has(.insegna-squadra) { position: relative; }
 .rullo[data-fermo] .rullo-cifra > span { transform: none; transition: none; }
 
 /* ---------- home: il ponte di vetro retto dalle lame con i giocatori (bridge-gl.ts) ---------- */
-.apre { margin: -1.5rem -1rem 0; }
+.apre { margin: -1.5rem -1rem 3rem; }
 .panoramica { margin-top: -5rem; }
 .insegna:has(+ * .panoramica), .palazzetto:has(.panoramica:not([style*="display: none"] *)) .insegna { position: relative; z-index: 5; }
-.ponte { position: relative; isolation: isolate; padding-bottom: 0.75rem; background: linear-gradient(#020504, #030806 70%, transparent); }
-.panoramica .ponte { padding-top: 5.5rem; background: linear-gradient(var(--sg-bg), #020504 6rem, #030806 70%, transparent); }
-.panoramica .ponte-tela { height: 27rem; }
-.ponte-tela { position: relative; height: calc(100svh - 16.5rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)); min-height: 21rem; max-height: 40rem; touch-action: pan-y; cursor: ew-resize; -webkit-mask-image: linear-gradient(#000 88%, transparent); mask-image: linear-gradient(#000 88%, transparent); }
+.ponte { --alta: clamp(21rem, calc(100svh - 16.5rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)), 40rem); position: relative; isolation: isolate; padding-bottom: 0.75rem; background: linear-gradient(#020504, #030806 70%, transparent); }
+.panoramica .ponte { --alta: clamp(17rem, calc(100svh - 18.5rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)), 28rem); padding-top: 5.5rem; background: linear-gradient(var(--sg-bg), #020504 6rem, #030806 70%, transparent); }
+.panoramica .ponte-tela { -webkit-mask-image: linear-gradient(transparent, #000 14%, #000 88%, transparent); mask-image: linear-gradient(transparent, #000 14%, #000 88%, transparent); }
+.ponte-tela { position: relative; height: var(--alta); touch-action: pan-y; cursor: ew-resize; -webkit-mask-image: linear-gradient(#000 88%, transparent); mask-image: linear-gradient(#000 88%, transparent); }
 .ponte-tela canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; animation: ponte-entra 700ms var(--ease-esce) both; }
 @keyframes ponte-entra { from { opacity: 0; } }
-/* la targa della partita: un filo di luce scende dall'asse scelta e la tiene appesa */
-.ponte-filo { --x: 50%; position: relative; z-index: 2; margin-top: -3.4rem; padding: 2.4rem 1rem 0; pointer-events: none; }
-.ponte-filo::before { content: ""; position: absolute; top: 0; left: var(--x); width: 2px; height: 2.4rem; margin-left: -1px; background: linear-gradient(transparent, var(--tinta)); box-shadow: 0 0 10px var(--tinta-piena); }
-.ponte-targa { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 1rem; padding: 0.7rem 1rem 0.65rem; border-radius: 0.5rem; background: linear-gradient(105deg, #ffffff1f, #ffffff0a 45%, #ffffff14); box-shadow: inset 0 0 0 1px #ffffff24, inset 0 1px 0 #ffffff40, 0 14px 30px -12px #000; pointer-events: auto; }
-/* il bordo di sopra si accende sotto il filo, come il vetro delle assi */
-.ponte-targa::before { content: ""; position: absolute; inset: -1px 0 auto; height: 2px; border-radius: 2px; background: radial-gradient(5.5rem 2px at calc(var(--x) - 1rem) 50%, #fff, var(--tinta) 35%, transparent); }
-.ponte-targa > .display:first-child { overflow: hidden; font-size: 1.625rem; line-height: 1; text-overflow: ellipsis; white-space: nowrap; }
-.ponte-targa small { font-size: 0.875rem; color: var(--sg-muted); }
-.ponte-targa strong { grid-area: 1 / 2 / 3 / 3; font-size: 2.75rem; line-height: 1; }
-.ponte-targa [data-esito="W"] { color: var(--sg-win); }
-.ponte-targa [data-esito="L"] { color: var(--sg-loss); }
+/* la targa è un pezzo del ponte: vetro della tinta dell'asse scelta, appesa al suo bordo con un filo di luce */
+.ponte-filo { --x: 50%; --su: 9rem; --asse: var(--tinta-piena); --viva: color-mix(in srgb, var(--asse) 72%, #fff); position: relative; z-index: 2; margin-top: calc(var(--alta) * -0.098); padding: 0 1rem; pointer-events: none; }
+.ponte-filo::before { content: ""; position: absolute; left: var(--x); bottom: 100%; width: 2px; height: max(0px, calc(var(--su) - var(--alta) * 0.098)); margin-left: -1px; background: var(--viva); box-shadow: 0 0 12px 1px var(--asse); }
+.ponte-targa { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 1rem; padding: 0.75rem 1rem 0.7rem; border-radius: 0.375rem; background: linear-gradient(color-mix(in srgb, var(--asse) 34%, #04100b), color-mix(in srgb, var(--asse) 12%, #04100b) 60%, color-mix(in srgb, var(--asse) 26%, #04100b)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--asse) 75%, transparent), inset 0 0 18px -4px var(--asse), 0 5px 0 -1px color-mix(in srgb, var(--asse) 55%, #000), 0 18px 34px -14px var(--asse); pointer-events: auto; transition: background-color 200ms; }
+/* il bordo di sopra si accende dove arriva il filo */
+.ponte-targa::before { content: ""; position: absolute; inset: -1px 0 auto; height: 2px; border-radius: 2px; background: radial-gradient(7rem 2px at calc(var(--x) - 1rem) 50%, #fff, var(--viva) 40%, transparent); }
+.ponte-targa > .display:first-child { overflow: hidden; font-size: 1.75rem; line-height: 1; text-overflow: ellipsis; white-space: nowrap; }
+.ponte-targa small { font-size: 0.875rem; color: color-mix(in srgb, var(--asse) 18%, #e8f1ec); }
+.ponte-targa strong { grid-area: 1 / 2 / 3 / 3; font-size: 3rem; line-height: 1; color: #fff; }
+@media (max-width: 22.5rem) { .ponte-giorno { display: none; } .ponte-targa strong { font-size: 2.5rem; } }
 
 /* su computer la scena va da un bordo all'altro dello schermo, la targa resta in colonna */
 .palazzetto { overflow-x: clip; }
@@ -1058,3 +1057,9 @@ li[data-migliore] .campo-targa :is(strong, b) { color: var(--tinta-ink); }
 .capi ol b { font-size: 1.1875rem; line-height: 1.1; }
 .campo-targa > b { font-size: 1.125rem; line-height: 1; }
 .stat-table a[href^="/giocatori/"] { font-size: 1.0625rem; }
+/* e quelli delle squadre, negli elenchi come nei titoli */
+:is(.riga-chi b, .graduatoria-nome) { font-family: var(--font-display); letter-spacing: 0.02em; }
+.riga-chi b, .riga-partita:not([data-nostra]) .riga-chi b { font-size: 1.3125rem; line-height: 1.05; }
+.graduatoria-nome { font-size: 1.375rem; line-height: 1.1; }
+.graduatoria ol li[data-nostra] .graduatoria-nome { font-size: 1.625rem; }
+.graduatoria-nome small { font-family: var(--font-body); line-height: 1.3; letter-spacing: 0.012em; }

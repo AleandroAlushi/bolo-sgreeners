@@ -3,13 +3,15 @@ import { Pace, setEffects } from "./pace";
 import { BALL_GLSL, lookAt, Mesh, model, mul, norm, ortho, perspective, program, project, upload, type Drawable, type M4, type V3 } from "./gl";
 
 /*
- * Il ponte della stagione: assi di vetro in fila da sinistra a destra (una per partita, con il risultato inciso) e dietro,
- * come piloni, le lame di vetro con i giocatori. Tutto è dello stesso vetro illuminato dal bordo. Unità: 1 = un'asse.
+ * Il ponte della stagione: assi di vetro in fila da sinistra a destra (una per partita, con il risultato inciso), torri ad A
+ * come nel logo, cavi e tiranti; dietro, le lame di vetro con i giocatori. Unità: 1 = un'asse.
  */
 const DEPTH = 2.7; // lunghezza delle assi, verso il fondo
 const FLOOR = -1.15;
 const R = 0.35; // pallone
-const BLADE = { w: 1.72, h: 5.9, t: 0.12, step: 1.66, turn: 0.55, lean: 0.17, z: -DEPTH / 2 - 0.75, y: -0.75 };
+const BLADE = { w: 1.62, h: 5.9, t: 0.12, step: 1.62, turn: 0.55, lean: 0.17, z: -DEPTH / 2 - 0.75, y: -0.75 };
+/** una torre ogni quattro lame */
+const TOWER = { every: 4, shift: 3, top: 4.5, z: -0.55 };
 const RIBBON = { h: 0.42, w: 5 };
 
 const VS = `
@@ -36,7 +38,7 @@ vec3 pellicola(vec3 c){ c*=.72; return pow(clamp((c*(2.51*c+.03))/(c*(2.43*c+.59
 void esci(vec3 c,float a){
   // sotto il pavimento c'è il riflesso: si spegne in fretta
   float k=uMirror>.5?.5*exp(-(vW.y-(${FLOOR.toFixed(2)}))*.62):1.;
-  o=vec4(pellicola(c)*k,a*k);
+  o=vec4(pellicola(c)*k*(uKind==4?a:1.),a*k);
 }
 void main(){
   vec3 n=normalize(vN), v=normalize(uEye-vW);
@@ -78,10 +80,10 @@ void main(){
       c+=(uColor*1.1+.20)*filo;
       float t=texture(tText,vec2((mod(uSeed,8.)+clamp(p.x,.02,.98))/8.,(floor(uSeed/8.+.01)+p.y)/uRows)).r;
       c=mix(c,vec3(1.)*(uOn>.5?1.15:.34)*(.7+.3*s),t);
-      c+=uLit*uColor*(.42+.5*bordo)*(1.-t);
+      c+=uLit*(uColor*(.06+1.1*bordo)+.25*filo)*(1.-t);
       esci(c,.90); return;
     }
-    vec3 c=uColor*(vO.z>.5?1.5:.75)+vec3(vO.z>.5?.16:.03); esci(c*(1.+uLit*1.1),1.); return;
+    float fr=smoothstep(.15,.6,vO.z); vec3 c=uColor*mix(.6,1.5,fr)+vec3(mix(.02,.16,fr)); esci(c*(1.+uLit*1.1),1.); return;
   }
   if(uKind==2){
     // ---- pallone di cuoio, con il controluce delle lame
@@ -103,15 +105,32 @@ void main(){
     // ---- alone di luce attorno alle lame
     float g=exp(-dot(vP.xy*vec2(1.35,.52),vP.xy*vec2(1.35,.52))); o=vec4(pellicola(lama(.5-vP.y*.17)*g*.13),0.); return;
   }
-  esci(vec3(.30,.36,.35)+uColor*.1,.55); // cavi
+  // ---- acciaio di torri, cavi e tiranti: scuro, con le lame che ci si specchiano sopra
+  vec3 h=reflect(-v,n);
+  vec3 c=uColor*(.35+.65*max(dot(n,uSun),0.))+lama(clamp(.62-vW.y*.11,0.,1.))*(.18+.95*pow(1.-max(dot(n,v),0.),1.6));
+  c+=vec3(.75,.82,.8)*pow(max(dot(h,uSun),0.),18.);
+  // il piede davanti e' di vetro: il risultato sotto si legge
+  float piede=smoothstep(.2,1.,vW.z)*(1.-smoothstep(.7,1.9,vW.y));
+  esci(c,uSeed>.5?uSeed-1.:1.-.68*piede);
 }`;
 
 const lin = (hex: string): V3 => [1, 3, 5].map((i) => Math.pow(parseInt(hex.slice(i, i + 2), 16) / 255, 2.2)) as V3;
 const SUN = norm([-0.35, 1, 0.42]);
 const LOST = lin("#5c6967");
 const TO_PLAY = lin("#1c3a33");
+const STEEL: V3 = [0.075, 0.09, 0.092];
 /** dalla prima giocata all'ultima: azzurro, verde, giallo, arancio, come le lame e il logo */
-const STOPS = ["#1fa6dc", "#1fb866", "#a9bf14", "#f0801a"].map(lin);
+const COLOURS = ["#1fa6dc", "#1fb866", "#a9bf14", "#f0801a"];
+const STOPS = COLOURS.map(lin);
+/** la tinta di un'asse, per quello che la pagina le lega (la targa) */
+export function plankColour(games: SceneGame[], i: number) {
+  const last = Math.max(0, games.findLastIndex((g) => g.own !== null));
+  const g = games[i];
+  if (!g || g.own === null || g.own < (g.opp ?? 0)) return "#a9bdb6";
+  const x = Math.min(0.999, last ? i / last : 1) * (COLOURS.length - 1);
+  const k = Math.floor(x);
+  return `color-mix(in srgb, ${COLOURS[k + 1]} ${Math.round((x - k) * 100)}%, ${COLOURS[k]})`;
+}
 function paint(t: number): V3 {
   const x = Math.min(0.999, Math.max(0, t)) * (STOPS.length - 1);
   const k = Math.floor(x);
@@ -202,8 +221,8 @@ export interface BridgeOptions {
   wait: number;
   /** tutta la stagione in un'immagine sola (archivio) */
   whole?: boolean;
-  /** a ogni disegno: dove sta sullo schermo l'asse scelta, in pixel dal bordo sinistro */
-  onMove?: (x: number, y: number) => void;
+  /** a ogni disegno: dove sta sullo schermo il bordo dell'asse scelta, in pixel da sinistra e dal basso */
+  onMove?: (x: number, up: number) => void;
   /** dopo ogni disegno; `still` quando non si muove più niente ed è tutto caricato */
   onDraw?: (still: boolean) => void;
 }
@@ -225,21 +244,58 @@ export function createBridge(canvas: HTMLCanvasElement, games: SceneGame[], opt:
   sheet.quad(...([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => sheet.vert([x * 1.9, y * 4.4, 0], [0, 0, 1], x, y)) as [number, number, number, number]));
   const mGlow = upload(gl, sheet);
 
-  // le lame proseguono oltre il ponte: ai due capi non resta mai il vuoto
-  const bladeAt = (k: number) => -5.2 + k * BLADE.step;
-  const blades = Array.from({ length: Math.ceil((n + 10.5) / BLADE.step) }, (_, k) => {
-    const [c, s] = [Math.cos(BLADE.turn), Math.sin(BLADE.turn)];
-    // girata di traverso e inclinata, come una lama di vetro piantata dietro al ponte
-    const m = new Float32Array([c, 0, -s, 0, BLADE.lean, 1, 0, 0, s, 0, c, 0, bladeAt(k), BLADE.y + BLADE.h / 2, BLADE.z, 1]) as M4;
-    return { x: bladeAt(k), m, man: opt.players.length ? k % opt.players.length : -1 };
-  });
-  const cable = new Mesh();
-  const tip = (k: number): V3 => [bladeAt(k) - (BLADE.w / 2) * Math.cos(BLADE.turn) + BLADE.lean * (BLADE.h * 0.47), BLADE.y + BLADE.h * 0.97, BLADE.z + (BLADE.w / 2) * Math.sin(BLADE.turn) + 0.12];
-  for (let k = 0; k + 1 < blades.length; k++) {
-    const [a, b] = [tip(k), tip(k + 1)];
-    cable.tube(Array.from({ length: 13 }, (_, j) => { const u = j / 12; return [a[0] + (b[0] - a[0]) * u, a[1] - 0.34 * 4 * u * (1 - u), a[2]] as V3; }), 0.009, 6);
+  // le lame con i giocatori si dividono la lunghezza del ponte, così ognuno prima o poi si vede intero; oltre i due capi
+  // continuano lame di sola luce
+  const men0 = opt.players.length;
+  const gap = men0 > 1 ? Math.min(1.8, Math.max(1.4, (n - 1 + 3.2) / (men0 - 1))) : BLADE.step;
+  const from = men0 > 1 ? (n - 1) / 2 - ((men0 - 1) * gap) / 2 : -1.6;
+  const extra = Math.ceil((n + 9) / gap);
+  const blades = Array.from({ length: men0 + 2 * extra }, (_, k) => k - extra)
+    .map((k) => ({ k, x: from + k * gap, man: k >= 0 && k < men0 ? k : -1 }))
+    .filter((b) => b.x > -7 && b.x < n + 6)
+    .map((b) => {
+      const [c, s] = [Math.cos(BLADE.turn), Math.sin(BLADE.turn)];
+      // girata di traverso e inclinata, come una lama di vetro piantata dietro al ponte
+      const m = new Float32Array([c, 0, -s, 0, BLADE.lean, 1, 0, 0, s, 0, c, 0, b.x, BLADE.y + BLADE.h / 2, BLADE.z, 1]) as M4;
+      return { ...b, m };
+    });
+
+  // ---- torri ad A come nel logo: una gamba davanti e una dietro alle assi, che si uniscono in alto. Sono inclinate come le
+  // lame e stanno negli spazi fra una e l'altra, così non coprono nessun giocatore
+  const EDGE = DEPTH / 2 + 0.06;
+  const slit = (x: number, y: number) => x - BLADE.w * 0.5 * Math.cos(BLADE.turn) - 0.36 + BLADE.lean * (y - BLADE.y - BLADE.h / 2);
+  const towers = blades
+    .filter((b) => (((b.k - TOWER.shift) % TOWER.every) + TOWER.every) % TOWER.every === 0)
+    // il piede cade fra un'asse e l'altra
+    .map((b) => ({ foot: Math.round(slit(b.x, 0) - 0.5) + 0.5, top: slit(b.x, TOWER.top) }));
+  const steel = new Mesh();
+  for (const t of towers) {
+    const lean = (y: number) => t.foot + ((t.top - t.foot) * y) / TOWER.top;
+    for (const s of [-1, 1]) steel.tube([[t.foot, -0.12, s * EDGE], [lean(1.1), 1.1, s * EDGE * 0.8 + TOWER.z * 0.2], [t.top, TOWER.top, TOWER.z + s * 0.06]], 0.062, 14);
+    steel.tube([[lean(1.6), 1.6, -EDGE * 0.68 + TOWER.z * 0.32], [lean(1.6), 1.6, EDGE * 0.68 + TOWER.z * 0.32]], 0.036, 10);
+    steel.tube([[lean(TOWER.top - 0.15), TOWER.top - 0.15, TOWER.z], [lean(TOWER.top + 0.5), TOWER.top + 0.5, TOWER.z]], 0.042, 10);
   }
-  const mCable = upload(gl, cable);
+  const mSteel = upload(gl, steel);
+  // i cavi scendono dalle torri e si aprono verso i lati; quello davanti resta più alto, sopra le cifre
+  const cables = new Mesh();
+  const rods = new Mesh();
+  for (let k = 0; k + 1 < towers.length; k++)
+    for (const s of [-1, 1]) {
+      const [a, b] = [towers[k], towers[k + 1]];
+      const low = s > 0 ? 1.5 : 0.8;
+      const at = (u: number): V3 => {
+        const q = (2 * u - 1) ** 2;
+        return [a.top + (b.top - a.top) * u, low + (TOWER.top - 0.2 - low) * q, s * EDGE * (1 - q) + (TOWER.z + s * 0.06) * q];
+      };
+      cables.tube(Array.from({ length: 33 }, (_, j) => at(j / 32)), 0.022, 8);
+      // i tiranti solo dietro: davanti passerebbero sopra le cifre
+      for (let x = a.foot + 1; s < 0 && x < b.foot - 0.5; x++) {
+        const p = at((x - a.foot) / (b.foot - a.foot));
+        rods.tube([[x, 0.02, s * EDGE], p], 0.009, 5);
+      }
+    }
+  const mCable = upload(gl, cables);
+  const mRod = upload(gl, rods);
 
   let dead = false;
   let waiting = 1;
@@ -480,9 +536,12 @@ export function createBridge(canvas: HTMLCanvasElement, games: SceneGame[], opt:
         gl.bindTexture(gl.TEXTURE_2D, man?.t ?? tText);
         put({ d: mBlade, m: b.m, kind: 0, color: [0, 0, 0], seed: k, on: man?.on ?? 0 });
       });
-      if (!mirror) put({ d: mCable, m: model([0, 0, 0], [1, 1, 1]), kind: 4, color: [0.3, 0.5, 0.45] });
       gl.depthMask(true);
       slabs.forEach(put);
+      const still = model([0, 0, 0], [1, 1, 1]);
+      put({ d: mSteel, m: still, kind: 4, color: STEEL });
+      put({ d: mCable, m: still, kind: 4, color: STEEL });
+      if (!mirror) put({ d: mRod, m: still, kind: 4, color: STEEL, seed: 1.55 });
       put({ d: mRibbon, m: model([(n - 1) / 2, -0.33, DEPTH / 2 + 0.02], [1, 1, 1]), kind: 3, color: [0, 0, 0] });
       if (showBall) put(ball);
     };
@@ -498,9 +557,10 @@ export function createBridge(canvas: HTMLCanvasElement, games: SceneGame[], opt:
 
     if (opt.onMove) {
       const i = Math.min(n - 1, Math.max(0, Math.round(pos)));
-      const p = project(vp, [i, FLOOR + 0.55, DEPTH / 2 + 0.1]);
+      // il bordo davanti dell'asse: da lì parte il filo di luce della targa
+      const p = project(vp, [i, planks[i].y - 0.05, DEPTH / 2]);
       const r = canvas.getBoundingClientRect();
-      opt.onMove(((p[0] + 1) / 2) * r.width, ((1 - p[1]) / 2) * r.height);
+      opt.onMove(((p[0] + 1) / 2) * r.width, ((1 + p[1]) / 2) * r.height);
     }
   };
 
