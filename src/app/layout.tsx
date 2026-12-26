@@ -9,21 +9,33 @@ import { Intro } from "@/components/scene/intro";
 import "./globals.css";
 import "./scene.css";
 
-// Font dentro il sito (src/app/fonts, set latino, licenza OFL): la build non dipende più dal
-// download da Google Fonts, che a volte falliva e bloccava il deploy.
-const body = localFont({ variable: "--font-body", display: "swap", src: "./fonts/SofiaSans-variabile.woff2", weight: "300 800" });
-// Titoli: Printoni, disegnato da Tommaso Pedretti (fonts/LICENSE-Printoni.txt), solo le lettere maiuscole. Numeri, accenti e segni restano nel carattere della divisa
-// (Teko): lì lo zero di Printoni è larghissimo e i numeri non si incolonnano. I due stanno insieme in
-// --font-display (@theme in globals.css); size-adjust porta le maiuscole alla stessa altezza di quelle di Teko.
+// Un carattere solo per tutto il sito, quello degli Sgreeners (src/app/fonts): testi in due pesi, titoli e numeri più
+// grandi con --font-titoli. Sta dentro il sito: la build non dipende da download esterni.
+const body = localFont({
+  variable: "--font-body",
+  display: "swap",
+  src: [
+    { path: "./fonts/Sgreeners-Regular.otf", weight: "300 500" },
+    { path: "./fonts/Sgreeners-Bold.otf", weight: "600 800" },
+  ],
+  declarations: [
+    { prop: "size-adjust", value: "92%" },
+    { prop: "ascent-override", value: "103%" },
+    { prop: "descent-override", value: "27%" },
+    { prop: "line-gap-override", value: "0%" },
+  ],
+});
+// Titoli, numeri ed etichette: il carattere degli Sgreeners (scripts/marchio/font.cjs), nato dal Dangior di Tommaso
+// Pedretti con in piu' minuscole, 6, 9, segni e accenti. size-adjust porta le maiuscole all'altezza di quelle di Teko, su cui
+// sono tarate le misure del sito; Teko resta per le maglie.
 const titles = localFont({
   variable: "--font-titoli",
   display: "swap",
-  src: "./fonts/Printoni-Regular.otf",
+  src: "./fonts/Sgreeners-Regular.otf",
   // un peso solo, dichiarato per tutti: il browser non deve ingrossarlo da sé
   weight: "300 800",
   adjustFontFallback: false,
   declarations: [
-    { prop: "unicode-range", value: "U+0021, U+003F, U+0041-005A" },
     { prop: "size-adjust", value: "88.6%" },
     { prop: "ascent-override", value: "97.1%" },
     { prop: "descent-override", value: "31.6%" },
@@ -75,7 +87,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: bootScript }} />
         {/* il logo dell'apertura arriva insieme alla pagina, non dopo */}
-        <link rel="preload" href="/brand/logo-160.png" as="image" fetchPriority="high" />
+        <link rel="preload" href="/brand/logo-grande.webp" as="image" type="image/webp" fetchPriority="high" />
       </head>
       <body className="flex min-h-dvh flex-col">
         {/* i palloni che rimbalzano all'apertura: solo CSS, una volta per visita (bootScript) */}

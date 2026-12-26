@@ -1,12 +1,15 @@
 /**
  * Compone le immagini del menu (public/scene/menu) con i materiali e gli stili delle scene.
- * Serve il sito acceso: npx tsx scripts/scene/menu.mts <cartella di playwright> http://localhost:3000
+ * Serve il sito acceso: npx tsx scripts/scene/menu.mts <cartella di playwright> http://localhost:3000 [verde|azzurro|arancio]
+ * Una volta per colore: l'arancio scrive i file senza suffisso.
  */
 import { createRequire } from "node:module";
 import sharp from "sharp";
 
 const { chromium } = createRequire(import.meta.url)(process.argv[2] ?? "playwright");
 const base = process.argv[3] ?? "http://localhost:3000";
+const colour = process.argv[4] ?? "arancio";
+const suffix = colour === "arancio" ? "" : `-${colour}`;
 const OUT = new URL("../../public/scene/menu/", import.meta.url).pathname;
 
 const ball = (x: number, y: number, d: number, f = 3, extra = "") => `<span class="palla" style="position:absolute;left:${x}px;top:${y}px;--d:${d}px;--f:${f};${extra}"></span>`;
@@ -32,12 +35,17 @@ const ART: Record<string, string> = {
 
 const browser = await chromium.launch({ channel: "chromium", args: ["--enable-unsafe-swiftshader"] });
 const page = await browser.newPage({ viewport: { width: 900, height: 700 }, deviceScaleFactor: 2 });
-await page.addInitScript(() => sessionStorage.setItem("sg-intro", "1"));
+await page.addInitScript((c: string) => {
+  sessionStorage.setItem("sg-intro", "1");
+  localStorage.setItem("sg-novita-vista", "x");
+  localStorage.setItem("sg-colore", c);
+}, colour);
 // finestre e avvisi non devono finire nelle immagini
-const clean = () => page.addStyleTag({ content: "body > div:has([role=dialog]), [role=dialog], [role=region] { visibility: hidden !important }" });
+const clean = () => page.addStyleTag({ content: "nextjs-portal { display: none !important } body > div:has([role=dialog]), [role=dialog], [role=region] { visibility: hidden !important }" });
 await page.goto(`${base}/privacy`);
+await clean();
 await page.waitForTimeout(1500);
-const save = async (name: string, png: Buffer) => sharp(png).resize(360, 270).webp({ quality: 74 }).toFile(`${OUT}${name}.webp`);
+const save = async (name: string, png: Buffer) => sharp(png).resize(360, 270).webp({ quality: 74 }).toFile(`${OUT}${name}${suffix}.webp`);
 for (const [name, html] of Object.entries(ART)) {
   await page.evaluate((h: string) => {
     document.getElementById("tavolo")?.remove();

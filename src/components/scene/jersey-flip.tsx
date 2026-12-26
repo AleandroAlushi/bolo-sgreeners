@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { hangShirts, type Line } from "./cloth-line";
 import { Jersey } from "./jersey";
+import { lightEffects } from "./pace";
 import { useRevive } from "./use-revive";
 import { lessMotion } from "./use-scene";
 
@@ -10,7 +11,7 @@ import { lessMotion } from "./use-scene";
  * Davanti il giocatore, dietro la sua maglia. Si gira trascinando: segue il dito uno a uno e al
  * rilascio una molla finisce il giro con la velocità del dito. C'è anche il pulsante.
  */
-export function JerseyFlip({ front, surname, number, since }: { front: ReactNode; surname: string; number: string | null; since: string | null }) {
+export function JerseyFlip({ front, name, number, since }: { front: ReactNode; name: string; number: string | null; since: string | null }) {
   const card = useRef<HTMLDivElement>(null);
   const s = useRef({ a: 0, to: 0, start: 0, v: 0, x: 0, t: 0, down: false, moved: false, raf: 0 });
   const [back, setBack] = useState(false);
@@ -28,12 +29,12 @@ export function JerseyFlip({ front, surname, number, since }: { front: ReactNode
     watch(c);
     const w = host.clientWidth;
     try {
-      line.current = hangShirts(c, [{ x: w / 2, print: { kind: "canotta", name: surname, number } }], {
+      line.current = hangShirts(c, [{ x: w / 2, print: { kind: "canotta", name, number } }], {
         unit: 86,
         rope: (x) => 20 + 16 * (x / w) * (1 - x / w),
         span: [-20, w + 20],
         hooks: [],
-        calm: lessMotion(),
+        calm: lessMotion() || lightEffects(),
       });
     } catch (e) {
       console.warn("Maglia 3D non disponibile", e);
@@ -45,7 +46,7 @@ export function JerseyFlip({ front, surname, number, since }: { front: ReactNode
       line.current = null;
       c.remove();
     };
-  }, [hung, surname, number, life, watch]);
+  }, [hung, name, number, life, watch]);
 
   const draw = () => {
     if (card.current) card.current.style.transform = `rotateY(${s.current.a}deg)`;
@@ -143,7 +144,7 @@ export function JerseyFlip({ front, surname, number, since }: { front: ReactNode
           <div className="gira-dietro" aria-hidden={!back}>
             <span ref={shirt} className="gira-maglia" onPointerMove={(e) => line.current?.touch(e.clientX, e.clientY)}>
               {/* si vede solo dove il 3D non c'è */}
-              <Jersey number={number} name={surname} />
+              <Jersey number={number} name={name} />
             </span>
             {since && <p>{since}</p>}
           </div>

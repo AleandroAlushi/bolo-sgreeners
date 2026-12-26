@@ -6,6 +6,7 @@
 import { Cloth } from "./cloth";
 import { CORDA, FS, OMBRA, QUAD, SAGOMA, SFOCA, VS } from "./cloth-gl";
 import { Mesh, lookAt, model, mul, perspective, program, upload, type Drawable, type M4, type V3 } from "./gl";
+import { Pace } from "./pace";
 import { shirtArt, shirtCut, type ShirtCut, type ShirtPrint } from "./shirt-art";
 
 export interface HungShirt {
@@ -23,6 +24,8 @@ export interface LineOptions {
   /** dove la corda è agganciata al muro */
   hooks: number[];
   calm: boolean;
+  /** il telefono non sta dietro nemmeno alla risoluzione più bassa */
+  tired?: () => void;
 }
 export interface Line {
   /** scorre la corda: le maglie restano indietro e dondolano */
@@ -33,6 +36,11 @@ export interface Line {
   gust(force: number): void;
   /** tutto quello a cui sono appese accelera di lato */
   sway(ax: number): void;
+  /**
+   * Fotografa le maglie una per una, con il loro pezzo di corda e la loro ombra: poi si mostrano le foto e la pagina
+   * scorre senza disegnare niente. wide: quanti pixel di corda per ognuna.
+   */
+  photos(wide: (i: number) => [from: number, to: number], each: (i: number, photo: HTMLCanvasElement) => void): Promise<void>;
   destroy(): void;
 }
 
@@ -154,7 +162,7 @@ export function hangShirts(canvas: HTMLCanvasElement, shirts: HungShirt[], o: Li
     gl.bindVertexArray(null);
     it.body = { cloth, vao, buffers };
     if (!o.calm) cloth.gust(it.n % 2 ? 0.7 : 1);
-    print(it);
+    return print(it);
   };
 
   // ---- corda, ganci e mollette
@@ -210,10 +218,13 @@ export function hangShirts(canvas: HTMLCanvasElement, shirts: HungShirt[], o: Li
   let drawn = 0;
   /** la corda è in vista, o quasi: solo allora si cuce e si muove */
   let near = false;
+  /** si stanno facendo le foto: niente altro si muove */
+  let photo = false;
+  const wideOf = (f: (i: number) => [number, number], i: number) => f(i);
 
   const seen = () => items.filter((it) => it.x + it.half * 1.25 > left && it.x - it.half * 1.25 < left + wide);
-  const print = (it: Item) => {
-    void shirtArt(it.print).then((art) => {
+  const print = (it: Item) =>
+    shirtArt(it.print).then((art) => {
       if (dead) return;
       const tex = gl.createTexture()!;
       gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -228,7 +239,6 @@ export function hangShirts(canvas: HTMLCanvasElement, shirts: HungShirt[], o: Li
       it.tex = tex;
       wake();
     });
-  };
 
   const draw = () => {
     const [w, h] = [wide / U, tall / U];
@@ -337,12 +347,13 @@ export function hangShirts(canvas: HTMLCanvasElement, shirts: HungShirt[], o: Li
     // un passo ogni sessantesimo di secondo, anche sugli schermi a 120
     if (now - drawn < 13) return;
     drawn = now;
+    pace.tick(now);
     let moving = false;
     let sewn = false;
     for (const it of seen()) {
       if (!it.body) {
-        // una per fotogramma: la pagina non si ferma ad aspettarle
-        if (!sewn) sew(it);
+        // una per fotogramma; se il telefono fatica, non mentre il dito scorre: la pagina non si ferma ad aspettarle
+        if (!sewn && (pace.easy || Math.abs(speed) < 0.12)) void sew(it);
         sewn = moving = true;
         continue;
       }
@@ -356,11 +367,26 @@ export function hangShirts(canvas: HTMLCanvasElement, shirts: HungShirt[], o: Li
     if (!moving && speed === 0) {
       cancelAnimationFrame(raf);
       raf = 0;
+      pace.rest();
+      ahead();
     }
     speed = 0;
   };
+  /** a scena ferma si cuce la maglia più vicina fra quelle ancora da vedere: scorrendo sono già pronte */
+  let early = 0;
+  const ahead = () => {
+    clearTimeout(early);
+    early = window.setTimeout(() => {
+      if (raf || dead || !near || photo) return;
+      const c = left + wide / 2;
+      const next = items.filter((it) => !it.body).sort((a, b) => Math.abs(a.x - c) - Math.abs(b.x - c))[0];
+      if (!next) return;
+      void sew(next);
+      ahead();
+    }, 140);
+  };
   function wake() {
-    if (raf || dead || !near) return;
+    if (raf || dead || !near || photo) return;
     raf = requestAnimationFrame(tick);
   }
   const stir = (f: (c: Cloth) => void) => {
@@ -372,9 +398,13 @@ export function hangShirts(canvas: HTMLCanvasElement, shirts: HungShirt[], o: Li
     wake();
   };
 
+  const pace = new Pace([2, 1.5, 1.15], (done) => {
+    if (done) o.tired?.();
+    else size();
+  });
   const size = () => {
     if (!canvas.clientWidth) return;
-    const d = Math.min(3, window.devicePixelRatio || 1);
+    const d = pace.ratio;
     [wide, tall] = [canvas.clientWidth, canvas.clientHeight];
     canvas.width = Math.round(wide * d);
     canvas.height = Math.round(tall * d);
@@ -420,8 +450,33 @@ export function hangShirts(canvas: HTMLCanvasElement, shirts: HungShirt[], o: Li
     },
     gust: (f) => stir((c) => c.gust(f)),
     sway: (a) => stir((c) => c.sway(a, Math.abs(a) * 0.5)),
+    async photos(wide, each) {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      photo = true;
+      const back = left;
+      for (const it of items) {
+        // le vicine entrano appena nella foto con la loro ombra: servono anche loro
+        for (const q of items.slice(Math.max(0, it.n - 1), it.n + 2)) if (!q.body) await sew(q);
+        if (dead) return;
+        const [a, b] = wideOf(wide, it.n);
+        left = (a + b) / 2 - canvas.clientWidth / 2;
+        draw();
+        const c = document.createElement("canvas");
+        const k = canvas.width / canvas.clientWidth;
+        c.width = Math.round((b - a) * k);
+        c.height = canvas.height;
+        c.getContext("2d")!.drawImage(canvas, Math.round((a - left) * k), 0, c.width, c.height, 0, 0, c.width, c.height);
+        each(it.n, c);
+        // un respiro fra una e l'altra
+        await new Promise((ok) => setTimeout(ok, 16));
+        if (dead) return;
+      }
+      left = back;
+    },
     destroy() {
       dead = true;
+      clearTimeout(early);
       cancelAnimationFrame(raf);
       ro.disconnect();
       io.disconnect();

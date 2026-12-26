@@ -183,13 +183,13 @@ function Periods({ s, periods, ownName, opponentName }: { s: LiveSummary; period
         <tbody>
           {(["own", "opp"] as const).map((k) => (
             <tr key={k}>
-              <td className={cx("max-w-[8rem] truncate text-left text-[0.9375rem] font-semibold", k === "own" && "text-[#ffa347]")}>{k === "own" ? ownName : opponentName}</td>
+              <td className={cx("max-w-[8rem] truncate text-left text-[0.9375rem] font-semibold", k === "own" && "text-accent")}>{k === "own" ? ownName : opponentName}</td>
               {s.periods.map((p, i) => (
                 <td key={i} className="display px-2 text-center text-2xl leading-none">
                   {p[k]}
                 </td>
               ))}
-              <td className="display px-2 text-center text-2xl leading-none text-[#ffa347]">{s.score[k]}</td>
+              <td className="display px-2 text-center text-2xl leading-none text-accent">{s.score[k]}</td>
             </tr>
           ))}
         </tbody>
@@ -258,7 +258,7 @@ function Flow({
           </g>
         ))}
         <path d={path("opp")} fill="none" stroke="var(--sg-secondary)" strokeWidth={2} strokeLinejoin="round" />
-        <path d={path("own")} fill="none" stroke="var(--campo-arancio)" strokeWidth={3} strokeLinejoin="round" />
+        <path d={path("own")} fill="none" stroke="var(--tinta-piena)" strokeWidth={3} strokeLinejoin="round" />
       </svg>
     </div>
   );
@@ -362,7 +362,7 @@ export function LiveBanner({ matchId, matchDate, ownName, opponentName }: { matc
         <span className="relative inline-flex size-2.5 rounded-full bg-loss" />
       </span>
       <span className="min-w-0 flex-1 truncate font-bold">
-        {ownName} <span className="display px-1 align-[-0.12em] text-3xl leading-none tabular-nums text-[#ffa347]">{s.score.own}–{s.score.opp}</span> {opponentName}
+        {ownName} <span className="display px-1 align-[-0.12em] text-3xl leading-none tabular-nums text-accent">{s.score.own}–{s.score.opp}</span> {opponentName}
       </span>
       <span className="shrink-0 font-semibold tabular-nums">
         {periodShort(game.period, game.periods)} {formatClock(remaining)}

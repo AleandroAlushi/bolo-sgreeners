@@ -20,17 +20,30 @@ basket. Fa eccezione il ponte su Bologna: è l'ingresso e il simbolo di ogni sta
 
 ## Colori
 
-Variabili CSS (`--sg-*`) che Tailwind espone come classi (`bg-*`, `text-*`, `border-*`). Il sito ha
-**un tema solo, scuro**: quello chiaro è stato tolto (scelta della squadra).
+**Chi visita sceglie il colore del sito** fra i tre del logo: **verde** (quello di partenza), azzurro, arancio. Si cambia dai
+tre pallini in alto o dal menu (`src/components/colour-switch.tsx`) e resta sul telefono (`sg-colore`). Il fondo è
+sempre scuro. Ogni colore cambia scritte, numeri, pulsanti **e la luce del palazzetto**: muro, parquet, cuoio, sfondo e cielo di
+Bologna (`scripts/marchio/atmosfere.mts` prepara le immagini, `globals.css` le sceglie).
+
+| Variabile | A cosa serve |
+| --- | --- |
+| `--tinta` | scritte e numeri (è anche `text-accent` e `text-primary`) |
+| `--tinta-piena`, `--tinta-ink` | pulsanti e barre, e il testo che ci sta sopra |
+| `--tinta-fonda` | ombre delle barre e dei pannelli di cuoio |
+| `--altra` | il secondo colore, avversari nei grafici (`text-secondary`): sempre diverso dalla tinta |
+| `--calce`, `--faro`, `--penombra`, `--buio` | scritte sul muro, luce e ombre della stanza |
+
+Non cambiano mai: vittoria e sconfitta (`win`, `loss`), oro, le fasce dei playoff e le tre strisce del logo (`--campo-*`).
+
+Nomi Tailwind (classi `bg-*`, `text-*`, `border-*`):
 
 | Nome Tailwind | A cosa serve |
 | --- | --- |
 | `bg`, `surface`, `surface-2`, `surface-3` | fondo della pagina, pannelli, campi e tasti, passaggio del mouse |
 | `text`, `muted` | testo principale e secondario |
 | `border` | linee sottili tra le righe |
-| `primary` | verde Sgreeners: link, conferme |
-| `accent` | arancio: numeri importanti, voce scelta |
-| `secondary`, `sky` | azzurro del ponte: avversari nei grafici, dettagli |
+| `primary`, `accent` | il colore scelto |
+| `secondary`, `sky` | il secondo colore; azzurro fisso |
 | `gold` | finali e premi |
 | `win`, `loss`, `warning` | vittoria, sconfitta o errore, attenzione |
 
@@ -39,10 +52,14 @@ Nelle scene ci sono i colori pieni della divisa: `--campo-verde`,
 
 ## Caratteri
 
-- **Printoni** (`.display`): i titoli, solo le lettere maiuscole. L'ha disegnato Tommaso Pedretti (credito nel piè di pagina: non toglierlo); il file ha solo
-  maiuscole, senza accenti: quello che manca lo mette Teko (`--font-display` li tiene insieme).
-- **Teko** (`.display` per i numeri, `--font-maglia`): numeri, soprannomi e maglie, come sulla divisa.
-- **Sofia Sans**: tutto il resto. Testo da 15 px in su, mai sotto i 13; niente etichette minuscole in maiuscolo spaziato.
+**Un carattere solo per tutto il sito: "Sgreeners"**, in due pesi. Nasce dal Dangior di Tommaso Pedretti (maiuscole e quasi tutti i
+numeri); minuscole, 6, 9, punteggiatura, segni e accenti li disegna `scripts/marchio/font.cjs` con gli stessi spessori. Credito nel piè
+di pagina: non toglierlo.
+
+- `.display` (`--font-display`): titoli e numeri grandi. Niente tutto maiuscolo.
+- Il resto (`--font-body`): testi, etichette, tabelle. Le cifre sono tutte larghe uguale, quindi le colonne restano in riga.
+- **Teko** (`--font-maglia`) solo sulle maglie, come sulla divisa vera.
+- Testo da 15 px in su, mai sotto i 13. Se manca un segno si aggiunge nello script, non si cambia carattere.
 
 ## Componenti
 
@@ -94,6 +111,12 @@ Tutto si ferma da solo quando non si muove più, e senza WebGL resta il testo.
 `free-throws.tsx`: il gioco della pagina Staff usa la stessa palestra e lo stesso canestro a strati di
 `Court`, visti dalla lunetta. Il pallone segue una parabola vera vista in prospettiva; a seconda di
 quanto si sbaglia la mira fa solo retina, balla sul ferro ed entra, prende il ferro o è un air ball.
+
+### Se il telefono fatica
+
+`scene/pace.ts` misura i fotogrammi di ponte, maglie e banner mentre si muovono: se non bastano scende la risoluzione, e poi il sito
+passa da solo agli **effetti leggeri** (ponte fermo, maglie sostituite dalle loro foto: a vedersi sono uguali). Si sceglie anche a
+mano dal menu, "Ponte e maglie in movimento" (`sg-effetti`). Una scena 3D nuova deve usare `Pace` e rispettare `lightEffects()`.
 
 ### La stanza
 

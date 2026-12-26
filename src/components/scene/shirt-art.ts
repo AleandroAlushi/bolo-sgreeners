@@ -112,7 +112,7 @@ function layered(c: Ctx, w: number, h: number, draw: (k: Ctx) => void, fill: str
   };
   for (const [r, color] of rims) {
     const t = tint(color);
-    const n = Math.max(16, Math.round(r * 3));
+    const n = Math.max(12, Math.min(24, Math.round(r * 2.4)));
     for (let i = 0; i < n; i++) c.drawImage(t, Math.cos((i / n) * Math.PI * 2) * r, Math.sin((i / n) * Math.PI * 2) * r);
   }
   c.drawImage(tint(fill), 0, 0);
@@ -239,7 +239,11 @@ function paintJersey(c: Ctx, p: ShirtPrint, cut: ShirtCut, font: string) {
   // rete del tessuto tecnico: forellini appena visibili
   c.globalAlpha = 0.16;
   c.fillStyle = "#000";
-  for (let y = 0; y < h; y += 7) for (let x = (y / 7) % 2 ? 3.5 : 0; x < w; x += 7) c.fillRect(x, y, 2.4, 2.4);
+  const hole = sheet(14, 28);
+  const k = hole.getContext("2d")!;
+  for (const [x, y] of [[0, 0], [7, 0], [3.5, 7], [10.5, 7], [0, 14], [7, 14], [3.5, 21], [10.5, 21]]) k.fillRect(x, y, 2.4, 2.4);
+  c.fillStyle = c.createPattern(hole, "repeat")!;
+  c.fillRect(0, 0, w, h);
   c.globalAlpha = 1;
   c.restore();
 }

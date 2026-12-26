@@ -1,5 +1,26 @@
-/** Il nome stampato sulla maglia, quando non è il cognome: quella di J dice "Jordan". */
-const PRINTED: Record<string, string> = { "francesco-giordani": "Jordan" };
+/**
+ * Il nome stampato sulla maglia vera (elenco della squadra, 26/12/2026). Non sempre è il soprannome del
+ * sito: Caro ha "Chicchi", Pony "Drunz", J "Jordan". Chi arriva nuovo va aggiunto qui; chi non c'è ha il cognome.
+ */
+const PRINTED: Record<string, string> = {
+  "simone-trisolini": "Triso",
+  "matteo-mazzanti": "Teo",
+  "francesco-carini": "Chicchi",
+  "marcello-lagna": "Marçelo",
+  "francesco-giordani": "Jordan",
+  "andrea-maccaferri": "Macca",
+  "filippo-bertuzzi": "Bertuz",
+  "simone-venturi": "Simo",
+  "luca-biolchini": "Biolco",
+  "gianmarco-tomba": "Giamma",
+  "tommaso-pedretti": "Drunz",
+  "samuele-morando": "Sammy",
+  "davide-nanni": "Dede",
+  "tommaso-biscarini": "King",
+  "filippo-corriere": "Speedy",
+  "federico-hrvatin": "Chicco",
+  "aleandro-alushi": "Alu",
+};
 export const jerseyName = (slug: string, lastName: string) => PRINTED[slug] ?? lastName;
 
 /**

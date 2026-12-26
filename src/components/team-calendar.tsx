@@ -19,9 +19,10 @@ const WEEKDAY_NAMES = ["lun", "mar", "mer", "gio", "ven", "sab", "dom"];
 
 const KIND: Record<CalKind, { label: string; bar: string }> = {
   match: { label: "Partita", bar: "bg-accent" },
-  training: { label: "Allenamento", bar: "bg-sky" },
-  paste: { label: "Paste", bar: "bg-gold" },
-  birthday: { label: "Compleanno", bar: "bg-primary" },
+  training: { label: "Allenamento", bar: "bg-secondary" },
+  // un rosa che non è mai il colore del sito: le barrette restano distinte con tutte e tre le tinte
+  paste: { label: "Paste", bar: "bg-[#e6a0c8]" },
+  birthday: { label: "Compleanno", bar: "bg-text" },
   break: { label: "Pausa", bar: "bg-muted" },
 };
 
@@ -171,7 +172,7 @@ export function TeamCalendar({ events, start, end, today }: { events: CalEvent[]
                   {has("paste") && <Icona name="cornetto" size={21} className={list.find((e) => e.kind === "paste")?.done ? "opacity-40" : undefined} />}
                   {has("birthday") && <Icona name="torta" size={21} />}
                 </span>
-                {has("training") && <span aria-hidden className="absolute inset-x-2.5 bottom-0.5 h-1 rounded-full bg-sky sm:inset-x-4" />}
+                {has("training") && <span aria-hidden className="absolute inset-x-2.5 bottom-0.5 h-1 rounded-full bg-secondary sm:inset-x-4" />}
               </button>
             );
           })}
@@ -180,7 +181,7 @@ export function TeamCalendar({ events, start, end, today }: { events: CalEvent[]
         {/* legenda */}
         <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 py-3 text-sm text-muted">
           <span className="flex items-center gap-1.5">
-            <span className="h-1 w-4 rounded-full bg-sky" /> Allenamento
+            <span className="h-1 w-4 rounded-full bg-secondary" /> Allenamento
           </span>
           <span className="flex items-center gap-1.5">
             <Ball size={17} /> Partita

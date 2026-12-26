@@ -1,4 +1,5 @@
 import type { SceneGame } from "./games";
+import { Pace, setEffects } from "./pace";
 import { BALL_GLSL, lookAt, Mesh, model, mul, norm, ortho, perspective, program, project, upload, type Drawable, type M4, type V3 } from "./gl";
 
 const PITCH = 0.92;
@@ -20,7 +21,7 @@ ${BALL_GLSL}
 float ombra(vec3 n){
   vec3 s=vS.xyz*.5+.5; if(s.x<0.||s.x>1.||s.y<0.||s.y>1.) return 1.;
   float b=.0012+.003*(1.-max(dot(n,uSun),0.)), a=0.;
-  for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++) a+=texture(tShadow,vec3(s.xy+vec2(x,y)/1400.,s.z-b));
+  for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++) a+=texture(tShadow,vec3(s.xy+vec2(x,y)/1024.,s.z-b));
   return a/9.;
 }
 void main(){
@@ -127,7 +128,7 @@ export function createBridge(canvas: HTMLCanvasElement, games: SceneGame[], opt:
   };
   img.src = "/scene/legno.webp";
 
-  const SH = 1400;
+  const SH = 1024;
   const shadow = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, shadow);
   gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, SH, SH);
@@ -150,9 +151,13 @@ export function createBridge(canvas: HTMLCanvasElement, games: SceneGame[], opt:
   let eye: V3 = [0, 0, 1];
   let vp: M4 = model([0, 0, 0], [1, 1, 1]);
   let near = 10;
+  const pace = new Pace([2, 1.5, 1.15], (done) => {
+    if (done) setEffects(true, "solo");
+    frameUp();
+  });
   const frameUp = () => {
     const r = canvas.getBoundingClientRect();
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const dpr = pace.ratio;
     canvas.width = Math.max(1, Math.round(r.width * dpr));
     canvas.height = Math.max(1, Math.round(r.height * dpr));
     const aspect = canvas.width / canvas.height;
@@ -316,6 +321,7 @@ export function createBridge(canvas: HTMLCanvasElement, games: SceneGame[], opt:
     if (dead) return;
     let left = Math.min(0.05, before ? (now - before) / 1000 : 0.016);
     before = now;
+    pace.tick(now);
     let alive = false;
     // passi piccoli: la molla resta stabile anche se il telefono perde fotogrammi
     while (left > 0) {
@@ -325,6 +331,7 @@ export function createBridge(canvas: HTMLCanvasElement, games: SceneGame[], opt:
     draw();
     opt.onDraw?.(!alive && woodReady);
     if (alive && !dead) raf = requestAnimationFrame(loop);
+    else pace.rest();
   };
   function wake() {
     if (raf || dead) return;

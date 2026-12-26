@@ -24,11 +24,33 @@
   --sg-border: #dcffe91f;
   --sg-text: #f4f9ef;
   --sg-muted: #abc7b8;
-  --sg-primary: #6fd163; /* verde Sgreeners, schiarito per leggersi sul fondo */
-  --sg-primary-ink: #07200f; /* testo sopra il primario */
+  /*
+   * IL COLORE DEL SITO. Chi visita sceglie fra i tre del logo (components/colour-switch.tsx); il verde e' quello di
+   * partenza. --tinta: scritte e numeri; -piena: pulsanti e barre; -fonda: ombre delle barre; -ink: testo sopra il pieno.
+   * --altra e' il secondo colore (avversari nei grafici), sempre diverso dalla tinta.
+   */
+  --tinta: #a3f084;
+  --tinta-piena: #7ddb5f;
+  --tinta-fonda: #3c8f2f;
+  --tinta-ink: #06200d;
+  --altra: #8fe3fa;
+  --sg-primary: var(--tinta);
+  --sg-primary-ink: var(--tinta-ink);
   --sg-on-accent: #07200f; /* testo sopra secondario, oro e vittoria pieni */
-  --sg-secondary: #8fd6ee; /* azzurro del ponte */
-  --sg-accent: #ffa347; /* arancio dei numeri */
+  --sg-secondary: var(--altra);
+  --sg-accent: var(--tinta);
+  /* la luce del palazzetto (scripts/marchio/atmosfere.mts) */
+  --img-muro: url("/scene/mattoni-verde.webp");
+  --img-parquet: url("/scene/parquet-verde.webp");
+  --img-fondale: url("/scene/fondale-verde.webp");
+  --img-cuoio: url("/scene/cuoio-verde.webp");
+  --img-bologna: url("/scene/bologna-sera-verde.webp");
+  --faro: #d6ffd0; /* luce dei fari */
+  --penombra: #04170e; /* dove la luce non arriva */
+  --buio: #020c07;
+  --suolo-pieno: #2b3322; /* pavimento prima che arrivi l'immagine, e il suo bordo */
+  --calce: #f3fbea; /* scritte sul muro */
+  --tramonto: linear-gradient(#dfeebb, #c9e3a8 22%, #8cc48a 32%, #3f8f66 42%, #1d5a41 52%, #0d3123 68%, #071d14);
   --sg-gold: #f2c659; /* finali e premi */
   --sg-sky: #8fd6ee;
   --sg-win: #6fd163;
@@ -37,6 +59,42 @@
   /* orlo della divisa: azzurro, verde, arancio */
   --sg-neon-line: linear-gradient(90deg, var(--campo-azzurro) 0 33.33%, var(--campo-verde) 33.33% 66.66%, var(--campo-arancio) 66.66%);
   color-scheme: dark;
+}
+:root[data-colore="azzurro"] {
+  --tinta: #93e6fb;
+  --tinta-piena: #62cdee;
+  --tinta-fonda: #1f7ea3;
+  --tinta-ink: #04202c;
+  --altra: #ffb066;
+  --img-muro: url("/scene/mattoni-azzurro.webp");
+  --img-parquet: url("/scene/parquet-azzurro.webp");
+  --img-fondale: url("/scene/fondale-azzurro.webp");
+  --img-cuoio: url("/scene/cuoio-azzurro.webp");
+  --img-bologna: url("/scene/bologna-sera-azzurro.webp");
+  --faro: #d3f1ff;
+  --penombra: #04141d;
+  --buio: #020a0f;
+  --suolo-pieno: #2b343a;
+  --calce: #eef9ff;
+  --tramonto: linear-gradient(#ece8d6, #c8dfe0 22%, #8cc1d6 32%, #3f86a8 42%, #1f5878 52%, #0f3248 68%, #081d2b);
+}
+:root[data-colore="arancio"] {
+  --tinta: #ffa94f;
+  --tinta-piena: #f9902a;
+  --tinta-fonda: #c85f06;
+  --tinta-ink: #1d0c03;
+  --altra: #8fe3fa;
+  --img-muro: url("/scene/mattoni.webp");
+  --img-parquet: url("/scene/parquet.webp");
+  --img-fondale: url("/scene/fondale.webp");
+  --img-cuoio: url("/scene/cuoio.webp");
+  --img-bologna: url("/scene/bologna-sera.webp");
+  --faro: #ffc88a;
+  --penombra: #2a0f04;
+  --buio: #160702;
+  --suolo-pieno: #6b3a14;
+  --calce: #fff6e6;
+  --tramonto: linear-gradient(#ffc979, #ffcb70 22%, #f1a634 32%, #dd7b14 42%, #944f0f 52%, #44270a 68%, #271505);
 }
 
 /* il testo piu' piccolo del sito: 13 pixel, sotto non si legge sul telefono. Sta qui e non in @theme, che
@@ -64,7 +122,7 @@
   --color-sky: var(--sg-sky);
   --font-serif: var(--font-accent), ui-serif, Georgia, serif;
   --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
-  /* titoli in Printoni; numeri e tutto quello che Printoni non ha nel carattere della divisa (layout.tsx) */
+  /* titoli, numeri ed etichette: il carattere degli Sgreeners (scripts/marchio/font.cjs) */
   --font-display: var(--font-titoli), var(--font-maglia), var(--font-body), ui-sans-serif, sans-serif;
 }
 
@@ -87,18 +145,17 @@ body {
 }
 
 @layer components {
-  /* titoli in Printoni, numeri in Teko come quelli stampati sulla maglia */
+  /* titoli e numeri nel carattere degli Sgreeners; le maiuscole solo per le scritte grandi sul muro (.murale) */
   .display {
     font-family: var(--font-display);
     font-weight: 600;
     font-style: normal;
     font-synthesis: none;
     letter-spacing: 0;
-    text-transform: uppercase;
   }
-  /* parole d'accento ("MVP", soprannomi): stesso carattere dei numeri, in arancio dove serve */
+  /* parole d'accento ("MVP", soprannomi): stesso carattere dei titoli */
   .accent-serif {
-    font-family: var(--font-maglia);
+    font-family: var(--font-display);
     font-weight: 500;
     text-transform: none;
     letter-spacing: 0;

@@ -936,7 +936,7 @@ function PlayerTile({
         </span>
       )}
       <span className={cx("relative w-full min-w-0", big && "flex items-baseline gap-2")}>
-        <span className={cx("display block leading-[0.8] text-[#ffa347]", big ? "text-5xl" : "text-3xl")}>{r.jersey}</span>
+        <span className={cx("display block leading-[0.8] text-accent", big ? "text-5xl" : "text-3xl")}>{r.jersey}</span>
         <span className={cx("block truncate font-bold text-white", big ? "text-lg" : "text-sm")}>{r.name}</span>
       </span>
     </button>
