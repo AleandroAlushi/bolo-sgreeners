@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { LoadingBlock } from "@/components/loading";
 import { PeriodScores, RowScore, TeamBadge } from "@/components/match";
-import { MatchPreview } from "@/components/match-preview";
+import { MatchDuel, hasDuel } from "@/components/match-preview";
 import { Icona } from "@/components/scene/icona";
 import { jerseyName } from "@/components/scene/jersey";
 import { Scoreboard } from "@/components/scene/scoreboard";
@@ -66,6 +66,7 @@ async function LeagueMatch({ params }: { params: Promise<{ stagione: string; par
   const pair = new Set([m.home_team_id, m.away_team_id]);
   const h2h = all.filter((r) => r.id !== m.id && pair.has(r.home_team_id) && pair.has(r.away_team_id) && r.home_team_id !== r.away_team_id);
 
+  const duel = { own: { ...sides[0], id: sides[0].id ?? "" }, opponent: { ...sides[1], id: sides[1].id ?? "" }, standings: standings ?? null, previous: [] };
   return (
     <div className="space-y-10">
       <div className="space-y-8">
@@ -108,7 +109,12 @@ async function LeagueMatch({ params }: { params: Promise<{ stagione: string; par
         </section>
       )}
 
-      <MatchPreview own={{ ...sides[0], id: sides[0].id ?? "" }} opponent={{ ...sides[1], id: sides[1].id ?? "" }} standings={standings ?? null} previous={[]} />
+      {hasDuel(duel) && (
+        <section>
+          <SectionTitle>A confronto</SectionTitle>
+          <MatchDuel {...duel} />
+        </section>
+      )}
 
       <div className="vai-squadre">
         {sides.map((t) =>

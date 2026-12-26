@@ -7,15 +7,16 @@ import { LiveMatch } from "@/components/live/live-match";
 import { MatchActions } from "@/components/match-actions";
 import { mapLinks } from "@/lib/domain/ics";
 import { LoadingBlock } from "@/components/loading";
-import { MatchPreview } from "@/components/match-preview";
-import { PeriodScores, matchSubtitle, statusLabel } from "@/components/match";
+import { MatchDuel, MatchHistory, hasDuel } from "@/components/match-preview";
+import { MatchTabs, type MatchTab } from "@/components/match-tabs";
+import { PeriodScores, ScoreLine, matchSubtitle, statusLabel } from "@/components/match";
 import { Court } from "@/components/scene/court";
 import { Room } from "@/components/scene/room";
 import { Icona } from "@/components/scene/icona";
 import { jerseyName } from "@/components/scene/jersey";
 import { Scoreboard } from "@/components/scene/scoreboard";
 import { BoxScore, TeamComparison } from "@/components/stats";
-import { Notice, SectionTitle } from "@/components/ui";
+import { Notice } from "@/components/ui";
 import { getMatchDetail, getMatchFlow, getSeasonMatches, type MatchView, type PlayerGameLine } from "@/lib/data/matches";
 import { ScoreFlowChart } from "@/components/score-flow";
 import { getSeasonRoster, type RosterEntry } from "@/lib/data/players";
@@ -116,25 +117,35 @@ async function MatchContent({ params }: { params: Promise<{ id: string }> }) {
     { name: nameOf(m.away_team_id, m.away_is_own, m.away_team_name), slug: m.away_team_slug, own: m.away_is_own, logo: m.away_team_logo, score: m.away_score },
   ];
 
-  return (
-    <div className="space-y-8">
-      <div className="insegna">
-        <Link href={`/stagioni/${m.season_slug}/calendario`} data-verso="indietro" className="insegna-torna">
-          ← Calendario
-        </Link>
-        <h1 className="sr-only">
-          {sides[0].name} – {sides[1].name}
-          {played ? `, ${m.home_score}-${m.away_score}` : ""}
-        </h1>
-      </div>
+  const [left, right] = sides.map((s) => ({ name: s.name, own: Boolean(s.own), score: played ? s.score : null, logo: s.own ? "/brand/logo.png" : publicMediaUrl(s.logo) }));
+  const ownFull = (m.home_is_own ? m.home_team_name : m.away_team_name) ?? "Sgreeners";
+  const showFlow = flow && ownLines.length > 0 ? flow : null;
+
+  // ---- prima scheda: il risultato e quello che serve sapere
+  const main = (
+    <>
       <Scoreboard
         helpers={helpers}
-        left={{ name: sides[0].name, own: Boolean(sides[0].own), score: played ? m.home_score : null, logo: sides[0].own ? "/brand/logo.png" : publicMediaUrl(sides[0].logo) }}
-        right={{ name: sides[1].name, own: Boolean(sides[1].own), score: played ? m.away_score : null, logo: sides[1].own ? "/brand/logo.png" : publicMediaUrl(sides[1].logo) }}
-        flow={flow && ownLines.length > 0 ? flow : null}
+        left={left}
+        right={right}
+        flow={showFlow}
         date={m.match_date}
         note={[matchSubtitle(m), m.status === "scheduled" ? null : statusLabel(m.status), (m.periods_recorded ?? 0) > 4 ? "dopo i supplementari" : null].filter(Boolean).join("  –  ")}
       />
+      {/* il giorno della partita: diretta presa dal sito a bordo campo (sparisce quando c'è il box score) */}
+      {m.involves_own_team && ownLines.length === 0 && (
+        <LiveMatch matchId={m.id!} matchDate={m.match_date} ownName={ownFull} opponentName={m.opponent_name ?? "Avversari"} ownIsHome={Boolean(m.home_is_own)} />
+      )}
+      {mvp && (
+        <Link href={`/giocatori/${mvp.player_slug}`} className="migliore pannello press">
+          <Icona name="coppa" size={84} />
+          <span>
+            MVP della partita
+            <b className="display">{mvp.player_name}</b>
+            {[mvp.points !== null && `${mvp.points} punti`, mvp.reb !== null && `${mvp.reb} rimbalzi`, mvp.ast !== null && `${mvp.ast} assist`].filter(Boolean).join(", ")}
+          </span>
+        </Link>
+      )}
       <section className="pannello luogo">
         <Icona name="cronometro" size={42} />
         <p>
@@ -151,101 +162,25 @@ async function MatchContent({ params }: { params: Promise<{ id: string }> }) {
             </p>
           </>
         )}
-      <MatchActions
-        directions={mapLinks(m.venue_name, m.venue_address)}
-        share={
-          !played && m.involves_own_team
-            ? {
-                title: `${m.home_team_name ?? "?"} - ${m.away_team_name ?? "?"}`,
-                when: m.match_date ? `${formatDate(m.match_date, "long")}${m.start_time ? `, ore ${formatTime(m.start_time)}` : ""}` : null,
-                where: [m.venue_name, m.venue_address].filter(Boolean).join(", ") || null,
-                map: mapLinks(m.venue_name, m.venue_address)?.google ?? null,
-                path: `/partite/${m.id}`,
-              }
-            : null
-        }
-      />
-      </section>
-
-      {/* il giorno della partita: diretta presa dal sito a bordo campo (sparisce quando c'è il box score) */}
-      {m.involves_own_team && ownLines.length === 0 && (
-        <LiveMatch
-          matchId={m.id!}
-          matchDate={m.match_date}
-          ownName={(m.home_is_own ? m.home_team_name : m.away_team_name) ?? "Sgreeners"}
-          opponentName={m.opponent_name ?? "Avversari"}
-          ownIsHome={Boolean(m.home_is_own)}
+        <MatchActions
+          directions={mapLinks(m.venue_name, m.venue_address)}
+          share={
+            !played && m.involves_own_team
+              ? {
+                  title: `${m.home_team_name ?? "?"} - ${m.away_team_name ?? "?"}`,
+                  when: m.match_date ? `${formatDate(m.match_date, "long")}${m.start_time ? `, ore ${formatTime(m.start_time)}` : ""}` : null,
+                  where: [m.venue_name, m.venue_address].filter(Boolean).join(", ") || null,
+                  map: mapLinks(m.venue_name, m.venue_address)?.google ?? null,
+                  path: `/partite/${m.id}`,
+                }
+              : null
+          }
         />
-      )}
-
-      {preview && <MatchPreview {...preview} />}
-
+      </section>
       {m.notes && <Notice>{m.notes}</Notice>}
-
-      {mvp && (
-        <Link href={`/giocatori/${mvp.player_slug}`} className="migliore pannello press">
-          <Icona name="coppa" size={84} />
-          <span>
-            MVP della partita
-            <b className="display">{mvp.player_name}</b>
-            {[mvp.points !== null && `${mvp.points} punti`, mvp.reb !== null && `${mvp.reb} rimbalzi`, mvp.ast !== null && `${mvp.ast} assist`].filter(Boolean).join(", ")}
-          </span>
-        </Link>
-      )}
-
-      {periods.length > 0 && (
-        <section>
-          <SectionTitle>Parziali</SectionTitle>
-          <div className="parziali pannello">
-            <PeriodScores match={{ ...m, home_team_name: sides[0].name, away_team_name: sides[1].name }} periods={periods} />
-          </div>
-        </section>
-      )}
-
-      {/* andamento dalla diretta del sito, una volta salvato il box score (prima lo mostra la diretta) */}
-      {flow && ownLines.length > 0 && (
-        <section>
-          <SectionTitle>Andamento</SectionTitle>
-          <div className="pannello">
-            <ScoreFlowChart flow={flow} ownName={(m.home_is_own ? m.home_team_name : m.away_team_name) ?? "Sgreeners"} opponentName={m.opponent_name ?? "Avversari"} />
-          </div>
-        </section>
-      )}
-
-      {ownLines.length > 0 && (
-        <div className="space-y-12">
-        {lineups.length > 0 && (
-          <section>
-            <SectionTitle>I top 5</SectionTitle>
-            {/* a metà pagina la stanza non si vede più: il campo ha la sua finestra sul palazzetto */}
-            <div className="finestra">
-              <Room />
-              <Court lineups={lineups} />
-            </div>
-          </section>
-        )}
-        <section>
-          <SectionTitle eyebrow="Bolo Sgreeners">Box score</SectionTitle>
-          <div className="pannello">
-            <BoxScore lines={ownLines} teamTotals={ownStats} />
-          </div>
-        </section>
-        </div>
-      )}
-
-      {ownStats && oppStats && (
-        <section>
-          <SectionTitle>Statistiche di squadra</SectionTitle>
-            <div className="pannello">
-              <TeamComparison own={ownStats} opponent={oppStats} ownName="Sgreeners" opponentName={m.opponent_name ?? "Avversari"} />
-            </div>
-        </section>
-      )}
-
       {played && ownLines.length === 0 && m.involves_own_team && (
         <Notice>Per questa partita è disponibile solo il risultato: il box score non è in archivio.</Notice>
       )}
-
       {m.involves_own_team && (
         <Suspense fallback={null}>
           <AdminGraphicsLinks
@@ -271,6 +206,84 @@ async function MatchContent({ params }: { params: Promise<{ id: string }> }) {
           />
         </Suspense>
       )}
+    </>
+  );
+
+  // ---- le altre schede: solo quelle che hanno qualcosa da mostrare
+  const tabs: (MatchTab | null)[] = [
+    { id: "partita", label: "Partita", body: main },
+    periods.length > 0 || showFlow
+      ? {
+          id: "andamento",
+          label: "Andamento",
+          body: (
+            <>
+              {periods.length > 0 && (
+                <div className="parziali pannello">
+                  <PeriodScores match={{ ...m, home_team_name: sides[0].name, away_team_name: sides[1].name }} periods={periods} />
+                </div>
+              )}
+              {/* andamento dalla diretta del sito, una volta salvato il box score (prima lo mostra la diretta) */}
+              {showFlow && (
+                <div className="pannello">
+                  <ScoreFlowChart flow={showFlow} ownName={ownFull} opponentName={m.opponent_name ?? "Avversari"} />
+                </div>
+              )}
+            </>
+          ),
+        }
+      : null,
+    lineups.length > 0
+      ? {
+          id: "top-5",
+          label: "Top 5",
+          body: (
+            // il campo ha la sua finestra sul palazzetto
+            <div className="finestra">
+              <Room />
+              <Court lineups={lineups} />
+            </div>
+          ),
+        }
+      : null,
+    ownLines.length > 0
+      ? {
+          id: "box-score",
+          label: "Box score",
+          body: (
+            <div className="pannello">
+              <BoxScore lines={ownLines} teamTotals={ownStats} />
+            </div>
+          ),
+        }
+      : null,
+    ownStats && oppStats
+      ? {
+          id: "confronto",
+          label: "Confronto",
+          body: (
+            <div className="pannello">
+              <TeamComparison own={ownStats} opponent={oppStats} ownName="Sgreeners" opponentName={m.opponent_name ?? "Avversari"} />
+            </div>
+          ),
+        }
+      : null,
+    preview && hasDuel(preview) ? { id: "confronto", label: "Confronto", body: <MatchDuel {...preview} /> } : null,
+    preview && preview.previous.length > 0 ? { id: "precedenti", label: "Precedenti", body: <MatchHistory {...preview} /> } : null,
+  ];
+
+  return (
+    <div className="partita-pagina">
+      <div className="insegna">
+        <Link href={`/stagioni/${m.season_slug}/calendario`} data-verso="indietro" className="insegna-torna">
+          ← Calendario
+        </Link>
+        <h1 className="sr-only">
+          {sides[0].name} – {sides[1].name}
+          {played ? `, ${m.home_score}-${m.away_score}` : ""}
+        </h1>
+      </div>
+      <MatchTabs tabs={tabs.filter((t) => t !== null)} score={<ScoreLine left={left} right={right} date={m.match_date} />} />
     </div>
   );
 }

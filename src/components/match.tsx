@@ -172,3 +172,37 @@ export function PeriodScores({ match: m, periods }: { match: Pick<MatchView, "ho
     </ScrollX>
   );
 }
+
+/** Il risultato in una riga, sopra le schede della partita che non hanno il banner. */
+export function ScoreLine({ left, right, date }: { left: LineSide; right: LineSide; date: string | null }) {
+  const done = left.score !== null && right.score !== null;
+  return (
+    <div className="riga-risultato">
+      <Crest side={left} />
+      <b className="display">{left.name}</b>
+      {done ? (
+        <strong className="display tabular-nums">
+          <span data-perde={left.score! < right.score! ? "" : undefined}>{left.score}</span>
+          <i aria-hidden />
+          <span data-perde={right.score! < left.score! ? "" : undefined}>{right.score}</span>
+        </strong>
+      ) : (
+        <strong className="display" data-data="">
+          {formatDate(date, "day-month")}
+        </strong>
+      )}
+      <b className="display">{right.name}</b>
+      <Crest side={right} />
+    </div>
+  );
+}
+interface LineSide {
+  name: string;
+  own: boolean;
+  score: number | null;
+  logo: string | null;
+}
+function Crest({ side }: { side: LineSide }) {
+  if (side.own) return <TeamBadge name={side.name} own size={42} />;
+  return <TeamBadge name={side.name} logo={side.logo} size={42} />;
+}

@@ -174,6 +174,8 @@ export function playBanner({ parts, cloth, view, crew: people, rod, hook, home, 
 
   // ---- la stoffa contro il pallone e contro il pavimento
   let sunk = 0;
+  /** quanto il pallone sta premendo sul telo, 0…1: solo allora il disegno stringe la stoffa verso di lui */
+  let press = 0;
   const centre = () => ground(ball.z) + ball.h + R;
   if (cloth) {
     cloth.wall = -1.15;
@@ -531,12 +533,15 @@ export function playBanner({ parts, cloth, view, crew: people, rod, hook, home, 
             ];
           })
         : [];
+    const at = centre();
+    const on = mode === "su" && !ball.held && ball.z < R * 2.4 && Math.abs(ball.x - rig.x) < W / 2 && at < tilted() + 0.05 && at > tilted() - TALL - R;
+    press += ((on ? 1 : 0) - press) * (on ? 0.35 : 0.12);
     const pose: HangPose = {
       rod: about(0, rodY, 0, rig.a, rig.x, rig.y, rig.z),
       nail: about(nailAt.x, nailAt.y + 0.05, 0, nail.a, nail.x, nail.y, nail.z),
       rope: chain.map((n) => n.p),
       pulls,
-      dent: [ball.x, centre(), 0.95],
+      dent: [ball.x, at, 0.95 * press],
     };
     cloth.shade();
     view.draw(STAGE.w + extra * 2, STAGE.h, CY, true, pose, (camera) => crew?.forEach((c, i) => people?.draw(camera, i, c)));
@@ -606,8 +611,10 @@ export function playBanner({ parts, cloth, view, crew: people, rod, hook, home, 
     kick(side, high) {
       goal = side;
       if (!ball.flying && !ball.held) {
-        ball.vh = Math.max(ball.vh, high / unit);
-        ball.vx += (side * half() - ball.x) * 1.4;
+        // il rimbalzo si dà solo da terra: a raffica ("Rivivi la partita") le spinte si sommerebbero e il pallone volerebbe via
+        const low = ball.h < 0.12;
+        if (low) ball.vh = Math.max(ball.vh, high / unit);
+        ball.vx += ((side * half() - ball.x) * 1.4 - ball.vx) * (low ? 1 : 0.35);
       }
       if (still) {
         ball.x = side * half();
@@ -645,7 +652,7 @@ export function playBanner({ parts, cloth, view, crew: people, rod, hook, home, 
       wake();
     },
     stir(force) {
-      cloth?.gust(force);
+      cloth?.breathe(force);
       wake();
     },
     resize(more) {
