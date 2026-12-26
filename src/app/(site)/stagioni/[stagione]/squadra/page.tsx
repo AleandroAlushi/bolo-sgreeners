@@ -35,7 +35,7 @@ async function Roster({ params }: { params: Promise<{ stagione: string }> }) {
       id: `staff-${s.staff_id}`,
       href: s.player_slug ? `/giocatori/${s.player_slug}` : `/stagioni/${season.slug}/squadra/staff`,
       staff: staffPrint(s.role ?? ""),
-      name: s.last_name!,
+      name: jerseyName(s.slug!, s.last_name!),
     }));
   return (
     <>
