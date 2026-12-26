@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { ScrollX } from "./scroll-x";
+import { Figure, Lead, fitColumn } from "./table-cells";
 import { cx } from "./ui";
 
 export interface SortColumn {
@@ -21,6 +22,8 @@ export interface SortRow {
   key: string;
   /** prima cella (nome, partita, stagione) */
   head: ReactNode;
+  /** segno davanti al nome (numero di maglia, posizione): sta in una corsia sua, larga --segno */
+  sign?: ReactNode;
   cells: string[];
   /** valori numerici per ordinare, nello stesso ordine delle colonne (null = in fondo) */
   values: (number | null)[];
@@ -45,6 +48,9 @@ export function SortableTable({
   inCard = false,
   first,
   moreLabel = "Mostra tutto",
+  signed = false,
+  best = false,
+  className,
 }: {
   columns: SortColumn[];
   rows: SortRow[];
@@ -56,6 +62,11 @@ export function SortableTable({
   /** quante righe mostrare all'inizio: le altre compaiono con il pulsante sotto (l'ordinamento vale su tutte) */
   first?: number;
   moreLabel?: string;
+  /** la prima colonna ha la corsia per i segni delle righe */
+  signed?: boolean;
+  /** accende il valore migliore di ogni colonna e spegne gli zeri */
+  best?: boolean;
+  className?: string;
 }) {
   // ordinamento legato al nome della colonna: resta giusto anche se le colonne cambiano (totali / per 30')
   const [sortState, setSort] = useState<{ key: string; best: boolean } | null>(
@@ -71,6 +82,15 @@ export function SortableTable({
   const sort =
     sortState && sortCol >= 0 ? { col: sortCol, best: sortState.best } : null;
 
+  // il migliore si accende solo se è davvero uno: quattro primi a pari merito non dicono niente
+  const tops = columns.map((c, i) => {
+    if (!best || c.better !== "high" || c.key === "minutes") return null;
+    const values = rows.map((r) => r.values[i]).filter((v): v is number => v !== null);
+    const top = Math.max(...values, 0);
+    return top > 0 && values.filter((v) => v === top).length <= 2 ? top : null;
+  });
+  const capo = (sign: ReactNode, head: ReactNode) => (signed ? <Lead sign={sign}>{head}</Lead> : head);
+
   const sorted = sort
     ? [...rows].sort((a, b) => {
         if (!!a.demote !== !!b.demote) return a.demote ? 1 : -1;
@@ -83,6 +103,10 @@ export function SortableTable({
         return highFirst ? vb - va : va - vb;
       })
     : rows;
+
+  const shown = cut ? sorted.slice(0, first) : sorted;
+  // la misura la danno solo le righe che si vedono: un totale a due cifre sposterebbe tutta la colonna dall'intestazione
+  const fits = columns.map((_, i) => fitColumn(shown.map((r) => r.cells[i])));
 
   return (
     <>
@@ -108,10 +132,10 @@ export function SortableTable({
       )}
       <div className={inCard ? undefined : "pannello"}>
         <ScrollX>
-        <table className="stat-table">
+        <table className={cx("stat-table", className)}>
           <thead>
             <tr>
-              <th>{firstHeader}</th>
+              <th>{capo(null, firstHeader)}</th>
               {columns.map((c, i) => {
                 const active = sort?.col === i;
                 return (
@@ -126,6 +150,7 @@ export function SortableTable({
                         : undefined
                     }
                   >
+                    <span className={cx("relative inline-flex items-center", c.info && "con-nota")}>
                     <button
                       type="button"
                       onClick={() =>
@@ -161,7 +186,7 @@ export function SortableTable({
                           setInfoKey(infoKey === c.key ? null : c.key)
                         }
                         className={cx(
-                          "relative ml-1 inline-flex h-5 w-5 items-center justify-center rounded-full border align-middle after:absolute after:-inset-1.5 after:content-[''] text-[0.8125rem] font-bold normal-case leading-none",
+                          "absolute left-full ml-1 inline-flex h-5 w-5 items-center justify-center rounded-full border after:absolute after:-inset-1.5 after:content-[''] text-[0.8125rem] font-bold normal-case leading-none",
                           infoKey === c.key
                             ? "border-primary bg-primary text-primary-ink"
                             : "border-muted/60 text-muted hover:border-primary hover:text-primary",
@@ -173,27 +198,30 @@ export function SortableTable({
                         i
                       </button>
                     )}
+                    </span>
                   </th>
                 );
               })}
             </tr>
           </thead>
           <tbody>
-            {(cut ? sorted.slice(0, first) : sorted).map((r) => (
+            {shown.map((r) => (
               <tr key={r.key} className={r.className} title={r.title}>
-                <td className={headClassName}>{r.head}</td>
+                <td className={headClassName}>{capo(r.sign, r.head)}</td>
                 {r.cells.map((cell, i) => (
                   <td
                     key={columns[i].key}
                     className={cx(
                       "tabular-nums",
-                      columns[i].strong && "font-semibold text-text",
+                      columns[i].strong && "cifra-forte",
                       columns[i].className,
                       r.cellClasses?.[i],
                       sort?.col === i && "bg-primary/5",
+                      best && tops[i] !== null && r.values[i] === tops[i] && "cifra-prima",
+                      best && /^(0|0\/0|0,0%|–)$/.test(cell) && "cifra-nulla",
                     )}
                   >
-                    {cell}
+                    <Figure text={cell} fit={fits[i]} />
                   </td>
                 ))}
               </tr>
@@ -202,10 +230,10 @@ export function SortableTable({
           {footer && (
             <tfoot>
               <tr>
-                <td>{footer.head}</td>
+                <td>{capo(null, footer.head)}</td>
                 {footer.cells.map((cell, i) => (
-                  <td key={columns[i].key} className="tabular-nums">
-                    {cell}
+                  <td key={columns[i].key} className={cx("tabular-nums", columns[i].strong && "cifra-forte")}>
+                    <Figure text={cell} fit={/\//.test(cell) ? fitColumn([...shown.map((r) => r.cells[i]), cell]) : fitColumn([cell])} />
                   </td>
                 ))}
               </tr>

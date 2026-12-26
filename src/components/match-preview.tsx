@@ -4,7 +4,6 @@ import type { MatchView } from "@/lib/data/matches";
 import type { TeamGame } from "@/lib/data/teams";
 import { Duel } from "./duel";
 import { MatchRow } from "./match";
-import { SectionTitle } from "./ui";
 
 const played = (g: TeamGame) => g.scoreFor !== null && g.scoreAgainst !== null;
 const won = (g: TeamGame) => g.scoreFor! > g.scoreAgainst!;
@@ -16,46 +15,47 @@ export interface PreviewSide {
   games: TeamGame[];
 }
 
-export function MatchPreview({ own, opponent, standings, previous }: { own: PreviewSide; opponent: PreviewSide; standings: CompetitionStandings | null; previous: MatchView[] }) {
+interface PreviewData {
+  own: PreviewSide;
+  opponent: PreviewSide;
+  standings: CompetitionStandings | null;
+  previous: MatchView[];
+}
+/** Il confronto ha senso solo se entrambe hanno già giocato. */
+export const hasDuel = ({ own, opponent }: PreviewData) => own.games.some(played) && opponent.games.some(played);
+
+/** Le due squadre a confronto. */
+export function MatchDuel({ own, opponent, standings }: PreviewData) {
   const a = own.games.filter(played);
   const b = opponent.games.filter(played);
   const place = (id: string) => {
     const at = standings?.rows.find((r) => r.team_id === id)?.position;
     return at ? `${at}° posto` : null;
   };
-  const rows =
-    a.length && b.length
-      ? [
-          { label: "Partite vinte", a: a.filter(won).length, b: b.filter(won).length },
-          { label: "Punti fatti a partita", a: mean(a, "scoreFor"), b: mean(b, "scoreFor"), digits: 1 },
-          { label: "Punti subiti a partita", a: mean(a, "scoreAgainst"), b: mean(b, "scoreAgainst"), digits: 1, lower: true },
-        ]
-      : [];
+  const rows = [
+    { label: "Partite vinte", a: a.filter(won).length, b: b.filter(won).length },
+    { label: "Punti fatti a partita", a: mean(a, "scoreFor"), b: mean(b, "scoreFor"), digits: 1 },
+    { label: "Punti subiti a partita", a: mean(a, "scoreAgainst"), b: mean(b, "scoreAgainst"), digits: 1, lower: true },
+  ];
   return (
-    <>
-      {rows.length > 0 && (
-        <section>
-          <SectionTitle>A confronto</SectionTitle>
-          <Duel left={{ name: own.name, note: place(own.id) }} right={{ name: opponent.name, note: place(opponent.id) }} rows={rows}>
-            <div className="confronto-forma">
-              <Form games={a} name={own.name} />
-              <span>Ultime cinque</span>
-              <Form games={b} name={opponent.name} />
-            </div>
-          </Duel>
-        </section>
-      )}
-      {previous.length > 0 && (
-        <section>
-          <SectionTitle>Precedenti</SectionTitle>
-          <div className="pannello">
-            {previous.map((m) => (
-              <MatchRow key={m.id} match={m} season showPhase={false} name={opponent.name} />
-            ))}
-          </div>
-        </section>
-      )}
-    </>
+    <Duel left={{ name: own.name, note: place(own.id) }} right={{ name: opponent.name, note: place(opponent.id) }} rows={rows}>
+      <div className="confronto-forma">
+        <Form games={a} name={own.name} />
+        <span>Ultime cinque</span>
+        <Form games={b} name={opponent.name} />
+      </div>
+    </Duel>
+  );
+}
+
+/** Le volte che ci siamo già incontrati, dalla più recente. */
+export function MatchHistory({ previous, opponent }: PreviewData) {
+  return (
+    <div className="pannello">
+      {previous.map((m) => (
+        <MatchRow key={m.id} match={m} season showPhase={false} name={opponent.name} />
+      ))}
+    </div>
   );
 }
 

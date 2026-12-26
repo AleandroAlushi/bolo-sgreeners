@@ -5,6 +5,7 @@ import type { PlayerGameLine } from "@/lib/data/matches";
 import type { MatchView } from "@/lib/data/players";
 import { PointsChart } from "./points-chart";
 import { ScrollX } from "./scroll-x";
+import { Figure, fitColumn } from "./table-cells";
 import { formatDate, formatNumber, syllables } from "@/lib/domain/format";
 import { contextSplits } from "@/lib/domain/player";
 import { Roll } from "./scene/roll";
@@ -73,6 +74,8 @@ export function RecentForm({ lines, names = {} }: { lines: PlayerGameLine[]; nam
 export function ContextSplits({ lines }: { lines: PlayerGameLine[] }) {
   const splits = contextSplits(lines);
   if (splits.length === 0) return null;
+  const cells = splits.map(({ summary: x }) => [String(x.games), formatNumber(x.ppg, 1), formatNumber(x.rpg, 1), formatNumber(x.apg, 1), pctText(x.fgPct), pctText(x.fg3Pct), pctText(x.ftPct)]);
+  const fits = cells[0].map((_, k) => fitColumn(cells.map((r) => r[k])));
   return (
     <div className="pannello">
       <ScrollX>
@@ -96,13 +99,11 @@ export function ContextSplits({ lines }: { lines: PlayerGameLine[] }) {
                 <span className="block text-xs text-muted">{s.group}</span>
                 <span className="font-semibold">{s.label}</span>
               </td>
-              <td className="tabular-nums">{s.summary.games}</td>
-              <td className="font-semibold tabular-nums">{formatNumber(s.summary.ppg, 1)}</td>
-              <td className="tabular-nums">{formatNumber(s.summary.rpg, 1)}</td>
-              <td className="tabular-nums">{formatNumber(s.summary.apg, 1)}</td>
-              <td className="tabular-nums">{pctText(s.summary.fgPct)}</td>
-              <td className="tabular-nums">{pctText(s.summary.fg3Pct)}</td>
-              <td className="tabular-nums">{pctText(s.summary.ftPct)}</td>
+              {cells[i].map((text, k) => (
+                <td key={k} className={cx("tabular-nums", k === 1 && "cifra-forte")}>
+                  <Figure text={text} fit={fits[k]} />
+                </td>
+              ))}
             </tr>
           ))}
         </tbody>

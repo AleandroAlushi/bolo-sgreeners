@@ -137,6 +137,11 @@ export class Cloth {
     this.wind = Math.max(-1.6, Math.min(1.6, this.wind + force));
   }
 
+  /** un filo d'aria che non si somma a quello che c'è già: per i colpi a raffica */
+  breathe(force: number) {
+    this.wind = Math.max(this.wind, force);
+  }
+
   /** qualcuno tocca il telo nel punto (u, v) */
   poke(u: number, v: number, force: number) {
     const { nx, ny } = this.o;

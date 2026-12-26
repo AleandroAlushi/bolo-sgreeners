@@ -118,6 +118,26 @@ Una scena sola in WebGL (`season-bridge.tsx`, `bridge-gl.ts`), tutta dello stess
 - **Spogliatoio**: da un bordo all'altro dello schermo, senza riquadro. Sul telefono le maglie sono più piccole, se ne vedono tre.
   Rete traspirante e pieghe della canotta sono nello shader (`uMaglia` in `cloth-gl.ts`): senza, da vicino sembra plastica.
 
+### Le tabelle
+
+`table-cells.tsx`, usate da tutte le tabelle di statistiche. L'utente guarda molto gli allineamenti: **ogni tabella nuova passa da qui**.
+
+- `Lead`: numero di maglia o posizione nella loro corsia; il nome comincia sempre nello stesso punto, **intestazione compresa**.
+- `Figure` con `fitColumn`: la colonna sta centrata sotto la sua intestazione, ma dentro le cifre sono in fila (a destra; 7/12 e 4/13 con le
+  barre una sotto l'altra). La misura la danno solo le righe che si vedono, non il totale.
+- Righe da una riga sola: tutto sulla stessa linea di base (`.tabellino`, `.una-riga`). Con il nome su due righe, cifre a metà altezza.
+- Box score (`best`): il migliore di ogni colonna acceso, zeri spenti, orlo a tre colori sotto l'intestazione.
+
+### La partita a schede
+
+`match-tabs.tsx`: in cima ci sono assi di vetro come quelle del ponte, che restano ferme mentre si scorre; la scelta si alza e si accende.
+**Partita** (banner, MVP, data e palestra, diretta), **Andamento** (parziali e grafico), **Top 5**, **Box score**, **Confronto**. Prima di
+giocare: Partita, Confronto, Precedenti. Compaiono solo quelle che hanno dei dati; con una sola non c'è nessuna fascia.
+
+- Fuori dalla prima scheda il banner lascia il posto a `ScoreLine`, il risultato in una riga: il contenuto comincia subito.
+- La scheda aperta sta nell'indirizzo (`#box-score`): si può mandare a qualcuno.
+- Il chiodo del banner deve restare libero: la fascia non prende i tocchi fra un'asse e l'altra.
+
 ### La stoffa
 
 `cloth.ts` simula un telo (punti legati fra loro, peso, vento) e `cloth-gl.ts` lo disegna in WebGL con

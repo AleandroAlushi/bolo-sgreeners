@@ -645,8 +645,40 @@ li[data-migliore] .campo-targa :is(strong, b) { color: var(--tinta-ink); }
 @keyframes campanella-attiva { 0%, 100% { transform: none; } 10% { transform: rotate(22deg); } 25% { transform: rotate(-19deg); } 41% { transform: rotate(14deg); } 58% { transform: rotate(-9deg); } 78% { transform: rotate(4deg); } }
 
 /* ---------- partita: il tabellone sul muro, il pallone sul parquet ---------- */
+/* ---------- la partita a schede: assi di vetro come sul ponte, ferme in cima mentre si scorre (match-tabs.tsx) ---------- */
+.partita-pagina { --assi: 3.25rem; }
+.partita-pagina > .insegna { height: 2.75rem; margin-top: -0.9rem; margin-bottom: 0.15rem; }
+.schede-assi { position: sticky; z-index: 20; top: calc(3.5rem + env(safe-area-inset-top)); display: flex; gap: 0.3rem; height: var(--assi); margin-inline: -0.35rem; padding-block: 0.3rem 0.45rem; container-type: inline-size; pointer-events: none; }
+/* il buio dietro alle assi quando ci passa sotto il contenuto */
+.schede-assi::before { content: ""; position: absolute; z-index: -1; inset: 0 -0.65rem -0.9rem; background: linear-gradient(color-mix(in srgb, var(--sg-bg) 92%, transparent) 62%, transparent); opacity: 0; transition: opacity 200ms; }
+.schede-assi[data-ferme]::before { opacity: 1; }
+.schede-assi > button { pointer-events: auto; --viva: color-mix(in srgb, var(--asse) 65%, #fff); position: relative; flex: 1 1 auto; padding: 0.1rem 0.4em 0; border-radius: 0.25rem; font-size: min(1.125rem, 4.7cqi); line-height: 1; letter-spacing: 0.02em; white-space: nowrap; color: #ffffffbf; background: linear-gradient(color-mix(in srgb, var(--asse) 26%, #04100b), color-mix(in srgb, var(--asse) 9%, #04100b) 60%, color-mix(in srgb, var(--asse) 20%, #04100b)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--asse) 42%, transparent), 0 4px 0 -1px color-mix(in srgb, var(--asse) 34%, #000); transition: transform 420ms cubic-bezier(0.3, 1.9, 0.5, 1), color 160ms, box-shadow 200ms; }
+/* l'asse scelta si alza e si accende */
+.schede-assi > [aria-selected="true"] { color: #fff; transform: translateY(-3px); background: linear-gradient(color-mix(in srgb, var(--asse) 82%, #04100b), color-mix(in srgb, var(--asse) 48%, #04100b) 58%, color-mix(in srgb, var(--asse) 72%, #04100b)); box-shadow: inset 0 0 0 1px var(--viva), inset 0 1px 0 #ffffffa6, 0 5px 0 -1px color-mix(in srgb, var(--asse) 68%, #000), 0 12px 20px -8px var(--asse); }
+.schede-assi > button:active { transform: translateY(2px); transition-duration: 80ms; }
+.scheda { display: grid; gap: 1.75rem; grid-template-columns: minmax(0, 1fr); padding-top: 1.5rem; animation: scheda-entra 260ms var(--ease-esce) both; }
+.scheda[data-verso] { --da: -1.25rem; }
+@keyframes scheda-entra { from { opacity: 0; transform: translateX(var(--da, 1.25rem)); } }
+.scheda > .finestra { margin-top: -0.75rem; }
+/* un po' d'aria sopra al chiodo: tre tiri e il banner cade */
+.scheda:has(> .partita) { padding-top: 2.1rem; }
+/* il risultato in piccolo, sul muro */
+.riga-risultato { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr) auto; align-items: center; gap: 0.6rem; padding-top: 1.25rem; color: var(--calce); }
+.riga-risultato b { font-size: 1.1875rem; line-height: 0.98; text-wrap: balance; }
+.riga-risultato b:nth-of-type(2) { text-align: right; }
+.riga-risultato strong { display: flex; align-items: center; gap: 0.5rem; font-size: 3rem; line-height: 0.9; padding-top: 0.05em; }
+.riga-risultato strong i { width: 2px; height: 1.9rem; background: color-mix(in srgb, var(--calce) 35%, transparent); }
+.riga-risultato [data-perde] { opacity: 0.55; }
+.riga-risultato [data-data] { font-size: 1.75rem; }
+@media (max-width: 22.5rem) { .riga-risultato { gap: 0.5rem; } .riga-risultato b { font-size: 0.9375rem; } .riga-risultato strong { gap: 0.35rem; font-size: 2.125rem; } .riga-risultato strong i { height: 1.4rem; } }
+@media (min-width: 48rem) { .schede-assi { width: 42rem; margin-inline: auto; } .riga-risultato { width: min(100%, 42rem); margin-inline: auto; } }
+/* senza il banner il muro si spegne dietro al risultato */
+.palazzetto:has(.riga-risultato:not([style*="display: none"] *)) { --orizzonte: 19.5rem; --parquet: 0rem; }
+
 /* il banner tiene la metà alta, sul muro; sotto resta una striscia di parquet per il pallone */
 .palazzetto:has(.partita:not([style*="display: none"] *)) { --orizzonte: calc(3.1rem + min(100vw, 27rem) * 0.74); --parquet: 13rem; }
+/* con le schede sopra, tutto scende di altrettanto */
+.palazzetto:has(.schede-assi:not([style*="display: none"] *)):has(.partita:not([style*="display: none"] *)) { --orizzonte: calc(4.95rem + min(100vw, 27rem) * 0.74); }
 /* (z-index: il banner caduto e chi lo tira su restano dietro al pannello che segue) */
 .partita { z-index: 0; --telo: min(100vw, 27rem); height: calc(var(--telo) * 0.728 + 2.9rem); }
 .partita:has(.bottone) { height: calc(var(--telo) * 0.728 + 6.1rem); }
@@ -658,7 +690,8 @@ li[data-migliore] .campo-targa :is(strong, b) { color: var(--tinta-ink); }
 .banner-testo > :first-child, .banner-testo > .display { grid-column: 1 / -1; }
 .banner-testo > .display { font-size: 2.5rem; line-height: 1; color: var(--campo-arancio); }
 .banner-testo strong { display: block; font-size: 4.5rem; line-height: 0.95; color: var(--campo-arancio); }
-.banner[data-tela] .banner-testo { opacity: 0; }
+.banner:not([data-piatto]) .banner-testo { opacity: 0; }
+@media (scripting: none) { .banner .banner-testo { opacity: 1 !important; } }
 .tabellone { position: relative; display: grid; grid-template-columns: 1fr 1fr; max-width: 27rem; height: 14.75rem; margin-inline: auto; padding: 0.7rem 0.75rem 0; border-radius: 1.125rem; background: linear-gradient(#12382b, #0a2219 60%); color: #f4f9ef; box-shadow: inset 0 0 0 1px #ffffff1a, inset 0 1px 0 #ffffff40, 14px 22px 30px -8px #160702d9; }
 .tabellone::after { content: ""; position: absolute; left: 50%; top: 2.6rem; bottom: 0.9rem; width: 1px; background: #ffffff24; }
 .tabellone-info { grid-column: 1 / -1; display: flex; justify-content: center; gap: 0.35rem 1rem; height: 1.6rem; font-size: 0.9375rem; font-weight: 600; color: #abc7b8; white-space: nowrap; }
@@ -680,7 +713,7 @@ li[data-migliore] .campo-targa :is(strong, b) { color: var(--tinta-ink); }
 .aiutanti-nomi:not(:empty) { animation: aiutanti-nomi 4.6s both; }
 @keyframes aiutanti-nomi { 0% { opacity: 0; transform: translateY(0.5rem); } 8%, 78% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 .partita-parquet > .ombra { width: 58px; height: 16px; margin-left: -29px; bottom: -7px; }
-.partita .bottone { z-index: 5; position: absolute; left: 50%; top: calc(var(--telo) * 0.728 + 2.6rem); translate: -50% 0; }
+.partita .bottone { z-index: 5; white-space: nowrap; position: absolute; left: 50%; top: calc(var(--telo) * 0.728 + 2.6rem); translate: -50% 0; }
 .luogo { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.75rem 0.9rem; line-height: 1.35; color: var(--sg-muted); }
 .luogo > div { grid-column: 1 / -1; }
 .luogo b { display: block; color: var(--sg-text); font-size: 1.125rem; }
@@ -850,12 +883,55 @@ li[data-migliore] .campo-targa :is(strong, b) { color: var(--tinta-ink); }
 .duello i { grid-column: 1; height: 8px; margin-top: 0.3rem; border-radius: 5px 0 0 5px; background: var(--tinta-piena); transform: scaleX(var(--q)); transform-origin: 100% 50%; }
 .duello i:last-child { grid-column: 3; grid-row: 2; border-radius: 0 5px 5px 0; background: var(--sg-secondary); transform-origin: 0 50%; }
 
+/* la prima colonna resta ferma e ha il fondo pieno: il filo di luce del bordo le sta sopra, se no si interrompe */
+:is(.pannello, .card):has(.stat-table)::before { z-index: 3; pointer-events: none; }
 .pannello:has(.stat-table) { padding: 0.35rem 0; overflow: hidden; background: var(--sg-surface); box-shadow: inset 0 1px 1px #ffffff2e, 0 28px 44px -30px #000; }
 /* c'è altro a destra: il bordo sfuma (scroll-x.tsx) */
 .scorre[data-continua] { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 3rem), #0003); mask-image: linear-gradient(90deg, #000 calc(100% - 3rem), #0003); }
 @media (min-width: 64rem) { .stat-table :is(th, td) { padding-inline: 0.42rem; } }
-.parziali-nome { max-width: 10rem; overflow: hidden; text-overflow: ellipsis; }
-@media (max-width: 26rem) { .stat-table .parziali-nome { max-width: 6.75rem; white-space: normal; line-height: 1.15; } .parziali .stat-table :is(th, td):not(:first-child) { padding-inline: 0.3rem; } .parziali .stat-table td:not(:first-child) { font-size: 1.625rem; } .parziali .stat-table td:last-child { padding-right: 0.9rem; } }
+/* righe da una riga sola: tutto poggia sulla stessa linea, qualunque sia il carattere. Dove il nome ne prende due, le cifre
+   stanno a meta' altezza */
+.stat-table td { vertical-align: middle; }
+:is(.tabellino, .una-riga, .parziali .stat-table) td { vertical-align: baseline; }
+/* le cifre stanno in fila dentro colonne centrate (table-cells.tsx) */
+.cifre { display: inline-block; min-width: var(--c); text-align: right; }
+.cifre-coppia { display: inline-grid; grid-template-columns: var(--c) auto var(--c); }
+.cifre-coppia > :first-child { text-align: right; }
+.cifre-coppia > :last-child { text-align: left; }
+.stat-table td.cifra-forte { font-family: var(--font-display); font-size: 1.3125rem; line-height: 1; color: var(--sg-text); }
+.stat-table td.cifra-prima { color: var(--sg-accent); font-weight: 600; }
+.stat-table td.cifra-nulla { color: color-mix(in srgb, var(--sg-muted) 55%, transparent); }
+/* la "i" sta di lato e non sposta l'etichetta: intestazione e cifre restano sullo stesso asse */
+.con-nota { margin-inline: 1.4rem; }
+/* prima colonna: la corsia del segno e poi il nome, che comincia sempre nello stesso punto */
+.capo { display: grid; grid-template-columns: var(--segno, 1.75rem) max-content; align-items: baseline; column-gap: 0.6rem; }
+.capo-nome { min-width: 0; }
+.maglietta-numero { display: block; border-radius: 0.2rem; padding: 0.16em 0 0.08em; text-align: center; font-size: 1.0625rem; line-height: 1; color: var(--sg-text); background: linear-gradient(color-mix(in srgb, var(--tinta-piena) 30%, #04100b), color-mix(in srgb, var(--tinta-piena) 12%, #04100b)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tinta-piena) 38%, transparent), 0 2px 0 -0.5px color-mix(in srgb, var(--tinta-piena) 32%, #000); }
+/* colonne un po' piu' strette: sul telefono la percentuale si legge intera */
+.tabellino { --segno: 1.65rem; }
+.tabellino .capo { column-gap: 0.5rem; }
+.tabellino :is(th, td):not(:first-child) { padding-inline: 0.42rem; }
+.tabellino :is(th, td):last-child { padding-right: 1rem; }
+/* il tabellino: orlo a tre colori sotto l'intestazione e sopra il totale */
+.tabellino td:first-child { font-family: var(--font-display); font-size: 1.1875rem; letter-spacing: 0.02em; }
+.tabellino td:first-child a { font-size: inherit; }
+.tabellino thead th { height: 2.75rem; padding-block: 0; vertical-align: middle; }
+:has(> .scorre > .tabellino) { position: relative; }
+:has(> .scorre > .tabellino)::after { content: ""; position: absolute; z-index: 2; top: calc(2.75rem - 2px); inset-inline: 0; height: 2px; background: linear-gradient(90deg, var(--campo-azzurro), var(--campo-verde) 45%, var(--campo-arancio)); pointer-events: none; }
+.tabellino tfoot td { border-top: 1px solid var(--sg-border); color: var(--sg-text); font-weight: 600; }
+.tabellino tbody tr:nth-child(even) td { background: #ffffff06; }
+.tabellino tbody tr:nth-child(even) td:first-child { background: color-mix(in srgb, #fff 2.4%, var(--sg-surface)); }
+.tabellino-nota { padding: 0.75rem 1.1rem 0.6rem; border-top: 1px solid var(--sg-border); font-size: 0.8125rem; color: var(--sg-muted); }
+.classifica-tabella { --segno: 3.1rem; }
+.classifica-fasce { --segno: 3.65rem; }
+.classifica-tabella .capo { grid-template-columns: var(--segno) minmax(0, 1fr); align-items: center; column-gap: 0.5rem; }
+.classifica-tabella tbody .capo-nome > * { font-family: var(--font-display); font-size: 1.125rem; letter-spacing: 0.02em; line-height: 1.02; }
+/* parziali: i nomi stanno su una riga finché ci entrano */
+.parziali .parziali-nome { font-family: var(--font-display); font-size: 1.1875rem; letter-spacing: 0.02em; }
+.parziali .stat-table :is(th, td):not(:first-child) { padding-inline: 0.3rem; }
+.parziali .stat-table :is(th, td):last-child { padding-right: 0.9rem; }
+@media (max-width: 26rem) { .parziali .stat-table td:not(:first-child) { font-size: 1.625rem; } }
+@media (max-width: 23rem) { .stat-table .parziali-nome { max-width: 6rem; white-space: normal; line-height: 1.05; } .parziali .stat-table td { vertical-align: middle; } }
 .pannello:has(.stat-table):has(> div > h2) { padding: 1.1rem 1.15rem; }
 .pannello:has(> .stat-table) { padding: 0.35rem 0; }
 .pannello:has(> div > .stat-table) { padding: 0.35rem 0; }
@@ -1071,7 +1147,8 @@ li[data-migliore] .campo-targa :is(strong, b) { color: var(--tinta-ink); }
   .parziali .stat-table :is(th, td) { padding-inline: 0.2rem !important; }
   .parziali .stat-table :is(th, td):first-child { padding-left: 0.8rem !important; }
   .parziali .stat-table td:not(:first-child) { font-size: 1.3125rem !important; }
-  .parziali .stat-table td:last-child { font-size: 1.625rem !important; padding-right: 0.7rem !important; }
+  .parziali .stat-table td:last-child { font-size: 1.625rem !important; }
+  .parziali .stat-table :is(th, td):last-child { padding-right: 0.7rem !important; }
   .stat-table .parziali-nome { max-width: 6.25rem; font-size: 0.9375rem; }
 }
 /* numeri con la percentuale ("34/70 · 49%"): l'etichetta va su una riga sua, se no si coprono */

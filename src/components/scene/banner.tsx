@@ -245,6 +245,9 @@ export function Banner({ children, home, helpers, control, ...data }: BannerPrin
         view = null;
         crew = null;
       }
+    // il testo piatto si vede solo se il telo non si può disegnare: mostrarlo nell'attesa era un lampo di rettangolo
+    if (view) delete host.dataset.piatto;
+    else host.dataset.piatto = "";
     // finché il telo non è stampato si muove solo il pallone
     const game = playBanner({
       parts: {
@@ -301,7 +304,7 @@ export function Banner({ children, home, helpers, control, ...data }: BannerPrin
         host.dataset.tela = "";
       }
       size();
-      game.stir(first ? 1 : 0.35);
+      game.stir(first ? 1 : 0.18);
     };
     const ro = new ResizeObserver(size);
     ro.observe(host);
