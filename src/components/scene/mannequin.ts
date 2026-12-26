@@ -46,6 +46,8 @@ export interface MannequinPose {
   hands: [V3 | null, V3 | null];
   /** 0 invisibile, 1 pieno */
   show: number;
+  /** solo nel gioco del tiro: quanto è staccato da terra (0…1, punte in giù); l'ombra la disegna il gioco */
+  air?: number;
 }
 
 const HIP = 0.95;
@@ -215,14 +217,16 @@ export class Mannequins {
     const root = mul(model(p.at, [p.scale, p.scale, p.scale]), turnY(p.yaw));
 
     // ombra a terra, morbida
-    gl.useProgram(this.floor.p);
-    gl.uniformMatrix4fv(this.floor.u("uM"), false, m);
-    gl.uniform1f(this.floor.u("uVela"), p.show);
-    gl.uniformMatrix4fv(this.floor.u("uW"), false, model([p.at[0] + 0.05, p.at[1] - 0.005, p.at[2]], [p.scale * 0.42, p.scale * 0.085, 1]));
-    gl.depthMask(false);
-    gl.bindVertexArray(parts.quad.vao);
-    gl.drawElements(gl.TRIANGLES, parts.quad.count, gl.UNSIGNED_SHORT, 0);
-    gl.depthMask(true);
+    if (p.air === undefined) {
+      gl.useProgram(this.floor.p);
+      gl.uniformMatrix4fv(this.floor.u("uM"), false, m);
+      gl.uniform1f(this.floor.u("uVela"), p.show);
+      gl.uniformMatrix4fv(this.floor.u("uW"), false, model([p.at[0] + 0.05, p.at[1] - 0.005, p.at[2]], [p.scale * 0.42, p.scale * 0.085, 1]));
+      gl.depthMask(false);
+      gl.bindVertexArray(parts.quad.vao);
+      gl.drawElements(gl.TRIANGLES, parts.quad.count, gl.UNSIGNED_SHORT, 0);
+      gl.depthMask(true);
+    }
 
     // ---- posa: bacino, busto, poi braccia e gambe fino a mani e piedi
     const bob = p.walk.size * 0.018 * Math.abs(Math.cos(p.walk.phase));
@@ -262,7 +266,7 @@ export class Mannequins {
       put("shin", along(knee, ankle, [0, 0, -1]), 0, 8 + i);
       put("ankle", model(ankle, one), 0, 10);
       // il piede: disteso in avanti, si alza di tallone mentre cammina
-      const heel = 90 - p.walk.size * 24 * Math.max(0, Math.sin(a));
+      const heel = 90 - p.walk.size * 24 * Math.max(0, Math.sin(a)) - (p.air ?? 0) * 52;
       put("foot", mul(model([ankle[0], ankle[1] - 0.045, ankle[2] - 0.01], one, heel), model([0, 0, 0], one)), 0, 11 + i);
 
       // braccio

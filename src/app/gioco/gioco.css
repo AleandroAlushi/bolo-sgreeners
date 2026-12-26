@@ -1,0 +1,71 @@
+/* Il gioco del tiro: tutto lo schermo è la palestra, sopra ci sono solo segnapunti, guida e distanze. */
+.tiro { position: fixed; inset: 0; overflow: hidden; background: #07170f; color: #fff6e6; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
+.tiro-scena, .tiro-scena > canvas, .tiro-tocco { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.tiro-scena { transition: opacity 500ms; }
+.tiro-scena:not([data-stato="pronto"]) { opacity: 0; }
+.tiro-scena::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(#04100ba6, transparent 17%, transparent 80%, #04100bb8); }
+.tiro::before { content: ""; position: absolute; z-index: 1; inset: 0; pointer-events: none; opacity: 0; transition: opacity 500ms; box-shadow: inset 0 0 70px 2px #ff6a0080, inset 0 0 16px #ffb14173; }
+.tiro[data-fuoco]::before { opacity: 1; }
+.tiro-tocco { z-index: 2; touch-action: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.tiro-tocco:focus-visible { outline: 3px solid var(--campo-arancio); outline-offset: -6px; }
+.tiro-attesa { position: absolute; z-index: 3; inset: 45% 1.5rem auto; text-align: center; font-size: 1.125rem; font-weight: 700; }
+
+/* ---------- segnapunti: la stessa targa scura del campo ---------- */
+.tiro-testa { position: absolute; z-index: 5; inset: 0 0 auto; display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; padding: calc(0.7rem + env(safe-area-inset-top)) 0.75rem 0; pointer-events: none; }
+.tiro-testa > a, .tiro-testa > button { pointer-events: auto; }
+.tiro-tasto, .tiro-punti { background: linear-gradient(#26382fee, #0f1d17ee 22%, #08120dee 78%, #0c1813ee); box-shadow: inset 0 1px 0 #ffffff66, inset 0 0 0 1px #ffffff1f, inset 0 -2px 3px #000a, 0 3px 0 #040b08, 0 14px 14px -6px #000c; }
+.tiro-tasto { display: grid; flex: none; place-items: center; width: 2.875rem; height: 2.875rem; border-radius: 0.75rem; }
+.tiro-tasto[aria-pressed="false"] { color: #ffffff9c; }
+.tiro-punti { display: flex; gap: 0.95rem; margin: 0; padding: 0.4rem 0.95rem 0.45rem; border-radius: 0.75rem; }
+.tiro-punti > div { display: grid; justify-items: center; align-content: start; min-width: 3.25rem; }
+.tiro-punti dt { font-size: 0.8125rem; font-weight: 600; line-height: 1.2; color: #c4d6cb; white-space: nowrap; }
+.tiro-punti dd { display: grid; grid-auto-flow: column; align-items: baseline; margin: 0; height: 2rem; font-size: 2.25rem; line-height: 2.1rem; color: var(--campo-arancio); font-variant-numeric: tabular-nums; }
+.tiro-punti small { font-size: 1.375rem; color: #c4d6cb; }
+.tiro-perfetti dd { align-items: center; }
+.tiro-tacche { display: flex; gap: 0.3rem; }
+.tiro-tacche i { width: 0.875rem; height: 0.875rem; border-radius: 50%; background: #03120c; box-shadow: inset 0 2px 3px #000c, 0 1px 0 #ffffff2b; transition: background-color 180ms, box-shadow 180ms; }
+.tiro-tacche i[data-piena] { background: #7ee36c; box-shadow: 0 0 10px #5cc552cc, inset 0 1px 0 #ffffffa6; }
+.tiro-perfetti[data-acceso] dt { color: #ffb45c; }
+.tiro-miccia { position: relative; width: 3.25rem; height: 0.625rem; border-radius: 0.35rem; overflow: hidden; background: #03120c; box-shadow: inset 0 2px 3px #000c, 0 1px 0 #ffffff2b; }
+.tiro-miccia::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(90deg, #e2430b, #ff9a1f 70%, #ffe08a); transform: scaleX(var(--resta, 1)); transform-origin: 0 50%; }
+
+/* ---------- la guida: un canale scavato in cui sale il pallone, come nei tiri liberi ---------- */
+.tiro-guida { position: absolute; z-index: 3; left: 0; top: 0; width: 96px; height: 236px; pointer-events: none; opacity: 0; transition: opacity 160ms; will-change: transform; }
+.tiro-guida[data-vista="si"] { opacity: 1; transition-duration: 40ms; }
+.tiro-guida svg { overflow: visible; filter: drop-shadow(0 4px 7px #000a); }
+.tiro-guida path { fill: none; stroke-linecap: round; }
+.tiro-canale { stroke: #ffffff42; stroke-width: 27; }
+.tiro-fondo { stroke: #06140d; stroke-width: 24; }
+.tiro-guida .tiro-buono { stroke: #e9b52e; stroke-width: 18; stroke-linecap: butt; }
+.tiro-guida .tiro-perfetto { stroke: #6fe05c; stroke-width: 26; stroke-linecap: butt; filter: drop-shadow(0 0 7px #6fe05ccc); }
+.tiro-guida > span { position: absolute; left: -15px; top: -15px; filter: drop-shadow(0 2px 4px #000c); will-change: transform; }
+.tiro-guida[data-esito="perfetto"] .tiro-canale { stroke: #8bf27a; }
+.tiro-guida[data-esito="buono"] .tiro-canale { stroke: #ffd257; }
+.tiro-guida:is([data-esito="presto"], [data-esito="tardi"]) .tiro-canale { stroke: #ff5f4c; }
+
+/* ---------- com'è andata ---------- */
+.tiro-parola { position: absolute; z-index: 4; inset: calc(6.1rem + env(safe-area-inset-top)) 0 auto; margin: 0; text-align: center; font-size: clamp(3rem, 15vw, 5rem); line-height: 0.95; pointer-events: none; }
+.tiro-parola > span { display: inline-block; text-shadow: 0 2px 0 #0009, 0 6px 22px #000c; animation: tiro-parola 1100ms var(--ease-esce) both; }
+.tiro-parola [data-esito="perfetto"] { color: #8bf27a; }
+.tiro-parola [data-esito="buono"] { color: #ffd257; }
+.tiro-parola :is([data-esito="presto"], [data-esito="tardi"]) { color: #ff8a7a; }
+@keyframes tiro-parola { 0% { opacity: 0; transform: scale(0.72); } 14% { opacity: 1; transform: scale(1.06); } 24%, 76% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-0.6rem); } }
+
+/* ---------- distanze ---------- */
+.tiro-comandi { position: absolute; z-index: 5; inset: auto 0 0; display: grid; justify-items: center; gap: 0.35rem; padding: 0 1rem calc(0.6rem + env(safe-area-inset-bottom)); pointer-events: none; }
+.tiro-comandi p { max-width: 20rem; margin: 0; text-align: center; font-size: 1.0625rem; font-weight: 700; line-height: 1.3; text-shadow: 0 1px 5px #000; }
+.tiro-comandi .linguette { max-width: 100%; pointer-events: auto; }
+.tiro-comandi .linguette > button { color: #ffe9cfe6; text-shadow: 0 1px 4px #000; }
+.tiro-comandi .linguette > button[aria-pressed="true"] { color: #fff; }
+
+@media (max-width: 23rem) {
+  .tiro-testa { gap: 0.35rem; padding-inline: 0.5rem; }
+  .tiro-punti { gap: 0.5rem; padding-inline: 0.55rem; }
+  .tiro-punti > div { min-width: 2.9rem; }
+  .tiro-tasto { width: 2.75rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tiro-parola > span { animation: none; }
+  .tiro-scena, .tiro::before { transition: none; }
+}

@@ -1,0 +1,18 @@
+{
+  "distanze": [
+    { "id": "sotto", "nome": "Sotto", "metri": 1.7, "tempo": 0.54, "perfetto": 0.058, "buono": 0.15, "angoli": [0, 40, -40, 65, -65] },
+    { "id": "media", "nome": "Media", "metri": 4.6, "tempo": 0.62, "perfetto": 0.046, "buono": 0.13, "angoli": [0, 34, -34, 60, -60] },
+    { "id": "tre", "nome": "Da tre", "metri": 7.1, "tempo": 0.7, "perfetto": 0.036, "buono": 0.112, "angoli": [0, 32, -32, 58, -58] },
+    { "id": "meta", "nome": "Metà campo", "metri": 12.4, "tempo": 0.82, "perfetto": 0.025, "buono": 0.085, "angoli": [0, 14, -14, 26, -26] }
+  ],
+  "canestriPerSpostarsi": 3,
+  "fuoco": { "perfettiDiFila": 3, "secondi": 12 },
+  "testi": {
+    "aiuto": "Tieni premuto, lascia sul verde",
+    "perfetto": "Perfetto!",
+    "buono": "Buono",
+    "presto": "Presto",
+    "tardi": "Tardi",
+    "fuoco": "On fire!"
+  }
+}
