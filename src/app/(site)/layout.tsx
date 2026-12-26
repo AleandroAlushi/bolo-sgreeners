@@ -96,23 +96,6 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
             Privacy e cookie
           </Link>
           <CookiePreferencesLink className="hover:text-text" />
-          <span>
-            Carattere dei titoli: dal{" "}
-            <Link href="/giocatori/tommaso-pedretti" className="hover:text-text">
-              Dangior di Tommaso Pedretti
-            </Link>
-          </span>
-          {/* attribuzione richiesta dalla licenza CC BY 2.0 (public/scene/CREDITI.txt) */}
-          <span>
-            Foto di Bologna:{" "}
-            <a href="https://www.flickr.com/photos/93953376@N05/30229941274" className="hover:text-text" rel="noreferrer" target="_blank">
-              alexpapad
-            </a>
-            ,{" "}
-            <a href="https://creativecommons.org/licenses/by/2.0/deed.it" className="hover:text-text" rel="noreferrer" target="_blank">
-              CC BY 2.0
-            </a>
-          </span>
         </div>
       </footer>
       <Suspense fallback={<BottomNavView seasonSlug={seasonSlug} pathname="" />}>

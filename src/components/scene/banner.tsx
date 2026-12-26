@@ -61,7 +61,10 @@ const initials = (name: string) =>
     .toUpperCase();
 
 /** La stampa sul telo: colori pieni da serigrafia, un po' consumati. Luce e pieghe le mette cloth-gl.ts. */
-async function print(canvas: HTMLCanvasElement, p: BannerPrint) {
+async function print(canvas: HTMLCanvasElement, plain: BannerPrint) {
+  // tutto maiuscolo, come il resto del sito (sulla stoffa il CSS non arriva)
+  const up = (s: BannerSide) => ({ ...s, name: s.name.toUpperCase() });
+  const p = { ...plain, note: plain.note?.toUpperCase(), left: up(plain.left), right: up(plain.right) };
   const css = getComputedStyle(document.documentElement);
   const display = css.getPropertyValue("--font-display") || "sans-serif";
   const body = css.getPropertyValue("--font-body") || "sans-serif";
@@ -99,14 +102,14 @@ async function print(canvas: HTMLCanvasElement, p: BannerPrint) {
   };
   /** un nome lungo va su due righe, invece di rimpicciolirsi fino a non leggersi */
   const lines = (s: string, x: number, y: number, size: number, max: number) => {
-    c.font = `700 ${size}px ${body}`;
+    c.font = `600 ${size}px ${display}`;
     const words = s.split(" ");
-    if (words.length < 2 || c.measureText(s).width <= max) return text(s, x, y, size, INK, body, 700, max);
+    if (words.length < 2 || c.measureText(s).width <= max) return text(s, x, y, size, INK, display, 600, max);
     // si spezza dove le due metà vengono più simili
     const cuts = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(" "), words.slice(i + 1).join(" ")]);
     const [one, two] = cuts.reduce((best, q) => (Math.max(...q.map((t) => c.measureText(t).width)) < Math.max(...best.map((t) => c.measureText(t).width)) ? q : best));
-    text(one, x, y - size * 0.48, size, INK, body, 700, max);
-    text(two, x, y + size * 0.52, size, INK, body, 700, max);
+    text(one, x, y - size * 0.48, size, INK, display, 600, max);
+    text(two, x, y + size * 0.52, size, INK, display, 600, max);
   };
   const badge = (s: BannerSide, img: HTMLImageElement | null, x: number, y: number, r: number) => {
     c.beginPath();
@@ -146,7 +149,7 @@ async function print(canvas: HTMLCanvasElement, p: BannerPrint) {
       const x = mid + side * 318;
       const lost = (s.score ?? 0) < Math.max(p.left.score!, p.right.score!);
       badge(s, img, x - 210, 226, 72);
-      lines(s.name, x + 72, 247, 62, 350);
+      lines(s.name, x + 72, 252, 82, 350);
       text(String(s.score), x, 640, 440, lost ? "#b9c4b2" : ORANGE, display, 600);
     } else {
       const x = mid + side * 398;

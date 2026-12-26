@@ -36,7 +36,7 @@ export default function PrivacyPage() {
     </a>
   );
   return (
-    <div className="mx-auto max-w-2xl py-4">
+    <div className="testo mx-auto max-w-2xl py-4">
       <p className="eyebrow text-secondary">Aggiornata il {UPDATED}</p>
       <h1 className="display mt-1 text-5xl leading-none">Privacy e cookie</h1>
       <p className="mt-3 text-muted">

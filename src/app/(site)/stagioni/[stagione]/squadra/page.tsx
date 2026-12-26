@@ -5,13 +5,12 @@ import { LoadingBlock } from "@/components/loading";
 import { RosterGrid } from "@/components/roster-grid";
 import { jerseyName } from "@/components/scene/jersey";
 import { JerseyLine, type HungJersey } from "@/components/scene/jersey-line";
-import { Room } from "@/components/scene/room";
 import { TeamTabs } from "@/components/team-tabs";
 import { EmptyState, SectionTitle } from "@/components/ui";
 import { resolveSeason } from "@/lib/data/params";
 import { getSeasonRoster, getSeasonStaff } from "@/lib/data/players";
 import { getSeasons } from "@/lib/data/seasons";
-import { activeRoster, hasRoles, rosterItems, staffPrint } from "@/lib/domain/squad";
+import { activeRoster, rosterItems, staffPrint } from "@/lib/domain/squad";
 
 export async function generateMetadata({ params }: PageProps<"/stagioni/[stagione]/squadra">): Promise<Metadata> {
   const { stagione } = await params;
@@ -39,19 +38,17 @@ async function Roster({ params }: { params: Promise<{ stagione: string }> }) {
     }));
   return (
     <>
-      <TeamTabs seasonSlug={season.slug} active="roster" roles={hasRoles(roster)} />
+      <TeamTabs seasonSlug={season.slug} active="roster" />
       {roster.length === 0 ? (
         <EmptyState title="Roster non disponibile">I giocatori di questa stagione non sono ancora stati inseriti.</EmptyState>
       ) : (
         <RosterGrid items={rosterItems(roster, season.slug, firstSeason)} />
       )}
       {jerseys.length > 2 && (
-        <section className="mt-10">
+        <section className="spogliatoio">
+          <div className="muro" aria-hidden />
           <SectionTitle>Lo spogliatoio</SectionTitle>
-          <div className="finestra spogliatoio">
-            <Room />
             <JerseyLine jerseys={[...jerseys, ...shirts]} />
-          </div>
         </section>
       )}
       <p className="mt-6">

@@ -1,5 +1,6 @@
 "use client";
 
+import { Blade } from "./player";
 import { Icona } from "./scene/icona";
 import {
   useCallback,
@@ -79,7 +80,7 @@ export function LockedPlayer({
           onClick={() => setOpen(true)}
           aria-label="Rigioca l'Odissea"
           title="Rigioca l'Odissea"
-          className="absolute bottom-3 right-3 z-20 grid size-9 place-items-center rounded-full bg-black/55 text-lg ring-1 ring-white/25 backdrop-blur-md hover:bg-black/75"
+          className="absolute right-1 top-1 z-20 grid size-9 place-items-center rounded-full bg-black/55 text-lg ring-1 ring-white/25 backdrop-blur-md hover:bg-black/75"
         >
           ⛵
         </button>
@@ -92,35 +93,22 @@ export function LockedPlayer({
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Personaggio da sbloccare: gioca all'Odissea"
-        className="glow-panel lift group relative block aspect-[4/5] w-full overflow-hidden rounded-2xl border border-border text-left hover:border-primary/60"
+        className="lama press"
       >
-        <span
-          aria-hidden
-          className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_35%,rgba(75,227,138,0.22),transparent_65%)]"
+        <Blade
+          media={
+            <span className="vetro-ombra">
+              {/* eslint-disable-next-line @next/next/no-img-element -- sagoma su Supabase Storage */}
+              <img src={silhouette} alt="" />
+              <span aria-hidden className="display motion-safe:animate-pulse">?</span>
+            </span>
+          }
+          number="?"
+          name="???"
+          line="Da sbloccare"
+          top="Chi è?"
+          corner={<Icona name="lucchetto" size={42} />}
         />
-        {/* eslint-disable-next-line @next/next/no-img-element -- sagoma su Supabase Storage */}
-        <img
-          src={silhouette}
-          alt=""
-          className="absolute inset-0 h-full w-full object-contain object-bottom transition-transform duration-500 [filter:drop-shadow(0_0_2px_rgba(75,227,138,0.95))_drop-shadow(0_0_16px_rgba(75,227,138,0.45))] group-hover:scale-[1.03]"
-        />
-        <span
-          aria-hidden
-          className="display absolute inset-x-0 top-[16%] text-center text-[7rem] leading-none text-primary [text-shadow:0_0_24px_rgba(75,227,138,0.8)] motion-safe:animate-pulse"
-        >
-          ?
-        </span>
-        <span
-          aria-hidden
-          className="absolute right-1 top-1"
-        >
-          <Icona name="lucchetto" size={46} />
-        </span>
-        <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-3 pb-3 pt-12">
-          <span className="display block text-3xl leading-[0.9] text-text/80 group-hover:text-primary">
-            ???
-          </span>
-        </span>
       </button>
       {open &&
         createPortal(
@@ -982,7 +970,7 @@ function Win({
           />
         )}
         <p className="mt-3 text-sm font-semibold text-sky">{note}</p>
-        <Btn onClick={onClose}>Vedi la figurina</Btn>
+        <Btn onClick={onClose}>Vedi la sua lama</Btn>
       </div>
     </div>
   );

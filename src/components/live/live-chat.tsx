@@ -359,7 +359,7 @@ export function LiveChat({
                     </span>
                     <span
                       className={cx(
-                        "block break-words text-text/90",
+                        "testo block break-words text-text/90",
                         m.hidden && "line-through",
                       )}
                     >

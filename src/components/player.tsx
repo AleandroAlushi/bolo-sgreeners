@@ -1,4 +1,4 @@
-/** Componenti giocatore e staff: avatar, card del roster ("figurina"), card dello staff. */
+/** Componenti giocatore e staff: avatar, lame della squadra e dello staff. */
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { publicMediaUrl, videoPosterUrl } from "@/lib/media";
@@ -117,76 +117,42 @@ export function PlayerCard({
 }
 
 export type RosterBadge = "captain" | "vice" | "new" | "staff" | "unlocked";
-const BADGE_LABEL: Record<RosterBadge, string> = { captain: "Capitano", vice: "Vice capitano", new: "Nuovo arrivo", staff: "Staff", unlocked: "Personaggio sbloccato" };
-const BADGE_SHORT: Record<RosterBadge, string> = { captain: "C", vice: "VC", new: "New", staff: "Staff", unlocked: "Sbloccato" };
+const BADGE_LABEL: Record<RosterBadge, string> = { captain: "Capitano", vice: "Vice capitano", new: "Nuovo", staff: "Staff", unlocked: "Sbloccato" };
 
 /**
- * Cornice della figurina (giocatori e staff): foto a tutto riquadro 4:5, centrata sul viso,
- * angolo in alto a destra in primo piano su vetro sfocato, nome in basso.
+ * La lama di una persona, come quelle del ponte della Home: un vetro inclinato con il video (o la foto) dentro e, davanti,
+ * la sua asse di vetro con numero e cognome incisi. La tinta (--asse) la mette la griglia, dall'azzurro all'arancio.
  */
-function Figurina({
-  photoUrl,
-  videoPath,
-  initials,
-  corner,
-  badges,
-  children,
-}: {
-  photoUrl: string | null;
-  /** video in loop della stagione: se c'è, prende il posto della foto */
-  videoPath?: string | null;
-  initials: string;
-  corner?: ReactNode;
-  badges?: ReactNode;
-  children: ReactNode;
-}) {
-  const media = (
-    <>
-      {videoPath ? (
-        // senza audio, in loop e dentro la pagina: su iPhone parte da solo come una GIF
-        <LoopVideo
-          src={publicMediaUrl(videoPath)!}
-          poster={videoPosterUrl(videoPath) ?? undefined}
-          className="absolute inset-0 h-full w-full object-cover object-[50%_30%] transition-transform duration-500 group-hover:scale-[1.03]"
-        />
-      ) : photoUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element -- foto su Supabase Storage
-        <img
-          src={photoUrl}
-          alt=""
-          loading="lazy"
-          // le foto caricate sono già ritagliate 4:5; per le altre conta il terzo alto, dove sta il viso
-          className="absolute inset-0 h-full w-full object-cover object-[50%_30%] transition-transform duration-500 group-hover:scale-[1.03]"
-        />
-      ) : (
-        <span aria-hidden className="display absolute inset-x-0 top-[22%] text-center text-[5.5rem] leading-none text-white/10">
-          {initials}
-        </span>
-      )}
-    </>
-  );
+export function Blade({ media, number, name, line, top, corner }: { media: ReactNode; number?: ReactNode; name: ReactNode; /** riga piccola sotto il nome */ line?: ReactNode; /** il soprannome, inciso nello spessore del vetro: mai sopra il video, dove i ragazzi muovono le mani */ top?: ReactNode; corner?: ReactNode }) {
   return (
     <>
-      {media}
-      {/* velo in alto: numero e badge leggibili anche su foto chiare */}
-      <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-1/3 bg-gradient-to-b from-black/35 to-transparent" />
-      {corner && <span className="pointer-events-none absolute right-2 top-2 z-10">{corner}</span>}
-      {badges && <span className="absolute left-3 top-3 z-10 flex flex-col items-start gap-1">{badges}</span>}
-      <span className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-3 pb-3 pt-12">{children}</span>
+      <span className="vetro">
+        <span className="vetro-costa display">{top}</span>
+        <span className="vetro-quadro">
+          <span className="vetro-dentro">{media}</span>
+          <span aria-hidden className="vetro-luce" />
+        </span>
+      </span>
+      {corner && <span className="lama-angolo">{corner}</span>}
+      <span className="lama-asse">
+        {number && <b className="display">{number}</b>}
+        <span>
+          <strong className="display">{name}</strong>
+          {line && <small>{line}</small>}
+        </span>
+      </span>
     </>
   );
 }
 
-/** Vetro sfocato in primo piano: il numero (o il ruolo) si legge intero sopra la foto. */
-function GlassCorner({ children, className }: { children: ReactNode; className?: string }) {
+function BladeMedia({ photoUrl, videoPath, initials }: { photoUrl: string | null; /** video in loop della stagione: se c'è, prende il posto della foto */ videoPath?: string | null; initials: string }) {
+  // senza audio, in loop e dentro la pagina: su iPhone parte da solo come una GIF
+  if (videoPath) return <LoopVideo src={publicMediaUrl(videoPath)!} poster={videoPosterUrl(videoPath) ?? undefined} />;
+  // eslint-disable-next-line @next/next/no-img-element -- foto su Supabase Storage
+  if (photoUrl) return <img src={photoUrl} alt="" loading="lazy" />;
   return (
-    <span
-      className={cx(
-        "figurina-numero display block leading-none",
-        className,
-      )}
-    >
-      {children}
+    <span aria-hidden className="vetro-iniziali display">
+      {initials}
     </span>
   );
 }
@@ -197,7 +163,7 @@ const initialsOf = (...parts: string[]) =>
     .join("")
     .toUpperCase();
 
-/** Card del roster in stile figurina: foto, numero in primo piano, ruolo e badge. */
+/** Un giocatore della rosa: tocca la lama e si apre il profilo. */
 export function RosterCard({
   slug,
   firstName,
@@ -220,45 +186,20 @@ export function RosterCard({
   badges: RosterBadge[];
 }) {
   return (
-    <Link
-      href={`/giocatori/${slug}`}
-      className="figurina group relative block aspect-[4/5] overflow-hidden"
-    >
-      <Figurina
-        photoUrl={publicMediaUrl(photoPath)}
-        videoPath={videoPath}
-        initials={initialsOf(firstName, lastName)}
-        corner={jersey ? <GlassCorner className="text-5xl sm:text-6xl">{jersey}</GlassCorner> : undefined}
-        badges={
-          badges.length > 0
-            ? badges.map((b) => (
-                <span
-                  key={b}
-                  title={BADGE_LABEL[b]}
-                  className={cx(
-                    "figurina-segno",
-                    b === "captain" || b === "vice" ? "text-gold" : b === "new" ? "text-primary" : "text-sky",
-                  )}
-                >
-                  <span aria-hidden>{BADGE_SHORT[b]}</span>
-                  <span className="sr-only">{BADGE_LABEL[b]}</span>
-                </span>
-              ))
-            : undefined
-        }
-      >
-        <span className="block truncate text-xs text-text/75">{firstName}</span>
-        <span className="figurina-nome display block truncate group-hover:text-primary">{lastName}</span>
-        <span className="mt-1 flex items-baseline justify-between gap-2">
-          {nickname ? <span className="accent-serif truncate text-sm text-text/85">{nickname}</span> : <span />}
-          {role && <span className="shrink-0 text-[0.8125rem] font-semibold text-secondary">{role}</span>}
-        </span>
-      </Figurina>
+    <Link href={`/giocatori/${slug}`} className="lama press" aria-label={[jersey, `${firstName} ${lastName}`, nickname, role, ...badges.map((b) => BADGE_LABEL[b])].filter(Boolean).join(", ")}>
+      <Blade
+        media={<BladeMedia photoUrl={publicMediaUrl(photoPath)} videoPath={videoPath} initials={initialsOf(firstName, lastName)} />}
+        number={jersey}
+        name={lastName}
+        line={role}
+        top={nickname}
+        corner={badges.length > 0 ? badges.map((b) => <span key={b} data-segno={b}>{BADGE_LABEL[b]}</span>) : undefined}
+      />
     </Link>
   );
 }
 
-/** Nome breve del ruolo per l'angolo della figurina: su una riga, senza coprire il viso. */
+/** Nome breve del ruolo sull'asse: su una riga. */
 const SHORT_ROLES: Record<string, string> = {
   "dirigente accompagnatore": "Accompagnatore",
   "vice allenatore": "Vice",
@@ -266,10 +207,11 @@ const SHORT_ROLES: Record<string, string> = {
 };
 export const shortRole = (role: string) => SHORT_ROLES[role.trim().toLowerCase()] ?? role;
 
-/** Card di un membro dello staff: la stessa figurina dei giocatori, con il ruolo al posto del numero. */
+/** Un membro dello staff: la stessa lama dei giocatori, con il ruolo sull'asse. */
 export function StaffCard({
   firstName,
   lastName,
+  nickname,
   role,
   photoPath,
   videoPath,
@@ -280,6 +222,7 @@ export function StaffCard({
 }: {
   firstName: string;
   lastName: string;
+  nickname?: string | null;
   role: string;
   photoPath?: string | null;
   videoPath?: string | null;
@@ -290,29 +233,26 @@ export function StaffCard({
   photoIndex?: number;
 }) {
   return (
-    <div className="figurina group relative aspect-[4/5] overflow-hidden">
-      {photoPath && !videoPath && photoIndex !== undefined && (
-        <PhotoButton index={photoIndex} label={`Apri la foto di ${firstName} ${lastName}`} className="absolute inset-0 z-[5] cursor-zoom-in rounded-2xl" />
-      )}
-      <Figurina
-        photoUrl={publicMediaUrl(photoPath)}
-        videoPath={videoPath}
-        initials={initialsOf(firstName, lastName)}
-        corner={
-          <span title={role}>
-            <GlassCorner className="whitespace-nowrap px-2 pb-1 text-base leading-[0.95] sm:text-lg">{shortRole(role)}</GlassCorner>
-          </span>
+    <div className="lama lama-staff">
+      <Blade
+        media={<BladeMedia photoUrl={publicMediaUrl(photoPath)} videoPath={videoPath} initials={initialsOf(firstName, lastName)} />}
+        name={lastName}
+        line={
+          <>
+            <span title={role}>{shortRole(role)}</span>
+            {extra && <span className="block">{extra}</span>}
+          </>
         }
-      >
-        <span className="block truncate text-xs text-text/75">{firstName}</span>
-        <span className="figurina-nome display block truncate">{lastName}</span>
-        {extra && <span className="mt-1 block truncate text-xs text-text/80">{extra}</span>}
-        {playerSlug && (
-          <Link href={`/giocatori/${playerSlug}`} className="pointer-events-auto mt-1 block truncate text-xs font-semibold text-primary hover:underline">
-            {gamesAsPlayer ? `${gamesAsPlayer} ${gamesAsPlayer === 1 ? "partita giocata" : "partite giocate"}` : "Scheda giocatore"} →
-          </Link>
-        )}
-      </Figurina>
+        top={nickname ?? firstName}
+      />
+      {photoPath && !videoPath && photoIndex !== undefined && (
+        <PhotoButton index={photoIndex} label={`Apri la foto di ${firstName} ${lastName}`} className="absolute inset-0 z-[5] cursor-zoom-in" />
+      )}
+      {playerSlug && (
+        <Link href={`/giocatori/${playerSlug}`} className="lama-link">
+          {gamesAsPlayer ? `${gamesAsPlayer} ${gamesAsPlayer === 1 ? "partita giocata" : "partite giocate"}` : "Scheda giocatore"}
+        </Link>
+      )}
     </div>
   );
 }

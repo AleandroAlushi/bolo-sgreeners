@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { Duel } from "@/components/duel";
 import { LoadingBlock } from "@/components/loading";
 import { MatchRow } from "@/components/match";
-import { sceneGames } from "@/components/scene/games";
+import { sceneGames, seasonWords } from "@/components/scene/games";
 import { Roll } from "@/components/scene/roll";
 import { SeasonBridge } from "@/components/scene/season-bridge";
 import { LeaderList } from "@/components/stats";
@@ -48,6 +48,7 @@ async function Overview({ params }: { params: Promise<{ stagione: string }> }) {
   const recent = matches.filter((m) => m.involves_own_team && m.own_result).slice(-5).reverse();
   const rows = stats.seasonTotals.filter((t) => t.basis === "match_data") as TotalsRow[];
   const names = teamShortNames(standings);
+  const place = standings.find((s) => s.competition.kind === "regular_season")?.rows.find((r) => r.is_own_team)?.position;
   const ours = matches.filter((m) => m.involves_own_team && m.own_result && m.own_score !== null && m.opponent_score !== null);
   const split = [ours.filter((m) => m.own_side === "home"), ours.filter((m) => m.own_side !== "home")];
   const leaderDefs = ["ppg", "rpg", "apg", "spg", "bpg"].map((k) => defs.find((d) => d.key === k)).filter((d) => d !== undefined);
@@ -56,7 +57,7 @@ async function Overview({ params }: { params: Promise<{ stagione: string }> }) {
     <div className="space-y-10">
       {games.length > 0 && (
         <section className="scena panoramica">
-          <SeasonBridge games={games} />
+          <SeasonBridge games={games} words={seasonWords(season, place)} team={season.is_current} />
         </section>
       )}
       <div className="cifre-giro pannello">

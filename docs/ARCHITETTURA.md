@@ -173,7 +173,7 @@ fonti attuali non serve: tutti gli Excel hanno il dettaglio partita.
 /stagioni/[stagione]                panoramica (record, fasi, risultati, leader)
 /stagioni/[stagione]/calendario     per giornata o per data
 /stagioni/[stagione]/classifica     per competizione (calcolata o ufficiale)
-/stagioni/[stagione]/squadra        roster a figurine (numero, ruolo, capitano/vice, nuovo arrivo, staff)
+/stagioni/[stagione]/squadra        giocatori nelle lame di vetro (numero, ruolo, capitano/vice, nuovo arrivo, staff)
 /stagioni/[stagione]/squadra/staff  staff della stagione
 /stagioni/[stagione]/statistiche    leader + totali/medie, filtro per fase
 /statistiche                        all time: tutte le stagioni, filtro per tipo di fase
