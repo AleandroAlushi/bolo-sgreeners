@@ -14,7 +14,7 @@ export function TeamTabs({ seasonSlug, active, roles }: { seasonSlug: string; ac
   return (
     <nav className="linguette squadra-schede" aria-label="Squadra">
       {tabs.map((t, i) => (
-        <Link key={t.key} href={t.href} aria-current={i === at ? "page" : undefined} transitionTypes={i === at ? undefined : [i > at ? "avanti" : "indietro"]}>
+        <Link key={t.key} href={t.href} aria-current={i === at ? "page" : undefined}>
           {t.label}
         </Link>
       ))}

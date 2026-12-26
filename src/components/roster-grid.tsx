@@ -45,7 +45,9 @@ export function RosterGrid({ items }: { items: RosterGridItem[] }) {
     setVideosStopped(false);
     grid.current?.querySelectorAll("video").forEach((v) => {
       v.currentTime = 0;
-      void v.play().catch(() => {});
+      // gli altri partono da soli quando si arriva a vederli (loop-video.tsx)
+      const { top, bottom } = v.getBoundingClientRect();
+      if (bottom > 0 && top < window.innerHeight) void v.play().catch(() => {});
     });
   };
   const sorted = [...items].sort((a, b) => jerseyRank(a.jersey) - jerseyRank(b.jersey) || a.lastName.localeCompare(b.lastName));

@@ -304,7 +304,7 @@ body { background: var(--sg-bg); }
 /* Next tiene nascoste nella pagina le ultime sezioni visitate (display: none sul contenitore): non devono contare */
 .palazzetto:has(.campo:not(.finestra *):not([style*="display: none"] *)) { --parquet: calc(var(--metro) * 13.4); }
 .palazzetto:has(.testa-pagina:not([style*="display: none"] *)) { --orizzonte: 8.75rem; --parquet: 12rem; }
-.stanza { position: absolute; inset: 0 0 auto; z-index: -1; height: calc(var(--orizzonte) + var(--parquet)); overflow: hidden; view-transition-name: stanza; -webkit-mask-image: linear-gradient(#000 calc(100% - 9rem), transparent); mask-image: linear-gradient(#000 calc(100% - 9rem), transparent); }
+.stanza { position: absolute; inset: 0 0 auto; z-index: -1; height: calc(var(--orizzonte) + var(--parquet)); overflow: hidden; -webkit-mask-image: linear-gradient(#000 calc(100% - 9rem), transparent); mask-image: linear-gradient(#000 calc(100% - 9rem), transparent); }
 /* la home ha il ponte su Bologna; le pagine con i soli moduli restano semplici */
 .palazzetto:has(.ponte:not([style*="display: none"] *)) > .stanza, .palazzetto:not(:has(:is(.scena, .insegna, .testa-pagina, .bordocampo):not([style*="display: none"] *))) > .stanza { display: none; }
 .stanza .muro { inset: 0 0 auto; height: var(--orizzonte); }
@@ -323,7 +323,7 @@ body { background: var(--sg-bg); }
 
 /* il palazzetto dentro un pannello, per le scene a metà pagina */
 .finestra { --orizzonte: 17rem; --parquet: calc(var(--metro) * 13.4); position: relative; isolation: isolate; overflow: hidden; margin-inline: -1rem; padding-inline: 1rem; }
-.finestra .stanza { view-transition-name: none; -webkit-mask-image: linear-gradient(transparent, #000 1.75rem calc(100% - 9rem), transparent); mask-image: linear-gradient(transparent, #000 1.75rem calc(100% - 9rem), transparent); }
+.finestra .stanza { -webkit-mask-image: linear-gradient(transparent, #000 1.75rem calc(100% - 9rem), transparent); mask-image: linear-gradient(transparent, #000 1.75rem calc(100% - 9rem), transparent); }
 @media (min-width: 72rem) { .finestra { margin-inline: 0; } }
 
 .insegna { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; height: 3.5rem; color: #fff6e6; --sg-text: #fff6e6; --sg-accent: var(--campo-arancio); }
@@ -416,10 +416,11 @@ main:has(.insegna-sopra), main:has(.insegna-squadra) { position: relative; }
 .apre { margin-top: -1.5rem; }
 .panoramica { margin-top: -5rem; }
 .insegna:has(+ * .panoramica), .palazzetto:has(.panoramica:not([style*="display: none"] *)) .insegna { position: relative; z-index: 5; }
-.ponte { position: relative; }
-.ponte-vista { position: relative; height: min(38rem, calc(100svh - 13rem)); min-height: 27rem; overflow: clip; background: url("/scene/bologna-sera.webp") 62% 0 / cover; }
+/* il tramonto senza la foto: si vede nell'attimo in cui, tornando alla Home, la foto si ridisegna */
+.ponte { position: relative; --tramonto: linear-gradient(#ffc979, #ffcb70 22%, #f1a634 32%, #dd7b14 42%, #944f0f 52%, #44270a 68%, #271505); }
+.ponte-vista { position: relative; height: min(38rem, calc(100svh - 13rem)); min-height: 27rem; overflow: clip; background: url("/scene/bologna-sera.webp") 62% 0 / cover, var(--tramonto); }
 .panoramica .ponte-vista { height: 29rem; }
-.panoramica .ponte-vista { background: linear-gradient(#3a1809b3, transparent 9rem), url("/scene/bologna-sera.webp") 62% 0 / cover; }
+.panoramica .ponte-vista { background: linear-gradient(#3a1809b3, transparent 9rem), url("/scene/bologna-sera.webp") 62% 0 / cover, var(--tramonto); }
 .ponte-vista { -webkit-mask-image: linear-gradient(#000 78%, transparent); mask-image: linear-gradient(#000 78%, transparent); }
 .ponte-vista::after { content: ""; position: absolute; inset: 45% 0 0; background: linear-gradient(transparent, #07170fd9 72%, #07170f); pointer-events: none; }
 .ponte-tela canvas { display: block; width: 100%; height: 100%; }
@@ -979,26 +980,9 @@ li[data-migliore] .campo-targa :is(strong, b) { color: #1d0c03; }
 
 /* ==========================================================================
  * MOVIMENTO. Cambiando pagina la stanza resta ferma e scorre solo il contenuto, nella direzione
- * della sezione toccata. Scorrendo, i contenuti ci sono sempre: si muovono solo barre e grafici.
+ * della sezione toccata (page-motion.tsx). Scorrendo, i contenuti ci sono sempre: si muovono solo barre e grafici.
  * ======================================================================== */
-.testata { background: linear-gradient(#ffffff0a, transparent), var(--sg-bg); box-shadow: 0 1px 0 #ffffff17, 0 10px 24px -14px #000; view-transition-name: testata; }
-.barra { view-transition-name: barra; }
-::view-transition { pointer-events: none; }
-::view-transition-group(testata), ::view-transition-group(barra) { animation: none; z-index: 100; }
-::view-transition-group(stanza) { animation: none; }
-::view-transition-old(testata), ::view-transition-old(barra), ::view-transition-old(stanza) { display: none; }
-::view-transition-new(testata), ::view-transition-new(barra), ::view-transition-new(stanza) { animation: none; }
-::view-transition-old(.via-pagina) { animation: via-esci 140ms ease-out both; }
-::view-transition-new(.via-pagina) { animation: via-entra 380ms 60ms var(--ease-esce) both; }
-::view-transition-old(.via-avanti) { --lato: -4rem; animation: via-esci 170ms ease-in both, via-lato 420ms cubic-bezier(0.5, 0, 0.2, 1) reverse both; }
-::view-transition-new(.via-avanti) { --lato: 4rem; animation: via-mostra 260ms 80ms ease-out both, via-lato 420ms cubic-bezier(0.3, 0.7, 0.2, 1) both; }
-::view-transition-old(.via-indietro) { --lato: 4rem; animation: via-esci 170ms ease-in both, via-lato 420ms cubic-bezier(0.5, 0, 0.2, 1) reverse both; }
-::view-transition-new(.via-indietro) { --lato: -4rem; animation: via-mostra 260ms 80ms ease-out both, via-lato 420ms cubic-bezier(0.3, 0.7, 0.2, 1) both; }
-::view-transition-group(.via-foto) { animation-duration: 480ms; animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1); }
-@keyframes via-esci { to { opacity: 0; } }
-@keyframes via-mostra { from { opacity: 0; } }
-@keyframes via-entra { from { opacity: 0; transform: translateY(1.25rem); } }
-@keyframes via-lato { from { transform: translateX(var(--lato)); } }
+.testata { background: linear-gradient(#ffffff0a, transparent), var(--sg-bg); box-shadow: 0 1px 0 #ffffff17, 0 10px 24px -14px #000; }
 
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
@@ -1016,5 +1000,4 @@ li[data-migliore] .campo-targa :is(strong, b) { color: #1d0c03; }
 @media (prefers-reduced-motion: reduce) {
   .intro { display: none !important; }
   .scena *, .menu, .menu *, .menu::backdrop, .lunetta, .lunetta-velo, .lunetta-fine, .barra *, .palla-vuoto, .art *, .pannello * { animation: none !important; transition-duration: 1ms !important; transition-delay: 0ms !important; }
-  ::view-transition-old(*), ::view-transition-new(*), ::view-transition-group(*) { animation-duration: 0s !important; animation-delay: 0s !important; }
 }

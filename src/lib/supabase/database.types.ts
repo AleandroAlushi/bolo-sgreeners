@@ -718,14 +718,14 @@ isOneToOne: false
                     ]
                 },"live_games": {
                   Row: {
-                    "chat_open": boolean,"clock_remaining": number,"clock_running": boolean,"clock_updated_at": string,"created_at": string,"created_by": string | null,"finished_at": string | null,"id": string,"match_id": string,"opponent_name": string | null,"period": number,"period_seconds": number,"periods": number,"roster": Json,"stats_released_at": string | null,"status": string,"updated_at": string
+                    "chat_open": boolean,"clock_remaining": number,"clock_running": boolean,"clock_updated_at": string,"created_at": string,"created_by": string | null,"finished_at": string | null,"id": string,"match_id": string,"opponent_name": string | null,"period": number,"period_seconds": number,"periods": number,"roster": Json,"status": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "chat_open"?: boolean,"clock_remaining"?: number,"clock_running"?: boolean,"clock_updated_at"?: string,"created_at"?: string,"created_by"?: string | null,"finished_at"?: string | null,"id"?: string,"match_id": string,"opponent_name"?: string | null,"period"?: number,"period_seconds"?: number,"periods"?: number,"roster"?: Json,"stats_released_at"?: string | null,"status"?: string,"updated_at"?: string
+                    "chat_open"?: boolean,"clock_remaining"?: number,"clock_running"?: boolean,"clock_updated_at"?: string,"created_at"?: string,"created_by"?: string | null,"finished_at"?: string | null,"id"?: string,"match_id": string,"opponent_name"?: string | null,"period"?: number,"period_seconds"?: number,"periods"?: number,"roster"?: Json,"status"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "chat_open"?: boolean,"clock_remaining"?: number,"clock_running"?: boolean,"clock_updated_at"?: string,"created_at"?: string,"created_by"?: string | null,"finished_at"?: string | null,"id"?: string,"match_id"?: string,"opponent_name"?: string | null,"period"?: number,"period_seconds"?: number,"periods"?: number,"roster"?: Json,"stats_released_at"?: string | null,"status"?: string,"updated_at"?: string
+                    "chat_open"?: boolean,"clock_remaining"?: number,"clock_running"?: boolean,"clock_updated_at"?: string,"created_at"?: string,"created_by"?: string | null,"finished_at"?: string | null,"id"?: string,"match_id"?: string,"opponent_name"?: string | null,"period"?: number,"period_seconds"?: number,"periods"?: number,"roster"?: Json,"status"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     ]
@@ -1247,24 +1247,6 @@ isOneToOne: true
 { Args: { "p_game": string,"p_open": boolean }; Returns: undefined
                            },
 "is_team_member":
-{ Args: Record<PropertyKey, never>; Returns: boolean
-                           },
-"set_stats_password":
-{ Args: { "pw": string }; Returns: undefined
-                           },
-"check_stats_password":
-{ Args: { "pw": string }; Returns: boolean
-                           },
-"check_stats_token":
-{ Args: { "token": string }; Returns: boolean
-                           },
-"release_stats":
-{ Args: { "pw": string }; Returns: number
-                           },
-"stats_unlock_token":
-{ Args: { "pw": string }; Returns: string | null
-                           },
-"stats_password_is_set":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            }
           }

@@ -46,14 +46,37 @@ export function setVideosStopped(stopped: boolean) {
   window.dispatchEvent(new Event(EVENT));
 }
 
-export function LoopVideo(props: Omit<VideoHTMLAttributes<HTMLVideoElement>, "autoPlay" | "loop" | "muted">) {
+/**
+ * Il video si scarica e parte solo quando si vede (prima c'è il poster), e lasciando la pagina libera la
+ * memoria: con tutte le figurine in moto insieme l'iPhone chiudeva la pagina e la ricaricava.
+ */
+export function LoopVideo({ src, ...props }: Omit<VideoHTMLAttributes<HTMLVideoElement>, "autoPlay" | "loop" | "muted" | "preload" | "src"> & { src: string }) {
   const ref = useRef<HTMLVideoElement>(null);
   const stopped = useVideosStopped();
   useEffect(() => {
     const v = ref.current;
     if (!v) return;
-    if (stopped) v.pause();
-    else void v.play().catch(() => {});
-  }, [stopped]);
-  return <video ref={ref} autoPlay muted loop playsInline aria-hidden {...props} />;
+    if (stopped) return v.pause();
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) return v.pause();
+        if (!v.hasAttribute("src")) v.src = src;
+        v.muted = true;
+        void v.play().catch(() => {});
+      },
+      { rootMargin: "60px 0px" },
+    );
+    io.observe(v);
+    return () => io.disconnect();
+  }, [stopped, src]);
+  useEffect(() => {
+    const v = ref.current;
+    return () => {
+      if (!v?.hasAttribute("src")) return;
+      v.pause();
+      v.removeAttribute("src");
+      v.load();
+    };
+  }, [src]);
+  return <video ref={ref} muted loop playsInline preload="none" aria-hidden {...props} />;
 }

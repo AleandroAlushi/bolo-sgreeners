@@ -6,7 +6,6 @@ import { Countdown } from "@/components/scene/countdown";
 import { sceneGames } from "@/components/scene/games";
 import { SeasonBridge } from "@/components/scene/season-bridge";
 import { LeaderList } from "@/components/stats";
-import { StatsGate } from "@/components/stats-lock";
 import { EmptyState, MoreLink, SectionTitle } from "@/components/ui";
 import { dbReady, getToday } from "@/lib/data/core";
 import { getSeasonMatches, lastAndNext } from "@/lib/data/matches";
@@ -151,9 +150,7 @@ export default async function HomePage() {
       {leaderDefs.length > 0 && matchRows.length > 0 && (
         <section>
           <SectionTitle action={<MoreLink href={`${base}/statistiche`}>Tutte</MoreLink>}>I migliori</SectionTitle>
-          <StatsGate>
-            <LeaderList defs={leaderDefs} rows={matchRows} players={stats.players} name="home" busts={5} />
-          </StatsGate>
+          <LeaderList defs={leaderDefs} rows={matchRows} players={stats.players} name="home" busts={5} />
         </section>
       )}
 

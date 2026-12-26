@@ -70,7 +70,7 @@ async function LeagueMatch({ params }: { params: Promise<{ stagione: string; par
     <div className="space-y-10">
       <div className="space-y-8">
         <div className="insegna-sopra">
-          <Link href={`/stagioni/${season.slug}/giornate#${roundKey(m)}`} transitionTypes={["indietro"]} className="insegna-torna">
+          <Link href={`/stagioni/${season.slug}/giornate#${roundKey(m)}`} data-verso="indietro" className="insegna-torna">
             ← {label}
           </Link>
           <h1 className="sr-only">

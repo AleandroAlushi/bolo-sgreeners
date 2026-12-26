@@ -15,7 +15,6 @@ import { Icona } from "@/components/scene/icona";
 import { jerseyName } from "@/components/scene/jersey";
 import { Scoreboard } from "@/components/scene/scoreboard";
 import { BoxScore, TeamComparison } from "@/components/stats";
-import { StatsGate } from "@/components/stats-lock";
 import { Notice, SectionTitle } from "@/components/ui";
 import { getMatchDetail, getMatchFlow, getSeasonMatches, type MatchView, type PlayerGameLine } from "@/lib/data/matches";
 import { ScoreFlowChart } from "@/components/score-flow";
@@ -120,7 +119,7 @@ async function MatchContent({ params }: { params: Promise<{ id: string }> }) {
   return (
     <div className="space-y-8">
       <div className="insegna">
-        <Link href={`/stagioni/${m.season_slug}/calendario`} transitionTypes={["indietro"]} className="insegna-torna">
+        <Link href={`/stagioni/${m.season_slug}/calendario`} data-verso="indietro" className="insegna-torna">
           ← Calendario
         </Link>
         <h1 className="sr-only">
@@ -183,18 +182,15 @@ async function MatchContent({ params }: { params: Promise<{ id: string }> }) {
 
       {m.notes && <Notice>{m.notes}</Notice>}
 
-      {/* statistiche bloccate dopo la partita finché non si sbloccano per tutti (components/stats-lock.tsx) */}
       {mvp && (
-        <StatsGate matchId={m.id!} quiet>
-          <Link href={`/giocatori/${mvp.player_slug}`} className="migliore pannello press">
-            <Icona name="coppa" size={84} />
-            <span>
-              MVP della partita
-              <b className="display">{mvp.player_name}</b>
-              {[mvp.points !== null && `${mvp.points} punti`, mvp.reb !== null && `${mvp.reb} rimbalzi`, mvp.ast !== null && `${mvp.ast} assist`].filter(Boolean).join(", ")}
-            </span>
-          </Link>
-        </StatsGate>
+        <Link href={`/giocatori/${mvp.player_slug}`} className="migliore pannello press">
+          <Icona name="coppa" size={84} />
+          <span>
+            MVP della partita
+            <b className="display">{mvp.player_name}</b>
+            {[mvp.points !== null && `${mvp.points} punti`, mvp.reb !== null && `${mvp.reb} rimbalzi`, mvp.ast !== null && `${mvp.ast} assist`].filter(Boolean).join(", ")}
+          </span>
+        </Link>
       )}
 
       {periods.length > 0 && (
@@ -217,37 +213,33 @@ async function MatchContent({ params }: { params: Promise<{ id: string }> }) {
       )}
 
       {ownLines.length > 0 && (
-        <StatsGate matchId={m.id!}>
-          <div className="space-y-12">
-          {lineups.length > 0 && (
-            <section>
-              <SectionTitle>I top 5</SectionTitle>
-              {/* a metà pagina la stanza non si vede più: il campo ha la sua finestra sul palazzetto */}
-              <div className="finestra">
-                <Room />
-                <Court lineups={lineups} />
-              </div>
-            </section>
-          )}
+        <div className="space-y-12">
+        {lineups.length > 0 && (
           <section>
-            <SectionTitle eyebrow="Bolo Sgreeners">Box score</SectionTitle>
-            <div className="pannello">
-              <BoxScore lines={ownLines} teamTotals={ownStats} />
+            <SectionTitle>I top 5</SectionTitle>
+            {/* a metà pagina la stanza non si vede più: il campo ha la sua finestra sul palazzetto */}
+            <div className="finestra">
+              <Room />
+              <Court lineups={lineups} />
             </div>
           </section>
+        )}
+        <section>
+          <SectionTitle eyebrow="Bolo Sgreeners">Box score</SectionTitle>
+          <div className="pannello">
+            <BoxScore lines={ownLines} teamTotals={ownStats} />
           </div>
-        </StatsGate>
+        </section>
+        </div>
       )}
 
       {ownStats && oppStats && (
-        <StatsGate matchId={m.id!} quiet>
-          <section>
-            <SectionTitle>Statistiche di squadra</SectionTitle>
-              <div className="pannello">
-                <TeamComparison own={ownStats} opponent={oppStats} ownName="Sgreeners" opponentName={m.opponent_name ?? "Avversari"} />
-              </div>
-          </section>
-        </StatsGate>
+        <section>
+          <SectionTitle>Statistiche di squadra</SectionTitle>
+            <div className="pannello">
+              <TeamComparison own={ownStats} opponent={oppStats} ownName="Sgreeners" opponentName={m.opponent_name ?? "Avversari"} />
+            </div>
+        </section>
       )}
 
       {played && ownLines.length === 0 && m.involves_own_team && (

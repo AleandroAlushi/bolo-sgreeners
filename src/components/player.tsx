@@ -1,6 +1,6 @@
 /** Componenti giocatore e staff: avatar, card del roster ("figurina"), card dello staff. */
 import Link from "next/link";
-import { ViewTransition, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { publicMediaUrl, videoPosterUrl } from "@/lib/media";
 import { LoopVideo } from "./loop-video";
 import { PhotoButton } from "./photo-viewer";
@@ -128,7 +128,6 @@ function Figurina({
   corner,
   badges,
   children,
-  morph,
 }: {
   photoUrl: string | null;
   /** video in loop della stagione: se c'è, prende il posto della foto */
@@ -137,8 +136,6 @@ function Figurina({
   corner?: ReactNode;
   badges?: ReactNode;
   children: ReactNode;
-  /** slug del giocatore: toccandolo, la foto si trasforma in quella del suo profilo */
-  morph?: string;
 }) {
   const media = (
     <>
@@ -147,7 +144,6 @@ function Figurina({
         <LoopVideo
           src={publicMediaUrl(videoPath)!}
           poster={videoPosterUrl(videoPath) ?? undefined}
-          preload="auto"
           className="absolute inset-0 h-full w-full object-cover object-[50%_30%] transition-transform duration-500 group-hover:scale-[1.03]"
         />
       ) : photoUrl ? (
@@ -168,13 +164,7 @@ function Figurina({
   );
   return (
     <>
-      {morph ? (
-        <ViewTransition name={`giocatore-${morph}`} share="via-foto" default="none">
-          <span className="absolute inset-0 overflow-hidden">{media}</span>
-        </ViewTransition>
-      ) : (
-        media
-      )}
+      {media}
       {/* velo in alto: numero e badge leggibili anche su foto chiare */}
       <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-1/3 bg-gradient-to-b from-black/35 to-transparent" />
       {corner && <span className="pointer-events-none absolute right-2 top-2 z-10">{corner}</span>}
@@ -232,7 +222,6 @@ export function RosterCard({
       className="figurina group relative block aspect-[4/5] overflow-hidden"
     >
       <Figurina
-        morph={slug}
         photoUrl={publicMediaUrl(photoPath)}
         videoPath={videoPath}
         initials={initialsOf(firstName, lastName)}

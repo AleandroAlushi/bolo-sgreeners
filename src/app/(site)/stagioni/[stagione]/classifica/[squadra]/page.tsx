@@ -77,7 +77,7 @@ async function Team({ params }: { params: Promise<{ stagione: string; squadra: s
   return (
     <div className="space-y-10">
       <header className="insegna-squadra">
-        <Link href={`/stagioni/${season.slug}/classifica`} transitionTypes={["indietro"]} className="insegna-torna">
+        <Link href={`/stagioni/${season.slug}/classifica`} data-verso="indietro" className="insegna-torna">
           ← Classifica
         </Link>
         <TeamBadge name={team.name} slug={team.slug} logo={team.logo_path} own={team.is_own_team} size={92} />
