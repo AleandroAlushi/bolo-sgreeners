@@ -20,7 +20,8 @@ const WEEKDAY_NAMES = ["lun", "mar", "mer", "gio", "ven", "sab", "dom"];
 const KIND: Record<CalKind, { label: string; bar: string }> = {
   match: { label: "Partita", bar: "bg-accent" },
   training: { label: "Allenamento", bar: "bg-secondary" },
-  paste: { label: "Paste", bar: "bg-gold" },
+  // un rosa che non è mai il colore del sito: le barrette restano distinte con tutte e tre le tinte
+  paste: { label: "Paste", bar: "bg-[#e6a0c8]" },
   birthday: { label: "Compleanno", bar: "bg-text" },
   break: { label: "Pausa", bar: "bg-muted" },
 };

@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AccountLink, AccountLinkView, TeamAreaLink, TeamAreaLinkView } from "@/components/account/account-link";
-import { ColourButton } from "@/components/colour-switch";
+import { ColourButton, ColourPicker, EffectsSwitch } from "@/components/colour-switch";
 import { CookieConsent, CookiePreferencesLink } from "@/components/cookie-consent";
 import { Room } from "@/components/scene/room";
 import { SideMenu } from "@/components/scene/side-menu";
@@ -85,6 +85,11 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
               </Link>
             ))}
           </nav>
+        </div>
+        {/* da computer e iPad il menu laterale non c'è: le stesse scelte stanno qui */}
+        <div className="piede-scelte mx-auto hidden max-w-6xl px-4 md:grid">
+          <ColourPicker />
+          <EffectsSwitch />
         </div>
         <div className="mx-auto flex max-w-6xl flex-wrap gap-x-4 gap-y-1 px-4 text-xs text-muted md:mt-2">
           <Link href="/privacy" className="hover:text-text">

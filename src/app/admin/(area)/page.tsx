@@ -51,7 +51,7 @@ export default async function AdminToday({ searchParams }: PageProps<"/admin">) 
               <span className="block font-medium text-[#abc7b8]">{g.status === "live" ? `Diretta in corso, ${g.period}° periodo` : "Diretta finita, da salvare"}</span>
             </span>
           </span>
-          <span className="font-bold text-[#ffa347]">Riprendi</span>
+          <span className="font-bold text-accent">Riprendi</span>
         </Link>
       ))}
 

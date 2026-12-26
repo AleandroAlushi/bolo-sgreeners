@@ -29,13 +29,18 @@ export function ColourButton() {
   const now = useColour();
   const next = COLOURS[(COLOURS.findIndex((c) => c.id === now) + 1) % COLOURS.length];
   return (
-    <button type="button" className="colore-tasto press" aria-label={`Colore del sito: ${now}. Passa a ${next.id}`} onClick={() => choose(next.id)}>
+    <>
+    <button type="button" className="colore-tasto press" aria-label={`Colore del sito: ${now}. Passa ${next.id[0] === "a" ? "ad" : "a"} ${next.id}`} onClick={() => choose(next.id)}>
       <span aria-hidden>
         {COLOURS.map((c) => (
           <i key={c.id} data-scelto={c.id === now ? "" : undefined} style={{ background: c.dot }} />
         ))}
       </span>
     </button>
+    <span className="sr-only" role="status">
+      Colore {now}
+    </span>
+    </>
   );
 }
 
