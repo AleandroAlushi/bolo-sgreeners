@@ -83,7 +83,9 @@ export function step(b: Ball, hits: Hit[]) {
   const before = b.p[1];
   b.v[1] -= G * DT;
   for (let k = 0; k < 3; k++) b.p[k] += b.v[k] * DT;
-  const [x, y, z] = b.p;
+  const x = b.p[0];
+  const y = b.p[1];
+  const z = b.p[2];
   const flat = Math.sqrt(x * x + z * z);
 
   // ferro: il punto più vicino di un cerchio
@@ -98,8 +100,8 @@ export function step(b: Ball, hits: Hit[]) {
       if (speed > 0.25) hits.push({ what: "ferro", speed });
     }
   }
-  // tabellone: una scatola sottile
-  {
+  // tabellone: una scatola sottile (i conti si fanno solo quando il pallone è lì vicino)
+  if (Math.abs(b.p[2] - BOARD.z) < 0.25 && b.p[1] > BOARD.y0 - 0.2 && b.p[1] < BOARD.y1 + 0.2 && Math.abs(b.p[0]) < BOARD.half + 0.2) {
     const q: V3 = [
       Math.max(-BOARD.half, Math.min(BOARD.half, b.p[0])),
       Math.max(BOARD.y0, Math.min(BOARD.y1, b.p[1])),
@@ -143,20 +145,15 @@ export function step(b: Ball, hits: Hit[]) {
     const speed = bounce(b, [0, 1, 0], b.v[1] < -0.5 ? 0.7 : 0, 0.985);
     if (speed > 0.5) hits.push({ what: "pavimento", speed });
   }
-  for (const [axis, at, way] of [
-    [2, GYM.back + 0.1, 1],
-    [2, GYM.front, -1],
-    [0, -GYM.side, 1],
-    [0, GYM.side, -1],
-  ] as const) {
-    if ((b.p[axis] - at) * way < BALL_R) {
-      b.p[axis] = at + way * BALL_R;
-      const n: V3 = [0, 0, 0];
-      n[axis] = way;
-      const speed = bounce(b, n, 0.6, 0.97);
-      if (speed > 0.5) hits.push({ what: "muro", speed });
-    }
-  }
+  if (b.p[2] < GYM.back + 0.1 + BALL_R) wall(b, hits, 2, GYM.back + 0.1, 1);
+  else if (b.p[2] > GYM.front - BALL_R) wall(b, hits, 2, GYM.front, -1);
+  if (b.p[0] < BALL_R - GYM.side) wall(b, hits, 0, -GYM.side, 1);
+  else if (b.p[0] > GYM.side - BALL_R) wall(b, hits, 0, GYM.side, -1);
+}
+function wall(b: Ball, hits: Hit[], axis: 0 | 2, at: number, way: 1 | -1) {
+  b.p[axis] = at + way * BALL_R;
+  const speed = bounce(b, axis === 0 ? [way, 0, 0] : [0, 0, way], 0.6, 0.97);
+  if (speed > 0.5) hits.push({ what: "muro", speed });
 }
 
 /** Lancio che passa per un punto all'altezza del ferro: un arco alto, come in un tiro vero. */
@@ -225,6 +222,8 @@ export function plan(from: V3, grade: Grade, error: number, d: Distance, rand: (
   const touch = grade === "buono" && rand() < 0.35 + near * 0.6;
   let spare: Plan | null = null;
   for (let i = 0; i < 90; i++) {
+    // il tiro parte adesso: se una traiettoria giusta c'è già, non si cerca oltre
+    if (spare && i > 14) break;
     let along = (rand() - 0.5) * 0.03;
     let side = (rand() - 0.5) * 0.03;
     if (grade === "buono") {

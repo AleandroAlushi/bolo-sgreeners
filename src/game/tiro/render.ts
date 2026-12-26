@@ -93,6 +93,7 @@ export class Renderer {
   /** risoluzione: scende da sola se il telefono non sta dietro */
   private quality = 2;
   private dead = false;
+  private warm = false;
   vp: M4 = I;
   loaded: Promise<void>;
 
@@ -431,6 +432,9 @@ export class Renderer {
     const halo: Flame[] =
       court.luci && !indoor ? [-7.32, 7.32].map((x) => ({ p: [x, 6.9, -3.3], v: [0, 0, 0], size: 1.5 + court.luci * 0.7, age: 0.35 + court.luci * 0.2, life: 1, seed: -1 })) : [];
     const flames = [...halo, ...f.flames];
+    // il primo disegno prova anche il fuoco (invisibile): se no il telefono lo prepara a metà partita, con uno scatto
+    if (!this.warm) flames.push({ p: view.look, v: [0, 0, 0], size: 0.01, age: 1, life: 1, seed: 0 });
+    this.warm = true;
     if (flames.length) {
       const n = Math.min(FLAMES, flames.length);
       for (let i = 0; i < n; i++) {
