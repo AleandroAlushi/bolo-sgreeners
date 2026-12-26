@@ -20,6 +20,10 @@ const PRINTED: Record<string, string> = {
   "filippo-corriere": "Speedy",
   "federico-hrvatin": "Chicco",
   "aleandro-alushi": "Alu",
+  // magliette dello staff
+  "francesco-cassanelli": "Cassa",
+  "cesare-betti": "Ceso",
+  "pietro-venturi": "Peppo",
 };
 export const jerseyName = (slug: string, lastName: string) => PRINTED[slug] ?? lastName;
 

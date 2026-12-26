@@ -248,34 +248,30 @@ function paintJersey(c: Ctx, p: ShirtPrint, cut: ShirtCut, font: string) {
   c.restore();
 }
 
-/** Il logo a colori sulla stoffa bianca: ogni linea ha solo un filo nero attorno, in mezzo si vede la maglietta. */
-function colorLogo(c: Ctx, logo: HTMLImageElement, x: number, y: number, wide: number) {
+/**
+ * Il logo stampato sulla stoffa bianca: linee piene senza contorno, con una sfumatura sola dall'alto in basso
+ * (azzurro, verde, arancio come i fianchi della divisa). I colori a macchie del logo sul bianco si confondono.
+ */
+function printLogo(c: Ctx, logo: HTMLImageElement, x: number, y: number, wide: number) {
   const tall = (wide * logo.naturalHeight) / logo.naturalWidth;
-  const pad = 12;
-  const lines = sheet(Math.ceil(wide) + pad * 2, Math.ceil(tall) + pad * 2);
-  const k = lines.getContext("2d")!;
+  const pad = 4;
+  const print = sheet(Math.ceil(wide) + pad * 2, Math.ceil(tall) + pad * 2);
+  const k = print.getContext("2d")!;
   // le linee sottili si ingrossano un filo, se no da lontano spariscono
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2;
-    k.drawImage(logo, pad + Math.cos(a) * 1.5, pad + Math.sin(a) * 1.5, wide, tall);
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    k.drawImage(logo, pad + Math.cos(a) * 0.9, pad + Math.sin(a) * 0.9, wide, tall);
   }
-  // i colori del logo sono pensati per il nero: sul bianco si fanno più pieni
-  const full = sheet(lines.width, lines.height);
-  const f = full.getContext("2d")!;
-  f.drawImage(lines, 0, 0);
-  f.globalCompositeOperation = "multiply";
-  f.drawImage(lines, 0, 0);
-  f.globalCompositeOperation = "destination-in";
-  f.drawImage(lines, 0, 0);
-  const black = sheet(lines.width, lines.height);
-  const b = black.getContext("2d")!;
-  b.drawImage(lines, 0, 0);
-  b.globalCompositeOperation = "source-in";
-  b.fillStyle = INK;
-  b.fillRect(0, 0, black.width, black.height);
-  const [x0, y0] = [x - wide / 2 - pad, y - pad];
-  for (let i = 0; i < 20; i++) c.drawImage(black, x0 + Math.cos((i / 20) * Math.PI * 2) * 2.6, y0 + Math.sin((i / 20) * Math.PI * 2) * 2.6);
-  c.drawImage(full, x0, y0);
+  const g = k.createLinearGradient(0, pad, 0, pad + tall);
+  g.addColorStop(0.04, "#2b8fc0");
+  g.addColorStop(0.34, "#2b8fc0");
+  g.addColorStop(0.56, "#3c9a2c");
+  g.addColorStop(0.68, "#3c9a2c");
+  g.addColorStop(0.86, ORANGE);
+  k.globalCompositeOperation = "source-in";
+  k.fillStyle = g;
+  k.fillRect(0, 0, print.width, print.height);
+  c.drawImage(print, x - wide / 2 - pad, y - pad);
 }
 
 function paintTee(c: Ctx, p: ShirtPrint, cut: ShirtCut, font: string, logo: HTMLImageElement | null) {
@@ -313,16 +309,16 @@ function paintTee(c: Ctx, p: ShirtPrint, cut: ShirtCut, font: string, logo: HTML
   }
   for (const d of [24, 33]) curve(c, () => { c.moveTo(214, 950 - d); c.bezierCurveTo(330, 966 - d, 750, 966 - d, 866, 950 - d); }, 1.8, "#a9a49a", [8, 6]);
 
-  // la stampa: logo, cognome e ruolo, uno sotto l'altro
-  if (logo) colorLogo(c, logo, w / 2, 176, 470);
-  // il cognome è quello delle maglie dei giocatori: arancio, filo nero, bordo azzurro
+  // la stampa: logo, soprannome e ruolo, uno sotto l'altro
+  if (logo) printLogo(c, logo, w / 2, 176, 470);
+  // il nome è come quello delle maglie dei giocatori: arancio, filo nero, bordo azzurro
   const spaced = (k: Ctx, text: string, size: number, gap: number, max: number, y: number) => {
     k.font = `700 ${size}px ${font}`;
     k.textAlign = "center";
     k.textBaseline = "alphabetic";
     const letters = [...text];
     const wide = letters.reduce((q, ch) => q + k.measureText(ch).width + gap, -gap);
-    // tutti alti uguale: i cognomi lunghi si stringono
+    // tutti alti uguale: i nomi lunghi si stringono
     const squeeze = Math.min(1, max / wide);
     let at = w / 2 - (wide * squeeze) / 2;
     for (const ch of letters) {
@@ -376,7 +372,7 @@ export async function shirtArt(p: ShirtPrint): Promise<HTMLCanvasElement> {
   const family = (name: string) => css.getPropertyValue(name).trim();
   // numeri e nomi hanno il carattere della divisa, qualunque sia quello dei titoli
   const kit = family("--font-maglia") || family("--font-display") || "sans-serif";
-  const [logo] = await Promise.all([p.kind === "maglietta" ? picture("/brand/logo.png") : null, document.fonts.load(`700 100px ${kit}`, "ABC123").catch(() => [])]);
+  const [logo] = await Promise.all([p.kind === "maglietta" ? picture("/brand/logo-grande.webp") : null, document.fonts.load(`700 100px ${kit}`, "ABC123").catch(() => [])]);
   const art = sheet(cut.w, cut.h);
   const c = art.getContext("2d")!;
   if (p.kind === "canotta") paintJersey(c, p, cut, kit);
