@@ -4,6 +4,7 @@ import { useRef, useSyncExternalStore } from "react";
 import { takesBrick } from "@/lib/domain/brick";
 import { jerseyRank } from "@/lib/domain/roster";
 import { publicMediaUrl } from "@/lib/media";
+import { SwapIcon } from "./done-button";
 import { setVideosStopped, useVideosStopped } from "./loop-video";
 import { LockedPlayer } from "./odyssey";
 import { PhotoButton, PhotoViewer } from "./photo-viewer";
@@ -62,7 +63,9 @@ export function RosterGrid({ items }: { items: RosterGridItem[] }) {
             <svg viewBox="0 0 24 24" aria-hidden><path d="M5 12a7 7 0 1 0 2.2-5.1M7 3v4.2h4.2" /></svg>
           </button>
           <button type="button" onClick={() => setVideosStopped(!stopped)} aria-pressed={stopped} aria-label={stopped ? "Fai muovere i video" : "Ferma i video"} title={stopped ? "Fai muovere i video" : "Ferma i video"}>
-            <svg viewBox="0 0 24 24" aria-hidden>{stopped ? <path d="M8 5.5v13l10-6.5z" className="fill-current" /> : <path d="M8.5 6v12M15.5 6v12" />}</svg>
+            <SwapIcon on={stopped} off={<svg viewBox="0 0 24 24"><path d="M8.5 6v12M15.5 6v12" /></svg>}>
+              <svg viewBox="0 0 24 24"><path d="M8 5.5v13l10-6.5z" className="fill-current" /></svg>
+            </SwapIcon>
           </button>
         </div>
       )}

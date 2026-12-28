@@ -416,6 +416,10 @@ main:has(.insegna-sopra), main:has(.insegna-squadra) { position: relative; }
 .linguette > :is(a, button) { position: relative; flex: none; min-height: 2.75rem; padding: 0.5rem 0 0.6rem; border-radius: 0; background: none; box-shadow: none; color: var(--sg-muted); font-size: 1.0625rem; font-weight: 700; line-height: 1.4; transition: color 180ms; }
 .linguette > :is(a, button)::after { content: ""; position: absolute; inset: auto 0 0.25rem; height: 4px; border-radius: 2px; background: var(--tinta-piena); transform: scaleX(0); transform-origin: 0 50%; transition: transform 380ms var(--ease-esce); }
 .linguette > :is([aria-pressed="true"], [aria-current="page"]) { color: var(--sg-text); }
+/* i numeri delle giornate: strette erano 14 pixel, larghe 44 si prendono al primo colpo */
+.linguette-numeri { gap: 0; margin-inline: -0.4rem; }
+.linguette-numeri > button { min-width: 2.75rem; text-align: center; }
+.linguette-numeri > button::after { inset-inline: 0.7rem; }
 .linguette > :is([aria-pressed="true"], [aria-current="page"])::after { transform: none; }
 .scena .linguette { padding-inline: 1rem; }
 .scena .linguette > :is(a, button) { color: color-mix(in srgb, var(--calce) 90%, transparent); text-shadow: 0 1px 4px var(--buio); }
@@ -656,6 +660,7 @@ li[data-migliore] .campo-targa :is(strong, b) { color: var(--tinta-ink); }
 .schede-assi > button { pointer-events: auto; --viva: color-mix(in srgb, var(--asse) 65%, #fff); position: relative; flex: 1 1 auto; padding: 0.1rem 0.4em 0; border-radius: 0.25rem; font-size: min(1.125rem, 4.7cqi); line-height: 1; letter-spacing: 0.02em; white-space: nowrap; color: #ffffffbf; background: linear-gradient(color-mix(in srgb, var(--asse) 26%, #04100b), color-mix(in srgb, var(--asse) 9%, #04100b) 60%, color-mix(in srgb, var(--asse) 20%, #04100b)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--asse) 42%, transparent), 0 4px 0 -1px color-mix(in srgb, var(--asse) 34%, #000); transition: transform 420ms cubic-bezier(0.3, 1.9, 0.5, 1), color 160ms, box-shadow 200ms; }
 /* l'asse scelta si alza e si accende */
 .schede-assi > [aria-selected="true"] { color: #fff; transform: translateY(-3px); background: linear-gradient(color-mix(in srgb, var(--asse) 82%, #04100b), color-mix(in srgb, var(--asse) 48%, #04100b) 58%, color-mix(in srgb, var(--asse) 72%, #04100b)); box-shadow: inset 0 0 0 1px var(--viva), inset 0 1px 0 #ffffffa6, 0 5px 0 -1px color-mix(in srgb, var(--asse) 68%, #000), 0 12px 20px -8px var(--asse); }
+.schede-assi > button::before { content: ""; position: absolute; inset: -0.2rem -0.15rem; }
 .schede-assi > button:active { transform: translateY(2px); transition-duration: 80ms; }
 .scheda { display: grid; gap: 1.75rem; grid-template-columns: minmax(0, 1fr); padding-top: 1.5rem; animation: scheda-entra 260ms var(--ease-esce) both; }
 .scheda[data-verso] { --da: -1.25rem; }
@@ -1115,6 +1120,50 @@ li[data-migliore] .campo-targa :is(strong, b) { color: var(--tinta-ink); }
 .asse-vinta, .asse-persa { position: relative; flex: 1 1 0; height: 1.5rem; margin-top: var(--giu); border-radius: 2px; transform: skewX(-16deg); background: url("/scene/legno.webp") 0 0 / 220px, #f07a10; background-blend-mode: hard-light; box-shadow: inset 0 1px 0 #fff6, inset 0 -5px 0 #0005, 0 6px 7px -2px #000a; }
 .asse-persa { top: 9px; background-color: #d9d4c6; }
 
+/* ---------- conferme (done-button.tsx) ---------- */
+/* due icone nello stesso posto: sfumano, con un filo di sfocato che nasconde il cambio */
+.scambio { display: inline-grid; flex: none; place-items: center; }
+.scambio > span { grid-area: 1 / 1; display: grid; place-items: center; transition: opacity 160ms ease, transform 220ms var(--ease-esce), filter 160ms ease; }
+.scambio:not([data-on]) > span:last-child, .scambio[data-on] > span:first-child { opacity: 0; transform: scale(0.6); filter: blur(3px); }
+.spunta { flex: none; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.spunta path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.conferma { position: relative; }
+.conferma-testi { display: inline-grid; place-items: center; }
+.conferma-testi > span { grid-area: 1 / 1; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; white-space: nowrap; transition: opacity 160ms ease, filter 160ms ease; }
+.conferma:not([data-fatto]) .conferma-testi > span:last-child, .conferma[data-fatto] .conferma-testi > span:first-child { opacity: 0; filter: blur(3px); }
+.conferma[data-fatto] .spunta path { stroke-dashoffset: 0; transition: stroke-dashoffset 260ms 90ms var(--ease-esce); }
+/* un battito solo: il pulsante si gonfia appena e un alone parte dal bordo */
+.conferma[data-fatto] { animation: conferma-battito 380ms var(--ease-esce); }
+.conferma[data-fatto]:not(.bottone) { color: var(--sg-win); border-color: color-mix(in srgb, var(--sg-win) 60%, transparent); }
+.conferma::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; box-shadow: 0 0 0 2px var(--sg-win); }
+.conferma[data-fatto]::after { animation: conferma-alone 620ms 60ms var(--ease-esce); }
+@keyframes conferma-battito { 35% { transform: scale(1.045); } }
+@keyframes conferma-alone { from { opacity: 0.9; transform: scale(1); } to { opacity: 0; transform: scale(1.14, 1.4); } }
+/* zona da toccare di almeno 44 px attorno a un comando piccolo, senza spostare niente */
+.tocco { position: relative; }
+.tocco::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 2.75rem); height: max(100%, 2.75rem); transform: translate(-50%, -50%); }
+
+/* ---------- foto a schermo intero (photo-viewer.tsx): posizione, ritaglio e sfondo li scrive photo-flight.ts a ogni fotogramma, niente transizioni qui ---------- */
+.visore { position: fixed; inset: 0; z-index: 300; overflow: hidden; touch-action: pinch-zoom; cursor: zoom-out; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.visore-velo { position: absolute; inset: 0; background: #030a07f7; opacity: 0; }
+.visore-fila, .visore-posto { position: absolute; inset: 0; }
+.visore-posto { width: 100%; }
+.visore-foto { position: absolute; overflow: hidden; border-radius: 1rem; cursor: grab; will-change: transform; }
+.visore-foto:active { cursor: grabbing; }
+.visore-foto > :is(img, video) { display: block; width: 100%; height: 100%; object-fit: cover; background-size: 100% 100%; -webkit-user-drag: none; -webkit-touch-callout: default; }
+.visore-mattone { position: absolute; inset: 0; cursor: default; animation: visore-entra 200ms ease-out; }
+@keyframes visore-entra { from { opacity: 0; } }
+.visore-comandi { position: absolute; inset: 0; pointer-events: none; color: #fff; opacity: 0; }
+.visore-comandi p { position: absolute; inset-inline: 1rem; padding-top: 0.85rem; text-align: center; text-wrap: balance; font-size: 0.9375rem; font-weight: 600; color: #ffffffd9; }
+.visore-comandi button { position: absolute; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; background: #ffffff1f; pointer-events: auto; cursor: pointer; transition: transform 140ms var(--ease-esce), background-color 160ms, opacity 160ms; }
+.visore-comandi button:active { transform: scale(0.94); }
+.visore-comandi button:disabled { opacity: 0; pointer-events: none; }
+.visore-comandi svg { width: 1.375rem; height: 1.375rem; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.visore-chiudi { right: 1rem; top: max(1rem, env(safe-area-inset-top)); }
+.visore-prima { left: 0.5rem; top: calc(50% - 1.375rem); }
+.visore-dopo { right: 0.5rem; top: calc(50% - 1.375rem); }
+@media (hover: hover) and (pointer: fine) { .visore-comandi button:hover { background: #ffffff38; } }
+
 /* ---------- il mattone in testa ad Alu (brick-drop.tsx): sorpresa dentro la caricatura aperta in grande ---------- */
 /* l'altezza lascia sempre spazio sopra la testa per la corda e per il fumetto */
 .mattone-palco { --w: min(100vw - 2rem, max(10.5rem, (100dvh - 21rem) * 0.8), 26rem); position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; overflow: hidden; padding-bottom: max(1rem, env(safe-area-inset-bottom)); touch-action: none; -webkit-user-select: none; user-select: none; color: #fff; background: radial-gradient(80% 46% at 50% 24%, #0000, #020a07b3 78%, #020a07e6), linear-gradient(#020a0733, #020a07a6 60%, #020a07f2), var(--img-muro) 50% 0 / 40rem auto #020a07; }
@@ -1168,6 +1217,8 @@ li[data-migliore] .campo-targa :is(strong, b) { color: var(--tinta-ink); }
 
 @media (prefers-reduced-motion: reduce) {
   .intro { display: none !important; }
+  .conferma[data-fatto], .conferma[data-fatto]::after { animation: none !important; }
+  .scambio > span { transform: none !important; }
   .scena *, .menu, .menu *, .menu::backdrop, .lunetta, .lunetta-velo, .lunetta-fine, .barra *, .palla-vuoto, .art *, .pannello *, .mattoncino, .mattone-fumetto { animation: none !important; transition-duration: 1ms !important; transition-delay: 0ms !important; }
 }
 

@@ -199,6 +199,20 @@ Mai un quadrato dentro un cerchio bianco. I ritagli sono in `public/scene/stemmi
 stemma ha la sua riga; gli originali su Supabase non si toccano (li usano le grafiche Instagram). **Una squadra nuova, o che cambia stemma,**
 si vede intera su bianco finché non si aggiunge la sua riga e si rilancia lo script.
 
+### Foto in grande, conferme, zone da toccare
+
+Dal reel dei dieci consigli scelto dall'utente (28/12/2026).
+
+- **Foto a schermo intero** (`photo-viewer.tsx`, geometria e molle in `photo-flight.ts`): la foto parte dal suo posto nella pagina,
+  anche da un tondino o da una lama inclinata, e ci torna. Finché il dito è giù lo segue esattamente; quando si alza finisce una
+  molla con la sua velocità. Di lato si cambia foto, all'ultima tira l'elastico; in giù si chiude. Tutto dipende da un numero solo
+  (0 = al suo posto, 1 = aperta), quindi si può riprendere a metà. **Niente `ViewTransition`** e niente `overflow: hidden` su `body`
+  (faceva sparire la barra in alto).
+- **`DoneButton`** (`done-button.tsx`) per le azioni di ogni tanto: copiare, condividere, salvare, attivare. La scritta cambia, la
+  spunta si disegna, il pulsante pulsa una volta. Non usarlo per quello che si tocca di continuo. `SwapIcon` fa sfumare
+  un'icona nell'altra (ferma e avvia i video).
+- **Almeno 44 pixel da toccare:** se il comando deve restare piccolo c'è la classe `.tocco`, che allarga la zona senza spostare niente.
+
 ### Immagini generate
 
 `scripts/scene/`: `render.mts` (pallone, maglia, canestro), `icons.mts` (icone), `menu.mts` (menu),

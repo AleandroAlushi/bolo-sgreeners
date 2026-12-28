@@ -99,7 +99,7 @@ export function CookieConsent() {
           type="button"
           onClick={() => choose(false)}
           aria-label="Chiudi e rifiuta"
-          className="absolute right-1.5 top-1.5 flex h-10 w-10 items-center justify-center rounded-full text-lg text-muted hover:bg-surface-2 hover:text-text"
+          className="absolute right-1.5 top-1.5 flex h-11 w-11 items-center justify-center rounded-full text-lg text-muted hover:bg-surface-2 hover:text-text"
         >
           ×
         </button>
@@ -117,14 +117,14 @@ export function CookieConsent() {
           <button
             type="button"
             onClick={() => choose(false)}
-            className="press rounded-full border border-border py-2.5 text-sm font-semibold hover:bg-surface-2"
+            className="press rounded-full border border-border min-h-11 text-sm font-semibold hover:bg-surface-2"
           >
             Rifiuta
           </button>
           <button
             type="button"
             onClick={() => choose(true)}
-            className="press rounded-full border border-border py-2.5 text-sm font-semibold hover:bg-surface-2"
+            className="press rounded-full border border-border min-h-11 text-sm font-semibold hover:bg-surface-2"
           >
             Accetta
           </button>

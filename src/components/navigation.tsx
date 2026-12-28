@@ -174,7 +174,7 @@ export function SeasonSelector({ seasons, current }: { seasons: { slug: string; 
         onChange={(e) =>
           router.push(e.target.value === ALL_TIME ? "/statistiche" : `/stagioni/${e.target.value}${section ? `/${section}` : ""}`)
         }
-        className="display appearance-none border-b-[3px] border-accent bg-transparent py-1 pl-1 pr-7 text-3xl leading-none text-text focus:border-primary focus:outline-none"
+        className="display appearance-none border-b-[3px] border-accent bg-transparent pb-1 pt-2 pl-1 pr-7 text-3xl leading-none text-text focus:border-primary focus:outline-none"
       >
         {seasons.map((s) => (
           <option key={s.slug} value={s.slug}>

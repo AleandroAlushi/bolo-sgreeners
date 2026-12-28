@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
+import { DoneButton, useDone } from "./done-button";
 import { IconDownload, IconShare } from "./icons";
 
 /**
@@ -9,6 +10,9 @@ import { IconDownload, IconShare } from "./icons";
  */
 export function PasteShare({ message }: { message: string }) {
   const [status, setStatus] = useState<string | null>(null);
+  const [sent, showSent] = useDone();
+  const [saved, showSaved] = useDone();
+  const [copied, showCopied] = useDone();
   const canShare = useSyncExternalStore(
     () => () => {},
     () => typeof navigator.share === "function",
@@ -21,7 +25,8 @@ export function PasteShare({ message }: { message: string }) {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(message);
-      flash("Messaggio copiato ✓");
+      showCopied();
+      flash("Messaggio copiato");
     } catch {
       flash("Non riesco a copiare: usa WhatsApp");
     }
@@ -30,6 +35,7 @@ export function PasteShare({ message }: { message: string }) {
     if (!canShare) return void window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, "_blank", "noreferrer");
     try {
       await navigator.share({ text: message });
+      showSent();
     } catch (e) {
       if (!(e instanceof DOMException && e.name === "AbortError")) void copy();
     }
@@ -43,6 +49,7 @@ export function PasteShare({ message }: { message: string }) {
       if (canShare && navigator.canShare?.({ files: [file] })) {
         setStatus(null);
         await navigator.share({ files: [file] });
+        showSaved();
         return;
       }
       // sul computer: si scarica
@@ -52,7 +59,8 @@ export function PasteShare({ message }: { message: string }) {
       a.download = file.name;
       a.click();
       URL.revokeObjectURL(url);
-      flash("Immagine scaricata ✓");
+      showSaved();
+      flash("Immagine scaricata");
     } catch (e) {
       if (e instanceof DOMException && e.name === "AbortError") return setStatus(null);
       flash("Immagine non disponibile, riprova");
@@ -60,7 +68,7 @@ export function PasteShare({ message }: { message: string }) {
   };
 
   const btn =
-    "inline-flex items-center gap-2 rounded-full border border-border bg-surface/60 px-4 py-2 text-sm font-semibold transition-colors hover:border-primary/60 hover:text-primary";
+    "inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-surface/60 px-4 py-2 text-sm font-semibold transition-colors hover:border-primary/60 hover:text-primary";
   return (
     <div className="foglio space-y-3 p-4">
       <div>
@@ -68,16 +76,16 @@ export function PasteShare({ message }: { message: string }) {
         <p className="text-sm text-muted">Il messaggio con tutte le date, oppure l&apos;immagine da mettere su WhatsApp.</p>
       </div>
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={shareText} className={btn}>
-          <IconShare size={16} /> Messaggio
-        </button>
-        <button type="button" onClick={shareImage} className={btn}>
-          <IconDownload size={16} /> Immagine
-        </button>
+        <DoneButton done={sent} doneLabel="Inviato" icon={<IconShare size={16} />} onClick={shareText} className={btn}>
+          Messaggio
+        </DoneButton>
+        <DoneButton done={saved} doneLabel="Fatto" icon={<IconDownload size={16} />} onClick={shareImage} className={btn}>
+          Immagine
+        </DoneButton>
         {!canShare && (
-          <button type="button" onClick={copy} className={btn}>
+          <DoneButton done={copied} doneLabel="Copiato" quiet onClick={copy} className={btn}>
             Copia il testo
-          </button>
+          </DoneButton>
         )}
       </div>
       {status && <p className="text-sm text-primary" aria-live="polite">{status}</p>}

@@ -29,7 +29,7 @@ export function SectionTitle({ children, action, eyebrow, icon }: { children: Re
 
 export function MoreLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <Link href={href} className="inline-flex items-center gap-0.5 text-sm font-semibold text-primary hover:underline">
+    <Link href={href} className="tocco inline-flex items-center gap-0.5 text-sm font-semibold text-primary hover:underline">
       {children}
       <IconChevronRight size={16} />
     </Link>

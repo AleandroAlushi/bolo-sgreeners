@@ -123,7 +123,7 @@ export function SortableTable({
           <button
             type="button"
             onClick={() => setInfoKey(null)}
-            className="-mr-1 shrink-0 rounded-full px-1.5 text-lg leading-none text-muted hover:text-text"
+            className="tocco -mr-1 shrink-0 rounded-full px-1.5 text-lg leading-none text-muted hover:text-text"
             aria-label="Chiudi"
           >
             ×
@@ -163,7 +163,8 @@ export function SortableTable({
                         )
                       }
                       className={cx(
-                        "relative inline-flex items-center whitespace-nowrap hover:text-primary",
+                        // si tocca tutta la cella dell'intestazione, non solo la sigla
+                        "relative inline-flex items-center whitespace-nowrap before:absolute before:-inset-x-2 before:-inset-y-3 before:content-[''] hover:text-primary",
                         active && "text-primary",
                       )}
                       title={`Ordina per ${c.title.toLowerCase()}`}
@@ -186,7 +187,7 @@ export function SortableTable({
                           setInfoKey(infoKey === c.key ? null : c.key)
                         }
                         className={cx(
-                          "absolute left-full ml-1 inline-flex h-5 w-5 items-center justify-center rounded-full border after:absolute after:-inset-1.5 after:content-[''] text-[0.8125rem] font-bold normal-case leading-none",
+                          "absolute left-full ml-1 inline-flex h-5 w-5 items-center justify-center rounded-full border after:absolute after:-inset-y-3 after:-left-1 after:-right-3 after:content-[''] text-[0.8125rem] font-bold normal-case leading-none",
                           infoKey === c.key
                             ? "border-primary bg-primary text-primary-ink"
                             : "border-muted/60 text-muted hover:border-primary hover:text-primary",

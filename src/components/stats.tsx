@@ -453,7 +453,7 @@ export function TotalsTable({
         head: (
           <>
             {r.href ? (
-              <Link href={r.href} className="block truncate font-semibold hover:text-primary">
+              <Link href={r.href} className="-my-2.5 block truncate py-2.5 font-semibold hover:text-primary">
                 {r.label}
               </Link>
             ) : (

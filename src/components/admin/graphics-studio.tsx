@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
+import { DoneButton, useDone } from "../done-button";
 import { uploadGraphicPhoto } from "@/lib/admin/actions";
 import { cutoutPerson } from "@/lib/graphics/cutout";
 import { publicMediaUrl } from "@/lib/media";
@@ -139,7 +140,7 @@ function Shot({ src, file, label, story = false }: { src: string; file: string; 
 
 function CaptionBox({ text }: { text: string }) {
   const [value, setValue] = useState(text);
-  const [copied, setCopied] = useState(false);
+  const [copied, showCopied] = useDone();
   return (
     <div className="space-y-2">
       <textarea
@@ -148,17 +149,17 @@ function CaptionBox({ text }: { text: string }) {
         rows={Math.min(10, value.split("\n").length + 1)}
         className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm leading-relaxed"
       />
-      <button
-        type="button"
+      <DoneButton
+        done={copied}
+        doneLabel="Copiata"
         onClick={async () => {
           await navigator.clipboard.writeText(value);
-          setCopied(true);
-          setTimeout(() => setCopied(false), 1500);
+          showCopied();
         }}
         className="tasto-piccolo"
       >
-        {copied ? "Copiata ✓" : "Copia didascalia"}
-      </button>
+        Copia didascalia
+      </DoneButton>
     </div>
   );
 }

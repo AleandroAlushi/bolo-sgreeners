@@ -3,6 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { sendFeedback } from "@/lib/feedback/actions";
+import { DoneButton, useDone } from "./done-button";
 import { cx } from "./ui";
 
 const KINDS = [
@@ -19,11 +20,14 @@ export function FeedbackForm() {
   const from = useSearchParams().get("da");
   const [kind, setKind] = useState<(typeof KINDS)[number]["value"]>("idea");
   const [state, action, pending] = useActionState(sendFeedback, null);
+  const [done, showDone] = useDone();
   const formRef = useRef<HTMLFormElement>(null);
   // dopo l'invio riuscito il form si svuota (dopo un errore no: si ritrova il testo scritto)
   useEffect(() => {
-    if (state?.ok) formRef.current?.reset();
-  }, [state]);
+    if (!state?.ok) return;
+    formRef.current?.reset();
+    showDone();
+  }, [state, showDone]);
 
   return (
     <form
@@ -79,9 +83,9 @@ export function FeedbackForm() {
         </label>
       </fieldset>
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={pending} className="press bottone bottone-corto disabled:opacity-50">
+        <DoneButton type="submit" done={done && !pending} doneLabel="Inviato" quiet disabled={pending} className="press bottone bottone-corto disabled:opacity-50">
           {pending ? "Invio…" : "Invia"}
-        </button>
+        </DoneButton>
         {state && (
           <p role="status" className={cx("text-sm", state.ok ? "text-win" : "text-loss")}>
             {state.message}
