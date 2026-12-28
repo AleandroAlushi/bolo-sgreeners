@@ -8,7 +8,7 @@ export function FullTable({ label, children }: { label: string; children: ReactN
   return (
     <>
       {!open && (
-        <button type="button" onClick={() => setOpen(true)} className="tasto-piccolo tasto-largo md:hidden">
+        <button type="button" onClick={() => setOpen(true)} className="tasto-piccolo tasto-largo min-h-11 md:hidden">
           {label}
         </button>
       )}

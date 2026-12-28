@@ -1,6 +1,6 @@
 /**
  * Le persone che rimettono su il banner della partita: giocatori e staff in 3D, con statura, corporatura,
- * viso, capelli e barba presi dalle loro foto (scripts/scene/persone, corpo di partenza MakeHuman, CC0).
+ * viso, capelli e barba misurati sulle loro foto (scripts/scene/persone, corpo di partenza MakeHuman, CC0).
  * Stessa scena e stessa luce del telo; ognuno fa ombra su di sé e sul parquet.
  *
  * I file si scaricano solo quando servono: si chiama `load` appena si sa chi viene.
@@ -45,8 +45,6 @@ interface Person extends Head {
   joints: number[];
   skin: V3;
   hair: V3;
-  brow: number;
-  beard: V3;
   iris: V3;
   shoes: [V3, V3];
   socks: V3;
@@ -75,9 +73,9 @@ const picture = async (name: string) => {
   await img.decode();
   return img;
 };
-let shared: Promise<[Pack<Common>, HTMLImageElement, HTMLImageElement, HTMLImageElement]> | null = null;
+let shared: Promise<[Pack<Common>, HTMLImageElement, HTMLImageElement]> | null = null;
 const common = () =>
-  (shared ??= Promise.all([read<Common>("corpo"), picture("pelle"), picture("viso"), picture("scarpe")]).catch((e) => {
+  (shared ??= Promise.all([read<Common>("corpo"), picture("pelle"), picture("scarpe")]).catch((e) => {
     shared = null;
     throw e;
   }));
@@ -107,7 +105,7 @@ float ombra(vec3 p,vec3 n,float largo){
 
 const CORPO = `${LUCE}${OMBRA}
 centroid in vec3 vP,vN,vO; centroid in vec2 vT,vL; out vec4 o;
-uniform int uMat; uniform float uVela,uSopra,uSeme; uniform vec3 uTinta,uCapelli,uBarba,uIride,uScarpa,uScarpa2,uCalza; uniform float uCiglia;
+uniform int uMat; uniform float uVela,uSopra,uSeme; uniform vec3 uTinta,uIride,uScarpa,uScarpa2,uCalza;
 uniform sampler2D uPelle,uViso,uDavanti,uDietro;
 vec3 lin(vec3 c){ return pow(c,vec3(2.2)); }
 void main(){
@@ -116,25 +114,23 @@ void main(){
   vec3 sole=vec3(2.5,2.28,1.95), c; float spec=0.;
   if(uMat==0){ // pelle: la luce entra e sfuma verso il rosso dove comincia l'ombra
     vec2 st=vec2(vT.x,1.-vT.y); b=lin(texture(uPelle,st).rgb)/vec3(.80,.47,.31)*lin(uTinta);
-    b=mix(vec3(dot(b,vec3(.3,.6,.1))),b,.96);
+    // il viso di ognuno, misurato e dipinto da volti.py: sopracciglia, barba, labbra, attaccatura dei capelli
     vec2 q=(vT-vec2(.632,.14))/vec2(.368,.68); float lucido=1.;
     if(q.x>0.&&q.y>0.&&q.y<1.){
-      vec2 z=vec2(q.x*.5,1.-q.y); vec3 m1=texture(uViso,z).rgb, m2=texture(uViso,z+vec2(.5,0.)).rgb;
-      float pelo=.55+.45*rum(vT*vec2(900.,1500.)), fitto=dot(m2,uBarba*vec3(1.35,1.,1.));
-      vec3 nero=lin(uCapelli);
-      b=mix(b,mix(nero*.75,b*.4,.28),clamp(fitto,0.,1.)*mix(.66,1.,clamp(fitto,0.,1.))*pelo);
-      b=mix(b,nero*.6,clamp(m1.r*2.3,0.,1.)*uCiglia*.95);
-      b=mix(b,nero*.2+b*.012,m1.g*.96); lucido=1.-m1.g*.8-.5*min(1.,fitto);
+      vec3 viso=lin(texture(uViso,vec2(q.x,1.-q.y)).rgb); float dentro=smoothstep(0.,.03,q.x)*smoothstep(0.,.03,q.y);
+      b=mix(b,viso,dentro); lucido=mix(1.,smoothstep(.1,.75,dot(viso,vec3(.3,.6,.1))/dot(lin(uTinta),vec3(.3,.6,.1))),dentro);
     }
-    vec3 giro=vec3(.30,.17,.12), dif=pow(max(vec3(0.),(d+giro)/(1.+giro)),vec3(1.35)); vec3 om=vec3(mix(s,1.,.1),s,s);
+    b=mix(vec3(dot(b,vec3(.3,.6,.1))),b,.86);
+    vec3 giro=vec3(.30,.225,.19), dif=pow(max(vec3(0.),(d+giro)/(1.+giro)),vec3(1.2)); vec3 om=vec3(mix(s,1.,.06),s,s);
     vec3 cavo=pow(vec3(luceVera),vec3(.8,1.1,1.25));
-    c=b*(dif*om*vec3(2.05,1.95,1.76)+ambiente(n)*vec3(.8,.86,.92)*cavo); c+=vec3(.5,.14,.07)*b*pow(bordo,2.5)*.3*s;
+    c=b*(dif*om*vec3(1.86,1.83,1.76)+(ambiente(n)*vec3(.86,1.,1.12)+vec3(.05,.06,.065))*cavo); c+=vec3(.4,.16,.1)*b*pow(bordo,2.5)*.2*s;
     spec=(pow(ha,14.)*.055+pow(ha,48.)*.075)*lucido*(.4+.6*rum(vT*240.));
     c+=vec3(1.,.95,.88)*spec*s*sole*.42;
   } else if(uMat==1){ // occhi
     vec3 q=normalize(vO); float a=acos(clamp(q.z,-1.,1.));
-    b=mix(vec3(.40,.36,.33),vec3(.34,.2,.17),smoothstep(.5,1.,a)); b=mix(lin(uIride)*(1.3-.7*smoothstep(.2,.42,a)),b,smoothstep(.40,.46,a)); b=mix(vec3(.004),b,smoothstep(.15,.2,a));
-    float palpebra=smoothstep(.55,-.15,q.y); c=b*(max(0.,d*.6+.4)*s*sole*.7+ambiente(n)*.6)*palpebra*.8+vec3(1.)*pow(max(dot(normalize(n+vec3(0.,.1,0.)),h),0.),120.)*.4;
+    b=mix(vec3(.50,.47,.44),vec3(.42,.27,.23),smoothstep(.55,1.05,a)); b=mix(lin(uIride)*(1.25-.75*smoothstep(.24,.44,a)),b,smoothstep(.41,.47,a)); b=mix(vec3(.004),b,smoothstep(.13,.18,a));
+    // la palpebra di sopra fa ombra sull'occhio
+    float palpebra=mix(.32,1.,smoothstep(.42,.02,q.y)); c=b*(max(0.,d*.45+.5)*mix(.55,1.,s)*sole*.62+ambiente(n)*.7)*palpebra+vec3(.9)*smoothstep(.985,.995,dot(q,normalize(vec3(-.16,.2,1.))))*.55;
   } else if(uMat==2){ // scarpe da ginnastica e calzini
     vec3 t=texture(uPelle,vec2(vT.x,1.-vT.y)).rgb; float nitido=t.r*2.; bool suola=vT.y>.71&&vT.x>.2; bool calza=vT.x>.775&&vT.y<.147;
     b=mix(lin(uScarpa2),lin(uScarpa),t.g)*mix(.62,1.12,t.b*1.2); if(suola) b=lin(vec3(.86,.84,.8))*.7;
@@ -211,6 +207,7 @@ interface Body {
   vao: WebGLVertexArrayObject;
   hair: { vao: WebGLVertexArrayObject; buffers: WebGLBuffer[]; count: number; centre: V3 };
   art: [WebGLTexture, WebGLTexture];
+  face: WebGLTexture;
   map: { fb: WebGLFramebuffer; tex: WebGLTexture };
   /** la memoria della scheda da liberare quando il posto passa a un altro */
   free: () => void;
@@ -243,12 +240,12 @@ export class People {
   async load(which: number, slug: string, clothes: Promise<Outfit>) {
     this.waiting[which] = true;
     try {
-      const [body, person, outfit] = await Promise.all([common(), read<Person>(slug), clothes]);
+      const [body, person, face, outfit] = await Promise.all([common(), read<Person>(slug), picture(slug), clothes]);
       if (this.dead || this.gl.isContextLost()) return;
       this.kit = await (this.setup ??= this.prepareKit(...body));
       if (this.dead || this.gl.isContextLost()) return;
       this.bodies[which]?.free();
-      this.bodies[which] = this.build(body[0], person, outfit);
+      this.bodies[which] = this.build(body[0], person, face, outfit);
     } catch (e) {
       console.warn("Persone del banner non disponibili", e);
     }
@@ -269,7 +266,7 @@ export class People {
   }
 
   /** quello che è uguale per tutti e due */
-  private async prepareKit(pack: Pack<Common>, skin: HTMLImageElement, face: HTMLImageElement, shoes: HTMLImageElement) {
+  private async prepareKit(pack: Pack<Common>, skin: HTMLImageElement, shoes: HTMLImageElement) {
     const { gl } = this;
     const buffer = (data: AllowSharedBufferSource, kind: number = gl.ARRAY_BUFFER) => {
       const b = gl.createBuffer()!;
@@ -292,13 +289,12 @@ export class People {
       light: buffer(both),
       quad: buffer(new Float32Array([0, 0, 1, 0, 0, 1, 1, 1])),
       skin: this.texture(skin),
-      face: this.texture(face),
       shoes: this.texture(shoes),
       parts: pack.head.parts,
     };
   }
 
-  private build(pack: Pack<Common>, person: Pack<Person>, outfit: Outfit): Body {
+  private build(pack: Pack<Common>, person: Pack<Person>, face: HTMLImageElement, outfit: Outfit): Body {
     const { gl } = this;
     const kit = this.kit!;
     const { parts, bones, parent } = pack.head;
@@ -306,14 +302,17 @@ export class People {
     const top = parts[head.top];
     const total = parts.maglietta[0] + parts.maglietta[1];
 
-    // ---- posizioni: nel file ogni gruppo di 64 vertici ha il suo zero e il suo passo
+    // ---- posizioni: pelle e occhi in ventesimi di millimetro; il resto a gruppi di 64 vertici, ognuno con il suo zero e il suo passo
     const block = person.f32("block");
     const packed = person.u8("at");
     const common = parts.canotta[0];
     const pos = new Float32Array(total * 3);
+    const fine = person.u16("fine");
+    fine.forEach((v, i) => (pos[i] = v / 20000 - 1));
+    const first = fine.length / 3;
     for (let i = 0; i < packed.length / 3; i++) {
       const b = (i >> 6) * 6;
-      const to = i < common ? i : i - common + top[0];
+      const to = i + first < common ? i + first : i + first - common + top[0];
       for (let k = 0; k < 3; k++) pos[to * 3 + k] = block[b + k] + packed[i * 3 + k] * block[b + 3 + k];
     }
     // ---- normali: i vertici divisi solo dalla coordinata della pelle restano un punto solo
@@ -357,15 +356,16 @@ export class People {
 
     const rest = Array.from({ length: bones.length }, (_, i) => head.joints.slice(i * 3, i * 3 + 3) as V3);
     const [f, b] = [this.texture(outfit.front), this.texture(outfit.back)];
+    const look = this.texture(face);
     const hair = this.locks(person, rest[bones.indexOf("head")]);
     const map = this.shadowMap();
     const free = () => {
-      [f, b, map.tex].forEach((t) => gl.deleteTexture(t));
+      [f, b, look, map.tex].forEach((t) => gl.deleteTexture(t));
       [...own, ...hair.buffers].forEach((x) => gl.deleteBuffer(x));
       [vao, hair.vao].forEach((x) => gl.deleteVertexArray(x));
       gl.deleteFramebuffer(map.fb);
     };
-    return { head, skeleton: new Skeleton({ bones, parent, rest }, head.tall), vao, hair, art: [f, b], map, free, now: null };
+    return { head, skeleton: new Skeleton({ bones, parent, rest }, head.tall), vao, hair, art: [f, b], face: look, map, free, now: null };
   }
 
   /** i capelli: da linee di punti a nastri */
@@ -526,17 +526,14 @@ export class People {
       gl.uniform1f(p.u("uVela"), now.pose.show);
       gl.uniform1f(p.u("uSopra"), head.top === "maglietta" ? 1 : 0);
       gl.uniform1f(p.u("uSeme"), (head.tall * 13.7) % 1);
-      gl.uniform1f(p.u("uCiglia"), head.brow);
       gl.uniform3fv(p.u("uTinta"), head.skin);
-      gl.uniform3fv(p.u("uCapelli"), head.hair);
-      gl.uniform3fv(p.u("uBarba"), head.beard);
       gl.uniform3fv(p.u("uIride"), head.iris);
       gl.uniform3fv(p.u("uScarpa"), head.shoes[0]);
       gl.uniform3fv(p.u("uScarpa2"), head.shoes[1]);
       gl.uniform3fv(p.u("uCalza"), head.socks);
       ["uPelle", "uOmbra", "uViso", "uDavanti", "uDietro"].forEach((name, k) => gl.uniform1i(p.u(name), k));
       bind(1, b.map.tex);
-      bind(2, kit.face);
+      bind(2, b.face);
       bind(3, b.art[0]);
       bind(4, b.art[1]);
       gl.bindVertexArray(b.vao);

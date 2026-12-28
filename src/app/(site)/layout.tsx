@@ -27,7 +27,7 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-1 px-4">
           <div className="flex shrink-0 items-center gap-1.5">
           <SideMenu seasonSlug={seasonSlug} />
-          <Link href="/" className="press flex min-w-0 items-center gap-2" aria-label="Bolo Sgreeners — home">
+          <Link href="/" className="press tocco flex min-w-0 items-center gap-2" aria-label="Bolo Sgreeners — home">
             <Image src="/brand/logo-320.webp" alt="" width={320} height={238} priority className="logo-chip h-7 w-auto max-w-none shrink-0 min-[360px]:h-9" />
             <span className="display whitespace-nowrap pt-0.5 text-[1.15rem] leading-none min-[360px]:text-[1.35rem] min-[390px]:text-2xl md:hidden xl:inline">
               Bolo <span className="text-gradient">Sgreeners</span>
@@ -92,10 +92,10 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
           <EffectsSwitch />
         </div>
         <div className="mx-auto flex max-w-6xl flex-wrap gap-x-4 gap-y-1 px-4 text-xs text-muted md:mt-2">
-          <Link href="/privacy" className="hover:text-text">
+          <Link href="/privacy" className="inline-flex min-h-11 items-center hover:text-text">
             Privacy e cookie
           </Link>
-          <CookiePreferencesLink className="hover:text-text" />
+          <CookiePreferencesLink className="min-h-11 hover:text-text" />
         </div>
       </footer>
       <Suspense fallback={<BottomNavView seasonSlug={seasonSlug} pathname="" />}>

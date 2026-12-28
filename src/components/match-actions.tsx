@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { IconCalendar, IconDownload, IconExternal, IconPin, IconShare } from "./icons";
+import { DoneButton, SwapIcon, useDone } from "./done-button";
+import { IconCalendar, IconCheck, IconDownload, IconExternal, IconPin, IconShare } from "./icons";
 import { cx } from "./ui";
 
 interface MenuItem {
@@ -55,7 +56,7 @@ function MenuButton({ icon, label, items, align = "left" }: { icon: ReactNode; l
         aria-haspopup="menu"
         onClick={toggle}
         className={cx(
-          "inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-colors",
+          "inline-flex min-h-11 items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-colors",
           open ? "border-primary bg-primary/10 text-primary" : "border-border bg-surface/60 hover:border-primary/60 hover:text-primary",
         )}
       >
@@ -139,7 +140,8 @@ function shareText(s: ShareInfo, origin: string) {
  * condivisione del sistema; altrimenti (es. Firefox sul computer) un menu con WhatsApp e "Copia".
  */
 function ShareButton({ info }: { info: ShareInfo }) {
-  const [copied, setCopied] = useState(false);
+  const [copied, showCopied] = useDone();
+  const [sent, showSent] = useDone();
   const canShare = useSyncExternalStore(
     () => () => {},
     () => typeof navigator.share === "function",
@@ -148,34 +150,38 @@ function ShareButton({ info }: { info: ShareInfo }) {
   const text = () => shareText(info, window.location.origin);
   const copy = async () => {
     await navigator.clipboard.writeText(text());
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    showCopied();
   };
   if (canShare) {
     return (
-      <button
-        type="button"
+      <DoneButton
+        done={copied || sent}
+        doneLabel={copied ? "Copiato" : "Condiviso"}
+        icon={<IconShare size={16} />}
         onClick={() =>
-          navigator.share({ title: info.title, text: text() }).catch((e: unknown) => {
+          navigator.share({ title: info.title, text: text() }).then(showSent, (e: unknown) => {
             // chiuso senza scegliere: niente da fare; altri errori: si copia il messaggio
             if (!(e instanceof DOMException && e.name === "AbortError")) void copy();
           })
         }
-        className="inline-flex items-center gap-2 rounded-full border border-border bg-surface/60 px-4 py-2 text-sm font-semibold transition-colors hover:border-primary/60 hover:text-primary"
+        className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-surface/60 px-4 py-2 text-sm font-semibold transition-colors hover:border-primary/60 hover:text-primary"
       >
-        <IconShare size={16} />
-        {copied ? "Copiato ✓" : "Condividi"}
-      </button>
+        Condividi
+      </DoneButton>
     );
   }
   return (
     <MenuButton
-      icon={<IconShare size={16} />}
-      label={copied ? "Copiato ✓" : "Condividi"}
+      icon={
+        <SwapIcon on={copied} off={<IconShare size={16} />}>
+          <IconCheck size={16} />
+        </SwapIcon>
+      }
+      label={copied ? "Copiato" : "Condividi"}
       align="right"
       items={[
-        { label: "WhatsApp", hint: "messaggio pronto da inviare", onSelect: () => window.open(`https://wa.me/?text=${encodeURIComponent(text())}`, "_blank", "noreferrer") },
-        { label: "Copia il messaggio", hint: "orario, palestra e link alla mappa", onSelect: () => void copy() },
+        { label: "WhatsApp", icon: <IconShare size={16} />, hint: "messaggio pronto da inviare", onSelect: () => window.open(`https://wa.me/?text=${encodeURIComponent(text())}`, "_blank", "noreferrer") },
+        { label: "Copia il messaggio", icon: <IconShare size={16} />, hint: "orario, palestra e link alla mappa", onSelect: () => void copy() },
       ]}
     />
   );

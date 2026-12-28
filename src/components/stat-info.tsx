@@ -21,7 +21,7 @@ export function StatInfo({ info, label }: { info: { title: string; text: string 
         type="button"
         onClick={() => setOpen((o) => !o)}
         className={cx(
-          "relative inline-flex h-5 w-5 items-center justify-center rounded-full border text-[0.8125rem] after:absolute after:-inset-1.5 after:content-[''] font-bold leading-none",
+          "relative inline-flex h-5 w-5 items-center justify-center rounded-full border text-[0.8125rem] after:absolute after:-inset-3 after:content-[''] font-bold leading-none",
           open ? "border-primary bg-primary text-primary-ink" : "border-muted/60 text-muted hover:border-primary hover:text-primary",
         )}
         aria-label={`Cos'è ${label}?`}
@@ -39,7 +39,7 @@ export function StatInfo({ info, label }: { info: { title: string; text: string 
               <span className="block font-semibold text-primary">{info.title}</span>
               <span className="mt-0.5 block text-text/90">{info.text}</span>
             </span>
-            <button type="button" onClick={() => setOpen(false)} className="-mr-2 -mt-1 flex h-7 w-7 shrink-0 items-center justify-center text-lg leading-none text-muted hover:text-text" aria-label="Chiudi">
+            <button type="button" onClick={() => setOpen(false)} className="tocco -mr-2 -mt-1 flex h-7 w-7 shrink-0 items-center justify-center text-lg leading-none text-muted hover:text-text" aria-label="Chiudi">
               ×
             </button>
           </span>

@@ -15,7 +15,7 @@ import { browserClient } from "@/lib/supabase/browser";
  */
 const iconLink = (active: boolean) =>
   cx(
-    "relative inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-1.5 text-sm font-semibold transition-colors hover:bg-surface-2 hover:text-text sm:px-3",
+    "tocco inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-1.5 text-sm font-semibold transition-colors hover:bg-surface-2 hover:text-text sm:px-3",
     active ? "text-primary" : "text-muted",
   );
 

@@ -2,6 +2,7 @@
 
 import { startTransition, useActionState, useEffect, type ReactNode } from "react";
 import type { ActionState } from "@/lib/admin/forms";
+import { DoneButton, useDone } from "../done-button";
 import { cx } from "../ui";
 
 type Action = (prev: ActionState | null, fd: FormData) => Promise<ActionState>;
@@ -13,6 +14,10 @@ type Action = (prev: ActionState | null, fd: FormData) => Promise<ActionState>;
  */
 export function ActionForm({ action, children, className, submitLabel = "Salva", encType }: { action: Action; children: ReactNode; className?: string; submitLabel?: string; encType?: "multipart/form-data" }) {
   const [state, formAction, pending] = useActionState(action, null);
+  const [done, showDone] = useDone();
+  useEffect(() => {
+    if (state?.ok) showDone();
+  }, [state, showDone]);
   const reloadTo = state?.ok ? state.reloadTo : undefined;
   useEffect(() => {
     // navigazione completa, non del router: nessuna pagina in cache scaricata prima dell'azione
@@ -32,9 +37,9 @@ export function ActionForm({ action, children, className, submitLabel = "Salva",
         {children}
       </fieldset>
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={pending} className="bottone !mx-0 disabled:opacity-50">
+        <DoneButton type="submit" done={done && !pending} doneLabel="Fatto" quiet disabled={pending} className="bottone !mx-0 disabled:opacity-50">
           {pending ? "Salvataggio…" : submitLabel}
-        </button>
+        </DoneButton>
         {state && (
           <p role="status" className={cx("text-sm", state.ok ? "text-win" : "text-loss")}>
             {state.message}

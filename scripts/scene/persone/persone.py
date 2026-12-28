@@ -6,8 +6,10 @@ I dati (corpo, scheletro, tratti, scarpe, pelle: tutti CC0) si scaricano da make
 «base.obj», «rig.game_engine.json» e «weights.game_engine.json» dal progetto mpfb2, i «targets» dal progetto
 makehuman, «skins», «clothes» ed «eyebrows» dal pacchetto makehuman_system_assets_cc0.zip.
 
+I volti si misurano prima, dalle foto, con volti.py.
+
 Scrive in public/scene/persone: corpo.bin (quello che è uguale per tutti), <slug>.bin (forma, abiti addosso
-e capelli di ciascuno), pelle.webp, viso.webp, scarpe.webp. Il disegno è in src/components/scene/people.ts.
+e capelli di ciascuno), <slug>.webp (il viso), pelle.webp, scarpe.webp. Il disegno è in src/components/scene/people.ts.
 """
 import hashlib
 import json
@@ -23,10 +25,11 @@ from PIL import Image, ImageFilter
 from scipy.spatial import cKDTree
 
 from abiti import Pattern, Solid, carry, dress
-from capelli import grow
-from corpo import Base, masks, normals, smooth
+from capelli import CUT, Sagoma, grow
+from corpo import Base, normals, smooth
 from tratti import PERSONE
 
+VOLTI = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../data/private/volti")
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../public/scene/persone")
 HIDE_LOW, HIDE_HIGH, SOCK = -2.3, 3.8, -6.25  # busto e piedi nascosti dagli abiti (decimetri, corpo a riposo)
 STEP = 21
@@ -64,11 +67,16 @@ def tone(hexa):
     return [round(int(hexa[k : k + 2], 16) / 255, 3) for k in (1, 3, 5)]
 
 
+def srgb(c):
+    return [round(float(x), 3) for x in np.clip(c, 0, 1) ** (1 / 2.2)]
+
+
 class Kit:
     """quello che è uguale per tutti: quali facce si vedono, coordinate, cuciture"""
 
     def __init__(self, base):
         self.base = base
+        self.head = base.shape(0.6, 0.45, 1.8, {})  # la testa media da cui parte volti.py
         arm = np.array([any(b.startswith(p) for p in ("upperarm", "lowerarm", "hand", "index", "middle", "ring", "pinky", "thumb")) for b in base.bones])
         y = base.v[:, 1]
         arms = base.w[:, arm].sum(1) > 0.5
@@ -91,11 +99,17 @@ class Kit:
 def wear(kit, t):
     """una persona vestita, a riposo"""
     base = kit.base
-    # i tratti un po' più marcati del vero: da lontano si perdono. E un accenno di sorriso per tutti
-    face = {k: 1.35 * q for k, q in t.get("viso", {}).items()}
-    face["mouth/mouth-angles-up"] = face.get("mouth/mouth-angles-up", 0) + 0.45
-    face["cheek/cheek-trans-up"] = 0.25
-    V = base.shape(t["muscoli"], t["peso"], t["alto"], face)
+    V = base.shape(t["muscoli"], t["peso"], t["alto"], {})
+    if "volto" in t:
+        # la testa è quella misurata dalle foto; dal collo in giù comanda la corporatura
+        H = kit.head + t["volto"]["d"]
+        y = base.average[:, 1]
+        join = (y > 6.75) & (y < 7.0) & (abs(base.average[:, 2]) < 0.6)
+        H = H + (V[join] - kit.head[join]).mean(0)
+        k = smooth(6.45, 7.05, y + 0.25 * smooth(0.6, 1.3, base.average[:, 2]))[:, None]
+        V = V * (1 - k) + H * k
+        cut = {**CUT, **t["taglio"]}
+        V = Sagoma(t["volto"], V, kit).widen(V, base.average, cut["side"], cut["top"])
     joints, _ = base.joints(V)
     staff = bool(t.get("staff"))
     top = kit.tops["maglietta" if staff else "canotta"]
@@ -160,19 +174,29 @@ def shade(kit, V, shoes, S, M, top):
 _kit = None
 
 
+def face(slug):
+    """quello che volti.py ha misurato dalle foto"""
+    z = np.load(f"{VOLTI}/{slug}.npz")
+    return {k: z[k] for k in ("d", "cam", "colours", "mask", "box", "cute")}
+
+
 def one(slug):
-    t = PERSONE[slug]
+    t = {**PERSONE[slug], "volto": face(slug)}
     V, W, joints, shoes, S, M, top, staff = wear(_kit, t)
-    lo, q = squeeze(np.concatenate([W[_kit.skin[0][:, 0]], W[_kit.eyes[0][:, 0]], shoes[_kit.shoes[0][:, 0]], S, M]))
-    P, light, s = grow(_kit.base, V, t["taglio"], sum(map(ord, slug)))
+    lo, q = squeeze(np.concatenate([shoes[_kit.shoes[0][:, 0]], S, M]))
+    # pelle e occhi con due byte per asse: con uno le palpebre si accartocciano
+    fine = np.round(np.concatenate([W[_kit.skin[0][:, 0]], W[_kit.eyes[0][:, 0]]]).clip(-1, 2.2767) * 20000 + 20000).astype(np.uint16)
+    P, light, s = grow(_kit.base, V, t["taglio"], sum(map(ord, slug)), Sagoma(t["volto"], V, _kit))
+    skin, hair, iris = t["volto"]["colours"]
+    Image.open(f"{VOLTI}/{slug}.png").resize((320, 600), Image.LANCZOS).save(f"{OUT}/{slug}.webp", quality=82, method=6)
     a = P.reshape(-1, 3).min(0)
     b = P.reshape(-1, 3).max(0)
     head = dict(
         slug=slug, top="maglietta" if staff else "canotta", tall=t["alto"], joints=[round(float(x), 4) for x in joints.ravel()],
-        skin=tone(t["pelle"]), hair=tone(t["capelli"]), brow=t["sopracciglia"], beard=t["barba"], iris=tone(t["occhi"]), shoes=[tone(c) for c in t["scarpe"]], socks=tone(t["calze"]),
+        skin=srgb(skin), hair=srgb(hair), iris=srgb(iris), shoes=[tone(c) for c in t["scarpe"]], socks=tone(t["calze"]),
         strands=[len(P), P.shape[1]], box=[round(float(x), 5) for x in (*a, *((b - a) / 255))], wide=s["wide"] / 1000,
     )
-    size = pack(f"{OUT}/{slug}.bin", head, {"block": lo, "at": q, "hair": np.round((P - a) / ((b - a) / 255)).astype(np.uint8), "open": (light * 255).astype(np.uint8)})
+    size = pack(f"{OUT}/{slug}.bin", head, {"block": lo, "fine": fine, "at": q, "hair": np.round((P - a) / ((b - a) / 255)).astype(np.uint8), "open": (light * 255).astype(np.uint8)})
     return slug, size
 
 
@@ -250,9 +274,8 @@ def common(kit, data):
     )
     print("corpo.bin", size, {k: v[1] for k, v in table.items()})
 
-    # ---- pelle, maschere del viso, scarpe
+    # ---- pelle, scarpe
     Image.open(f"{data}/skins/young_caucasian_male/young_lightskinned_male_diffuse.png").convert("RGB").resize((1024, 1024), Image.LANCZOS).save(f"{OUT}/pelle.webp", quality=74, method=6)
-    masks(base)[0].filter(ImageFilter.GaussianBlur(0.5)).save(f"{OUT}/viso.webp", quality=80, method=6)
     shoe = np.asarray(Image.open(f"{data}/clothes/shoes06/shoes06_diffuse.png").convert("RGB")).astype(float) / 255
     h, w, _ = shoe.shape
     # via il marchio in punta

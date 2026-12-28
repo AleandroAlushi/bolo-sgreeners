@@ -176,9 +176,9 @@ async function Profile({ params }: { params: Promise<{ slug: string }> }) {
               Sgreener dal <span className="font-semibold text-text">{seasonItems[0].season_slug}</span> · {seasonItems.length}{" "}
               {seasonItems.length === 1 ? "stagione" : "stagioni"}
             </p>
-            <div className="mt-2 flex flex-wrap gap-1.5">
+            <div className="mt-0.5 flex flex-wrap gap-x-1.5">
               {seasonItems.map((r) => (
-                <Link key={r.season_slug} href={`/stagioni/${r.season_slug}/squadra${r.staff ? "/staff" : ""}`}>
+                <Link key={r.season_slug} href={`/stagioni/${r.season_slug}/squadra${r.staff ? "/staff" : ""}`} className="tocco inline-flex min-h-8 items-center">
                   <Badge tone="secondary">
                     {r.season_slug}
                     {r.jersey_number ? ` · #${r.jersey_number}` : r.staff ? " · staff" : ""}

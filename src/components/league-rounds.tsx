@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { RoundMatch } from "@/lib/data/rounds";
 import { formatDate, formatTime } from "@/lib/domain/format";
 import { roundKey, roundLabel } from "@/lib/domain/rounds";
@@ -143,6 +143,13 @@ export function LeagueRounds({ results, competitions }: { results: LeagueResult[
   };
   const index = picked && picked.comp === compId ? picked.index : fromHash && fromHash.comp === compId ? fromHash.index : currentRound(rounds);
   const round = rounds[Math.min(index, rounds.length - 1)];
+  // la giornata aperta resta in vista, al centro della striscia
+  const strip = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const row = strip.current;
+    const now = row?.children[index] as HTMLElement | undefined;
+    if (row && now) row.scrollLeft = now.offsetLeft - row.offsetLeft - (row.clientWidth - now.offsetWidth) / 2;
+  }, [index, compId]);
   if (!round) return null;
 
   return (
@@ -169,7 +176,7 @@ export function LeagueRounds({ results, competitions }: { results: LeagueResult[
             onClick={() => setPicked({ comp: compId, index: Math.max(0, index - 1) })}
             disabled={index === 0}
             aria-label="Giornata precedente"
-            className="press grid size-9 place-items-center rounded-full border border-border text-lg disabled:opacity-30"
+            className="press grid size-11 place-items-center rounded-full border border-border text-xl disabled:opacity-30"
           >
             ‹
           </button>
@@ -183,13 +190,13 @@ export function LeagueRounds({ results, competitions }: { results: LeagueResult[
             onClick={() => setPicked({ comp: compId, index: Math.min(rounds.length - 1, index + 1) })}
             disabled={index >= rounds.length - 1}
             aria-label="Giornata successiva"
-            className="press grid size-9 place-items-center rounded-full border border-border text-lg disabled:opacity-30"
+            className="press grid size-11 place-items-center rounded-full border border-border text-xl disabled:opacity-30"
           >
             ›
           </button>
         </div>
         <div className="mb-3">
-          <div className="linguette">
+          <div ref={strip} className="linguette linguette-numeri">
             {rounds.map((r, i) => (
               <button
                 key={r.key}

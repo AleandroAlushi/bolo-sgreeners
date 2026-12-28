@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { vapidKeyBytes } from "@/lib/push";
 import { browserClient } from "@/lib/supabase/browser";
+import { DoneButton, useDone } from "./done-button";
 import { Icona } from "./scene/icona";
 import { cx } from "./ui";
 
@@ -23,6 +24,7 @@ export function NotifyToggle({ className }: { className?: string }) {
   const mounted = useSyncExternalStore(noop, () => true, () => false);
   const [state, setState] = useState<State>("loading");
   const [message, setMessage] = useState<string | null>(null);
+  const [done, showDone] = useDone(2400);
 
   useEffect(() => {
     if (!mounted) return;
@@ -61,6 +63,7 @@ export function NotifyToggle({ className }: { className?: string }) {
       const { error } = await browserClient().rpc("push_subscribe", { endpoint: json.endpoint, p256dh: json.keys.p256dh, auth: json.keys.auth, user_agent: navigator.userAgent });
       if (error) throw new Error(error.message);
       setState("on");
+      showDone();
       setMessage("Fatto! Ti avvisiamo il giorno della partita, un'ora prima e con il risultato.");
     } catch (e) {
       setState("off");
@@ -99,14 +102,13 @@ export function NotifyToggle({ className }: { className?: string }) {
               : (message ?? "Il giorno della partita, un'ora prima e il risultato finale.")}
         </p>
       </div>
-      {state === "off" && (
-        <button type="button" onClick={enable} className="press bottone bottone-corto">
-          Attiva
-        </button>
+      {(state === "off" || state === "busy" || done) && (
+        <DoneButton done={done} doneLabel="Attive" onClick={state === "off" ? enable : undefined} aria-disabled={state !== "off"} className={cx("press bottone bottone-corto", state === "busy" && "opacity-60")}>
+          {state === "busy" ? "Un attimo…" : "Attiva"}
+        </DoneButton>
       )}
-      {state === "busy" && <span className="text-sm text-muted">…</span>}
-      {state === "on" && (
-        <button type="button" onClick={disable} className="rounded-full border border-border px-4 py-2 text-sm font-semibold text-muted">
+      {state === "on" && !done && (
+        <button type="button" onClick={disable} className="min-h-11 rounded-full border border-border px-4 text-sm font-semibold text-muted">
           Disattiva
         </button>
       )}
