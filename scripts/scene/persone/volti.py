@@ -11,7 +11,11 @@ Si ridisegna, si rimisura e si corregge ancora due volte, così anche gli errori
 Con --dipingi rifà solo la tavola del viso e i colori, senza rimisurare. In foto.json, oltre alla foto, si può dire: `pelle`
 (il colore, se la foto ha un'altra luce), `tinta` (0…1, quanto fidarsi dei colori della foto), `capelli` e `rosso` (quanto
 schiarirli e quanto lasciarli caldi), `occhi` (quanto riaprirli a chi ride), `iride` (il
-colore, se la luce della foto lo falsa).
+colore, se la luce della foto lo falsa), `altre` (altre foto della stessa persona, che aiutano solo per la forma) e per ogni
+foto `peso`, `senza` ("bocca", "occhi": parti da non guardare, se fa smorfie), `zoom` ("auto" se la foto è ritagliata). E ancora `contrasto`
+e `morbido` (vedi paint), `tempie` (quanto chiudere la pelle fra frangia e basette), `chioma` (in quale foto guardare i capelli),
+`ritocchi` (tratti di MakeHuman da aggiungere alla fine, per l'espressione: {"mouth/mouth-angles-up": 0.5}), `pupille` (millimetri in
+su o in giù), `ciocca` (il colore dei capelli, se la luce lo falsa).
 
 Scrive in data/private/volti: <slug>.npz (di quanto si sposta ogni vertice della testa, colori, posa della foto e sagoma dei
 capelli) e <slug>.png, la tavola del viso dipinta (tinta della pelle, sopracciglia, barba, labbra). Le usa persone.py. Le
@@ -235,38 +239,34 @@ class Misura:
         return (V[self.tri_at] * self.bary_at[:, :, None]).sum(1)
 
     # ---------------------------------------------------------------- forma
-    def fit(self, foto, rounds=3, log=print):
-        """la testa che, fotografata come nella foto, ha i punti dove li ha la persona"""
-        r = foto["punti"]
-        p = np.array(r["p"])[:468]
-        W = weights()
-        cam = Camera(self.centre, foto["f"], r["w"] / 2, r["h"] / 2)
-        ipd = np.linalg.norm(p[263, :2] - p[33, :2])
-        cam.d = cam.f * 0.092 / ipd
+    def fit(self, fotos, rounds=3, log=print):
+        """La testa che, fotografata come nelle foto, ha i punti dove li ha la persona. La prima foto è la principale: da lei
+        vengono anche i colori. Con più foto le distorsioni di uno scatto si annullano con gli altri, e se la testa è girata
+        in modo diverso si misura anche la profondità."""
         X0 = self.points(self.V0)
         z0 = -self.seen0[:468, 2] * 1.15 / 2900  # profondità secondo il programma, in metri, sulla testa media
         V = self.V0
-        # chi nella foto ride strizza gli occhi: `occhi` dice quanto riaprirli
-        if foto["occhi"] != 1:
-            for ring, inner, outer in ((EYES[:16], 133, 33), (EYES[16:], 362, 263)):
-                a, b = p[outer, :2], p[inner, :2]
-                n = np.array([-(b - a)[1], (b - a)[0]]) / np.linalg.norm(b - a)
-                h = (p[ring, :2] - a) @ n
-                p[ring, :2] += np.outer(h * (foto["occhi"] - 1), n)
-        goal = p[:, :2].copy()
+        shots = [Scatto(self, f, X0) for f in fotos]
+        W = shots[0].W if len(shots) == 1 else np.sum([q.W for q in shots], 0)
         BA = (self.B[:, self.tri_at] * self.bary_at[None, :, :, None]).sum(2)  # m × 468 × 3
         near, fine = self.kernel(X0), self.kernel(X0[FINE], 0.0062)
-        chart = None
         for k in range(rounds):
-            for _ in range(3):
+            for step in range(3):
                 X = self.points(V)
-                cam = cam.solve(X, goal, W)
-                z = cam.turned(X)[:, 2]
-                Y = cam.back(goal, z)
-                mp = cam.back(goal, -p[:, 2] * cam.d / cam.f)
-                deep = (mp[:, 2] - mp[:, 2].mean()) - (z0 - z0.mean())
+                depth = []
+                for q in shots:
+                    q.place(X, auto=k > 0 and step == 0, log=log)
+                    mp = q.cam.back(q.goal, -q.p[:, 2] * q.cam.d / q.cam.f)
+                    depth.append((mp[:, 2] - mp[:, 2].mean()) - (z0 - z0.mean()))
+                deep = depth[0]
                 # in profondità il programma esagera, soprattutto sul naso
-                Y[:, 2] = X0[:, 2] + 0.3 * (deep - np.average(deep, weights=W)).clip(-0.012, 0.012)
+                guess = X0[:, 2] + 0.3 * (deep - np.average(deep, weights=W)).clip(-0.012, 0.012)
+                if len(shots) == 1:
+                    cam = shots[0].cam
+                    Y = cam.back(shots[0].goal, cam.turned(X)[:, 2])
+                    Y[:, 2] = guess
+                else:
+                    Y = meet(shots, X, guess)
                 D = Y - X0
                 # metà di quel che è storto è vero, metà è errore di misura
                 D = D * 0.65 + 0.35 * mirrored(D)
@@ -281,20 +281,20 @@ class Misura:
                 rest = (D - (self.points(V) - X0)) * [1, 1, 0.25]
                 V = V + self.spread(fine, rest[FINE], np.full(len(FINE), 1.5), eyes=False)
             # si disegna la testa trovata nella stessa posa, si rimisura e si corregge
-            cam.crop = crop(p)
-            chart = self.chart(V, cam, foto)
-            if k == rounds - 1:
-                break
-            img, _, _ = self.t.draw(V, cam, chart["albedo"], iris=(0.23, 0.17, 0.13))
-            seen = self.again(img)
-            if seen is None:
-                log("   la testa disegnata non viene riconosciuta: ci si ferma qui")
-                break
-            q = seen[:468, :2] / cam.crop[0] + np.array(cam.crop[1:])
-            e = p[:, :2] - q
-            log("   giro %d: scarto medio %.1f mm" % (k + 1, np.average(np.linalg.norm(e, axis=1), weights=W) * cam.d / cam.f * 1000))
-            goal = goal + 0.8 * e
-        return V, cam, chart, c
+            for n, q in enumerate(shots if k < rounds - 1 else shots[:1]):
+                q.cam.crop = crop(q.p)
+                q.chart = self.chart(V, q.cam, q.foto)
+                if k == rounds - 1:
+                    break
+                img, _, _ = self.t.draw(V, q.cam, q.chart["albedo"], iris=(0.23, 0.17, 0.13))
+                seen = self.again(img)
+                if seen is None:
+                    log("   la testa disegnata non viene riconosciuta: questa foto resta com'è")
+                    continue
+                e = q.p[:, :2] - (seen[:468, :2] / q.cam.crop[0] + np.array(q.cam.crop[1:]))
+                log("   giro %d%s: scarto medio %.1f mm" % (k + 1, "" if len(shots) == 1 else " foto %d (a %.2f m)" % (n + 1, q.cam.d), np.average(np.linalg.norm(e, axis=1), weights=q.W) * q.cam.d / q.cam.f * 1000))
+                q.goal = q.goal + 0.8 * e
+        return V, shots, c
 
     def again(self, img):
         with tempfile.TemporaryDirectory() as d:
@@ -421,7 +421,7 @@ class Misura:
             box = Image.fromarray((self.t.skin * 255).astype(np.uint8)).crop([round(u0 * s[1]), round((1 - v1) * s[0]), round(u1 * s[1]), round((1 - v0) * s[0])]).resize((w, h), Image.LANCZOS)
             ear = smooth(0.78, 0.84, abs(a[..., 0])) * smooth(8.5, 8.4, a[..., 1]) * smooth(7.3, 7.4, a[..., 1]) * smooth(-0.35, -0.2, a[..., 2]) * smooth(0.55, 0.45, a[..., 2])
             jaw = low * (1 - lip) * smooth(0.55, 0.75, a[..., 2]) * smooth(6.95, 7.1, a[..., 1])
-            self._zones = dict(pelo=np.maximum(brow, low * (1 - lip)), labbra=lip, cute=m[:, :w, 1] * (1 - ear), orecchie=ear, barba=jaw), (np.asarray(box) / 255.0) ** 2.2, hit
+            self._zones = dict(pelo=np.maximum(brow, low * (1 - lip)), ciglia=brow, labbra=lip, cute=m[:, :w, 1] * (1 - ear), orecchie=ear, barba=jaw), (np.asarray(box) / 255.0) ** 2.2, hit
         return self._zones
 
     def uv_of(self, T):
@@ -432,11 +432,11 @@ class Misura:
             self._vt[f[:, 0]] = f[:, 1]
         return self._vt[T]
 
-    def finish(self, c, target, hair=None, tint=1):
+    def finish(self, c, target, hair=None, who={}):
         """tavola finita, in sRGB: il viso dipinto, e i capelli dove ci sono"""
         zone, skin, hit = self.zones()
         hair = c["hairtone"] * target if hair is None else hair
-        out = paint(c, zone, skin, target, hair, tint)
+        out = paint(c, zone, skin, target, hair, who)
         # sotto le ciocche la testa ha il colore dei capelli; dove la foto fa vedere la pelle (stempiature) resta pelle
         sure = ndimage.gaussian_filter((c["seen"] > 0.4).astype(float), 3)
         sure = smooth(0.35, 0.75, sure)
@@ -447,7 +447,8 @@ class Misura:
         big = np.bincount(spots.ravel()) > 1500
         there = there * (np.isin(spots, [q for q in real if q and big[q]]) | (there <= 0.3))
         # fra l'attaccatura e la frangia non restano righe di pelle: la fronte lì è coperta
-        shut = ndimage.grey_closing(there, structure=np.where(np.hypot(*np.mgrid[-13:14, -13:14]) <= 13, 0.0, -9.0))
+        R = who.get("tempie", 13)
+        shut = ndimage.grey_closing(there, structure=np.where(np.hypot(*np.mgrid[-R : R + 1, -R : R + 1]) <= R, 0.0, -9.0))
         there = np.maximum(there, shut) * (1 - zone["orecchie"])
         c["cute"] = there
         k = smooth(0.25, 0.85, there)[..., None]
@@ -478,7 +479,7 @@ def colours(c, who):
     eye = c["iris"] * c["tone"]
     # i capelli prendono molta luce calda dai fari del sito: si parte da un colore più spento
     hair = c["hairtone"] * target * who.get("capelli", 1)
-    hair = hair @ LUM + (hair - hair @ LUM) * who.get("rosso", 0.68)
+    hair = lin(who["ciocca"]) if "ciocca" in who else hair @ LUM + (hair - hair @ LUM) * who.get("rosso", 0.68)
     eye = lin(who["iride"]) if "iride" in who else (eye * (1.25 if skin else 1.7)).clip(0.006, 0.4)
     return target, hair, eye
 
@@ -491,13 +492,75 @@ def fill(img, w, s):
     return np.stack([ndimage.gaussian_filter(img[..., c] * w, s) for c in range(3)], -1) / np.maximum(k, 1e-4)[..., None], k
 
 
-def paint(c, zone, skin, target, hairtone, tint=1):
+class Scatto:
+    """una foto della persona: i suoi punti, quanto valgono, e dov'era la macchina"""
+
+    def __init__(self, m, foto, X0):
+        r = foto["punti"]
+        self.foto, self.p = foto, np.array(r["p"])[:468]
+        self.W = weights() * foto["peso"]
+        # chi ride o fa smorfie: la sua bocca (e le guance attorno) o i suoi occhi non contano
+        for name, ids, wide in (("bocca", LIPS, 0.034), ("occhi", EYES, 0.02)):
+            if foto["senza"] and name in foto["senza"]:
+                d = cKDTree(X0[ids]).query(X0)[0]
+                self.W = self.W * (1 - 0.97 * np.exp(-((d / wide) ** 2)))
+        p = self.p
+        # chi nella foto ride strizza gli occhi: `occhi` dice quanto riaprirli
+        if foto["occhi"] != 1:
+            for ring, inner, outer in ((EYES[:16], 133, 33), (EYES[16:], 362, 263)):
+                a, b = p[outer, :2], p[inner, :2]
+                n = np.array([-(b - a)[1], (b - a)[0]]) / np.linalg.norm(b - a)
+                h = (p[ring, :2] - a) @ n
+                p[ring, :2] += np.outer(h * (foto["occhi"] - 1), n)
+        self.goal = p[:, :2].copy()
+        self.chart = None
+        self.cam = Camera(m.centre, foto["f"], r["w"] / 2, r["h"] / 2)
+        self.cam.d = self.cam.f * 0.092 / np.linalg.norm(p[263, :2] - p[33, :2])
+
+    def place(self, X, auto=False, log=print):
+        self.cam = self.cam.solve(X, self.goal, self.W)
+        if not (auto and self.foto["zoom"] == "auto"):
+            return
+        # una foto ritagliata inganna: si prova da quale distanza le proporzioni tornano meglio con le altre foto
+        best = None
+        for z in (1, 1.2, 1.4, 1.7, 2.0, 2.5, 3.2, 4.2, 5.5):
+            cam = Camera(self.cam.c, self.foto["f"] * z, self.cam.cx, self.cam.cy, self.cam.r, self.cam.tx, self.cam.ty, self.cam.d * self.foto["f"] * z / self.cam.f, self.cam.crop, self.cam.size).solve(X, self.goal, self.W)
+            e = np.average(((cam.photo(X)[:, :2] - self.goal) ** 2).sum(1), weights=self.W) ** 0.5 * cam.d / cam.f * 1000
+            if best is None or e < best[0] - 0.02:
+                best = (e, z, cam)
+        self.cam = best[2]
+        log("   foto ritagliata: ingrandita %.1f volte, da %.2f m (scarto %.2f mm)" % (best[1], self.cam.d, best[0]))
+
+
+def meet(shots, X, guess):
+    """il punto dove si incontrano gli sguardi delle macchine, foto per foto; dove non basta vale la profondità supposta"""
+    A = np.zeros((468, 3, 3))
+    b = np.zeros((468, 3))
+    for q in shots:
+        cam = q.cam
+        eye = np.array([-cam.tx, -cam.ty, cam.d]) @ cam.R + cam.c
+        ray = cam.back(q.goal, np.zeros(468)) - eye
+        ray /= np.linalg.norm(ray, axis=1, keepdims=True)
+        # un punto dalla parte nascosta del viso conta poco
+        n = X - cam.c
+        front = smooth(-0.15, 0.35, ((n / np.linalg.norm(n, axis=1, keepdims=True)) @ cam.R.T)[:, 2])
+        P = (np.eye(3) - ray[:, :, None] * ray[:, None, :]) * (q.W * (0.05 + 0.95 * front))[:, None, None]
+        A += P
+        b += (P @ eye[:, None])[:, :, 0]
+    k = 0.06 * np.trace(A, axis1=1, axis2=2)
+    A[:, 2, 2] += k
+    b[:, 2] += k * guess
+    return np.linalg.solve(A, b[:, :, None])[:, :, 0]
+
+
+def paint(c, zone, skin, target, hairtone, who):
     """La tavola del viso, dipinta: tinta della pelle, dove sta più scura o più rossa, sopracciglia, barba, labbra.
 
     c: quello che ha dato la foto; zone: {pelo, labbra, cute} sulla testa media; skin: la pelle di MakeHuman nello stesso
-    riquadro; target e hairtone: il colore di pelle e capelli (lineari); tint: quanto fidarsi delle tinte della foto (poco, se
-    la luce era colorata). Pori, brufoli e luce della foto restano fuori.
+    riquadro; target e hairtone: il colore di pelle e capelli (lineari); who: le regolazioni di foto.json (`tinta`: quanto fidarsi delle
+    tinte della foto, poco se la luce era colorata). Pori, brufoli e luce della foto restano fuori.
     """
+    tint = who.get("tinta", 1)
     r = c["flat"] / c["tone"]
     known = (c["seen"] * smooth(0.45, 0.8, c["face"]) * smooth(0.35, 0.1, c["hair"])).astype(float)
     # i bordi del viso sono visti di striscio: ci si fida solo di quel che sta un po' dentro
@@ -512,12 +575,17 @@ def paint(c, zone, skin, target, hairtone, tint=1):
     calm = ndimage.grey_opening(dark, size=(9, 9))
     dark = np.where(zone["pelo"] > 0.3, dark, np.maximum(calm, dark * 0.45 + calm * 0.2))
     dark = dark * smooth(0.03, 0.12, dark)
+    # `morbido` stende la barba rada, che a chiazze sembra sporco; `contrasto` riporta su i tratti di una foto slavata
+    if "morbido" in who:
+        rest = zone["pelo"] * (1 - zone["ciglia"]) * (1 - ndimage.gaussian_filter(zone["labbra"], 6)).clip(0, 1)
+        dark = dark * (1 - rest) + ndimage.gaussian_filter(dark, who["morbido"]) * rest
+    dark = 1 - (1 - dark) ** who.get("contrasto", 1)
     chroma = r / np.maximum(L, 0.05)[..., None]
     chroma = np.stack([ndimage.median_filter(chroma[..., q], 7) for q in range(3)], -1)
     soft, _ = fill(chroma, known * smooth(0.3, 0.6, L), 7)
     lips, _ = fill(chroma, known, 2.5)
     soft = 1 + (soft - 1) * tint * 0.85
-    soft = soft * (1 - zone["labbra"][..., None]) + (1 + (lips - 1) * tint if tint >= 0.5 else np.array([1.13, 0.95, 0.93])) * zone["labbra"][..., None]
+    soft = soft * (1 - zone["labbra"][..., None]) + (1 + (lips - 1) * tint if tint >= 0.5 else np.array([1.08, 0.76, 0.76])) * zone["labbra"][..., None]
     top = 1 + (top - 1) * 0.5
     # destra e sinistra: quel che resta della luce di lato si toglie mescolandole
     even = lambda q: 0.5 * q + 0.5 * q[::-1]
@@ -562,7 +630,7 @@ def load(slug, who):
     back = Image.new("RGBA", im.size, (138, 144, 136, 255))
     back.alpha_composite(im)
     mask = np.asarray(Image.open(io.BytesIO(base64.b64decode(r["maschera"]))).convert("RGB")).astype(np.float32) / 255
-    return dict(slug=slug, punti=r, img=np.asarray(back.convert("RGB")).astype(np.float32) / 255, k=k, maschera=mask, f=0.955 * r["w"], occhi=who.get("occhi", 1))
+    return dict(slug=slug, punti=r, img=np.asarray(back.convert("RGB")).astype(np.float32) / 255, k=k, maschera=mask, f=0.955 * min(r["w"], r["h"]) * (who["zoom"] if isinstance(who.get("zoom"), (int, float)) else 1), zoom=who.get("zoom"), occhi=who.get("occhi", 1), peso=who.get("peso", 1), senza=who.get("senza"))
 
 
 # quanto conta ogni punto: contorno del viso meno preciso, occhi naso e bocca di più
@@ -600,10 +668,16 @@ def one(job):
     slug, who = job
     m = _m
     lines = []
-    foto = load(slug, who)
-    V, cam, chart, c = m.fit(foto, log=lines.append)
+    # la principale, e le altre che aiutano solo a trovare la forma
+    V, shots, c = m.fit([load(slug, w) for w in (who, *who.get("altre", []))], log=lines.append)
+    foto, cam, chart = shots[0].foto, shots[0].cam, shots[0].chart
     target, hair, eye = colours(chart, who)
-    chart["albedo"] = m.finish(chart, target, hair, who.get("tinta", 1))
+    chart["albedo"] = m.finish(chart, target, hair, who)
+    # l'espressione si aggiusta alla fine: la pittura è già sulla pelle e si muove con lei
+    for name, k in who.get("ritocchi", {}).items():
+        V = V + m.base.morph(name, k) / 10
+    if "pupille" in who:
+        V[np.unique(m.base.eyes[:, :, 0]), 1] += who["pupille"] / 1000
     k, ox, oy = cam.crop
     ph = Image.fromarray((foto["img"] * 255).astype(np.uint8)).crop([round(v * foto["k"]) for v in (ox, oy, ox + SIZE / k, oy + SIZE / k)]).resize((SIZE, SIZE), Image.LANCZOS)
     row = [np.asarray(ph) / 255]
@@ -611,6 +685,9 @@ def one(job):
         turn = Camera(cam.c, cam.f, cam.cx, cam.cy, (Rotation.from_euler("y", yaw, degrees=True) * Rotation.from_rotvec(cam.r)).as_rotvec(), cam.tx, cam.ty, cam.d, cam.crop)
         row.append(m.t.draw(V, turn, chart["albedo"], iris=eye ** (1 / 2.2))[0])
     save(np.concatenate(row, 1), f"/tmp/volti/{slug}.png")
+    # la chioma si può guardare in un'altra delle foto, se nella principale la testa è inclinata
+    top = shots[who.get("chioma", 0)]
+    cam, foto = top.cam, top.foto
     np.savez_compressed(f"{OUT}/{slug}.npz", d=(V - m.V0).astype(np.float32), **{q: np.asarray(chart[q], np.float32) for q in ("flat", "tone", "seen", "hair", "face", "hairtone", "iris", "cute")}, cam=[*cam.c, *cam.r, cam.tx, cam.ty, cam.d, cam.f, cam.cx, cam.cy], colours=[target, hair, eye], mask=(np.asarray(foto["maschera"])[..., :2] * 255).astype(np.uint8), box=foto["punti"]["riquadro"])
     Image.fromarray((chart["albedo"] * 255).astype(np.uint8)).save(f"{OUT}/{slug}.png")
     return slug, lines, cam.d
@@ -627,7 +704,7 @@ def main():
         for slug in [a for a in sys.argv[3:] if a[0] != "-"] or who:
             z = dict(np.load(f"{OUT}/{slug}.npz"))
             z["colours"] = colours(z, who[slug])
-            Image.fromarray((m.finish(z, *z["colours"][:2], who[slug].get("tinta", 1)) * 255).astype(np.uint8)).save(f"{OUT}/{slug}.png")
+            Image.fromarray((m.finish(z, *z["colours"][:2], who[slug]) * 255).astype(np.uint8)).save(f"{OUT}/{slug}.png")
             np.savez_compressed(f"{OUT}/{slug}.npz", **z)
         return
     os.makedirs("/tmp/volti", exist_ok=True)

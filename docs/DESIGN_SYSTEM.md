@@ -154,7 +154,8 @@ Tutto si ferma da solo quando non si muove più, e senza WebGL resta il testo.
   deforma la testa finché i suoi punti cadono negli stessi posti (scarto medio circa 1 mm); poi dipinge la tavola del viso
   (`<slug>.webp`: pelle, sopracciglia, barba, labbra) togliendo luce, brufoli e pori. Dalla stessa foto vengono sagoma,
   frangia, attaccatura e colore dei capelli (`Sagoma` in `capelli.py`). In `tratti.py` restano statura, corporatura,
-  direzione e ricci dei capelli, scarpe. Chi arriva nuovo: una foto frontale, sguardo in camera e bocca chiusa, in
+  direzione e ricci dei capelli, scarpe. Se una foto sola inganna (selfie ravvicinato, smorfie) se ne misurano più
+  insieme (`altre` in `foto.json`; le regolazioni sono spiegate in cima a `volti.py`). Chi arriva nuovo: una foto frontale, sguardo in camera e bocca chiusa, in
   `data/private/volti/foto.json`, una riga in `tratti.py`, poi `volti.py` e `persone.py`. Gli
   abiti cadono addosso con una simulazione di stoffa e portano gli stessi disegni di `shirt-art.ts`. I file
   (`public/scene/persone`) si scaricano solo al primo colpo sul chiodo. Chi non ha il modello non viene

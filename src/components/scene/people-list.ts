@@ -1,5 +1,5 @@
 /** Chi ha un modello 3D (public/scene/persone). Scritto da scripts/scene/persone/persone.py. */
-export const PEOPLE_VERSION = "d2e90ddf";
+export const PEOPLE_VERSION = "906c9a43";
 export const PEOPLE: ReadonlySet<string> = new Set([
   "aleandro-alushi",
   "andrea-maccaferri",
