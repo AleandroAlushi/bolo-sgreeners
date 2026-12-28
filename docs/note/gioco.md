@@ -50,6 +50,13 @@ poi togliere il rinvio `/head-basket` in `next.config.ts` e rimettere la voce ne
 - Le immagini stanno nello storage, in `staff/easter-egg/<slug>-evil.jpg`; gli originali e le figurine in `data/private/caricature/evil/`. Quella del coach era uno screenshot del sito con le frecce del visualizzatore: `pulisci-coach.cjs` le toglie.
 - Codice: `src/components/staff-easter-egg.tsx`; le foto e la stagione sono in cima alla pagina Staff.
 
+## Easter egg: il mattone di Alu ("Governo ladro!")
+
+- Idea dell'utente (28/12/2026). Dove la **caricatura di Alu** si apre in grande (Squadra e Staff 2025-26, il suo profilo) c'è un mattone "SGREENERS" appeso a una corda da arrampicata sopra la testa. Si taglia la corda con il dito o con il pulsante: il mattone gli schiaccia la testa e si spacca, spuntano il bernoccolo e i palloni che girano, e lui grida **"Governo ladro!"**. Il mattone si può anche trascinare e far oscillare: se al taglio è troppo di lato, lo manca e si rompe per terra.
+- Nelle pagine Squadra e Staff un mattoncino appeso sopra la sua lama lascia intuire la sorpresa. Nella Squadra si tocca quello (la lama porta al profilo). Non spiegarla sul sito.
+- Codice: `src/components/scene/brick-game.ts` (corda, caduta, pezzi, disegno), `brick-drop.tsx` (la scena, dentro `PhotoViewer`), `src/lib/domain/brick.ts` (per quale foto vale). Prove in `tests/brick.test.ts`.
+- Immagini in `public/scene/mattone`: mattone, metà e schegge con `scripts/scene/mattone.mts`; la caricatura a strati (corpo, testa, tre espressioni, bernoccolo) con `scripts/scene/alu.py`. **Se si cambia la caricatura di Alu** la sorpresa sparisce da sola: vanno rifatti gli strati e aggiornato il nome del file in `brick.ts`.
+
 ## Personaggio da sbloccare
 
 - **Giocatore in viaggio, "personaggio da sbloccare":** `season_rosters.away_until` e `away_note`. Fino a quella data, nella pagina Squadra la figurina è la **sagoma nera** della caricatura con il "?" e il lucchetto (sagoma in `media/easter-egg/sagome/<slug>.png`, originale in `data/private/caricature/sagome/`). Toccandola parte il minigioco **"L'Odissea"** (`src/components/odyssey.tsx`): Polifemo (si tira quando chiude l'occhio), le Sirene (si tocca solo il pallone vero), Scilla e Cariddi (si passa nella corsia libera), tiro finale a Bologna. Vinto, la figurina si sblocca su quel telefono (localStorage): caricatura, badge "Sbloccato" e la nota. Dopo la data torna normale da sola. J (Giordani) è a Itaca a studiare: bloccato fino al 28/02/2027 (dal 1° marzo torna normale), "Torno a marzo".

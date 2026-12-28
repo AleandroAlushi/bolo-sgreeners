@@ -1,6 +1,7 @@
 /** Componenti giocatore e staff: avatar, lame della squadra e dello staff. */
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { takesBrick } from "@/lib/domain/brick";
 import { publicMediaUrl, videoPosterUrl } from "@/lib/media";
 import { LoopVideo } from "./loop-video";
 import { PhotoButton } from "./photo-viewer";
@@ -145,6 +146,16 @@ export function Blade({ media, number, name, line, top, corner }: { media: React
   );
 }
 
+/** Il mattoncino appeso accanto alla caricatura di Alu: lascia intuire la sorpresa (scene/brick-drop.tsx). */
+export function HungBrick() {
+  return (
+    <span aria-hidden className="mattoncino">
+      {/* eslint-disable-next-line @next/next/no-img-element -- immagine già leggera */}
+      <img src="/scene/mattone/intero.webp" alt="" width={417} height={481} loading="lazy" draggable={false} />
+    </span>
+  );
+}
+
 function BladeMedia({ photoUrl, videoPath, initials }: { photoUrl: string | null; /** video in loop della stagione: se c'è, prende il posto della foto */ videoPath?: string | null; initials: string }) {
   // senza audio, in loop e dentro la pagina: su iPhone parte da solo come una GIF
   if (videoPath) return <LoopVideo src={publicMediaUrl(videoPath)!} poster={videoPosterUrl(videoPath) ?? undefined} />;
@@ -245,6 +256,7 @@ export function StaffCard({
         }
         top={nickname ?? firstName}
       />
+      {!videoPath && photoIndex !== undefined && takesBrick(photoPath) && <HungBrick />}
       {photoPath && !videoPath && photoIndex !== undefined && (
         <PhotoButton index={photoIndex} label={`Apri la foto di ${firstName} ${lastName}`} className="absolute inset-0 z-[5] cursor-zoom-in" />
       )}

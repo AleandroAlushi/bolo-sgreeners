@@ -184,10 +184,18 @@ visitate. Ogni `:has(.qualcosa)` deve escluderle con `:not([style*="display: non
 muro sparisce o cambia tornando da un'altra sezione. Si prova **passando da una sezione all'altra**, non
 solo aprendo la pagina direttamente.
 
+### Gli stemmi delle squadre
+
+`TeamBadge` in `match.tsx` e `teamLogo` in `src/lib/team-logo.ts`. **Ogni stemma riempie il suo tondo**: quelli rotondi sono tagliati sul
+loro bordo, gli altri sono grandi al massimo senza tagliarli, sul colore che hanno già dietro (nero, rosso, bianco per le scritte).
+Mai un quadrato dentro un cerchio bianco. I ritagli sono in `public/scene/stemmi`, fatti con `scripts/stemmi/ritaglia.py`, dove ogni
+stemma ha la sua riga; gli originali su Supabase non si toccano (li usano le grafiche Instagram). **Una squadra nuova, o che cambia stemma,**
+si vede intera su bianco finché non si aggiunge la sua riga e si rilancia lo script.
+
 ### Immagini generate
 
 `scripts/scene/`: `render.mts` (pallone, maglia, canestro), `icons.mts` (icone), `menu.mts` (menu),
-`palestra.mts` (resina, ringhiera, finestre), `maglia.mts` (la maglia ferma, per menu e telefoni senza WebGL), `fondale.mts` (sfondo e grana), `carica-figure.ts` (mezzi busti su Supabase). Licenze in
+`palestra.mts` (resina, ringhiera, finestre), `maglia.mts` (la maglia ferma, per menu e telefoni senza WebGL), `fondale.mts` (sfondo e grana), `mattone.mts` e `alu.py` (il mattone di Alu, vedi `docs/note/gioco.md`), `carica-figure.ts` (mezzi busti su Supabase). Licenze in
 `public/scene/CREDITI.txt`; l'attribuzione delle foto di Bologna nel piè di pagina è obbligatoria.
 
 ## Movimento

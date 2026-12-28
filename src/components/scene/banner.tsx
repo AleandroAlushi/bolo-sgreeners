@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useImperativeHandle, useRef, useState, type PointerEvent, type ReactNode, type Ref } from "react";
+import { teamLogo } from "@/lib/team-logo";
 import { Ball } from "./ball";
 import { STAGE, playBanner, type BannerGame } from "./banner-game";
 import { Cloth } from "./cloth";
@@ -115,6 +116,8 @@ async function print(canvas: HTMLCanvasElement, plain: BannerPrint) {
   const badge = (s: BannerSide, img: HTMLImageElement | null, x: number, y: number, r: number) => {
     c.beginPath();
     c.arc(x, y, r, 0, Math.PI * 2);
+    // gli stemmi già tondi riempiono il disco, gli altri ci stanno dentro interi
+    const round = img !== null && !s.own && Boolean(teamLogo(s.logo)?.round);
     c.fillStyle = s.own ? "#0b100d" : img ? "#ffffff" : INK;
     c.fill();
     c.lineWidth = 6;
@@ -125,7 +128,7 @@ async function print(canvas: HTMLCanvasElement, plain: BannerPrint) {
       c.beginPath();
       c.arc(x, y, r - 3, 0, Math.PI * 2);
       c.clip();
-      const box = r * (s.own ? 1.68 : 1.5);
+      const box = r * (round ? 2 : s.own ? 1.68 : 1.5);
       const f = Math.min(box / img.naturalWidth, box / img.naturalHeight);
       c.drawImage(img, x - (img.naturalWidth * f) / 2, y - (img.naturalHeight * f) / 2, img.naturalWidth * f, img.naturalHeight * f);
       c.restore();

@@ -25,6 +25,7 @@ import { getSeasonStandings, teamShortNames } from "@/lib/data/standings";
 import { getTeamSeason } from "@/lib/data/teams";
 import type { CourtLineup, CourtPlayer } from "@/lib/domain/lineups";
 import { publicMediaUrl, videoPosterUrl } from "@/lib/media";
+import { teamLogo } from "@/lib/team-logo";
 import { formatDate, formatTime } from "@/lib/domain/format";
 
 // in build solo le partite della stagione in evidenza: le altre si generano alla prima visita
@@ -117,7 +118,7 @@ async function MatchContent({ params }: { params: Promise<{ id: string }> }) {
     { name: nameOf(m.away_team_id, m.away_is_own, m.away_team_name), slug: m.away_team_slug, own: m.away_is_own, logo: m.away_team_logo, score: m.away_score },
   ];
 
-  const [left, right] = sides.map((s) => ({ name: s.name, own: Boolean(s.own), score: played ? s.score : null, logo: s.own ? "/brand/logo.png" : publicMediaUrl(s.logo) }));
+  const [left, right] = sides.map((s) => ({ name: s.name, own: Boolean(s.own), score: played ? s.score : null, logo: s.own ? "/brand/logo.png" : (teamLogo(s.logo)?.src ?? null) }));
   const ownFull = (m.home_is_own ? m.home_team_name : m.away_team_name) ?? "Sgreeners";
   const showFlow = flow && ownLines.length > 0 ? flow : null;
 

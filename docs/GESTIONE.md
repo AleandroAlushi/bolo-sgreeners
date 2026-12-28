@@ -26,7 +26,7 @@ Senza Supabase configurato l'app parte comunque e mostra stati vuoti.
 | `npm run livescore:sync` | scarica dal Livescore CSI calendario, risultati e classifiche |
 | `npm run livescore:update` | aggiorna sul database la stagione in corso dal Livescore (usato dal workflow automatico) |
 | `npm run photos:import` | carica le foto di una stagione da una cartella (vedi *Foto per stagione*) |
-| `npm run livescore:logos` | carica i loghi delle squadre dal Livescore (`--dry-run` per vedere, `--update` per sostituirli) |
+| `npm run livescore:logos` | carica i loghi delle squadre dal Livescore (`--dry-run` per vedere, `--update` per sostituirli); poi vanno ritagliati con `scripts/stemmi/ritaglia.py` |
 | `npm run import:historical` | import storico (vedi sopra) |
 | `npm run db:types` | rigenera i tipi TypeScript dal database collegato |
 | `npm run photos:reframe` / `photos:avatar` | ritocca l'inquadratura delle figurine / ricalcola il viso nel tondino |

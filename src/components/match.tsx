@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { MatchView, PeriodScore } from "@/lib/data/matches";
 import { formatDate, formatTime } from "@/lib/domain/format";
-import { publicMediaUrl } from "@/lib/media";
+import { teamLogo } from "@/lib/team-logo";
 import { ScrollX } from "./scroll-x";
 import { Figure, fitColumn } from "./table-cells";
 import { Thumb } from "./thumb";
@@ -26,7 +26,7 @@ function hue(seed: string) {
   return h;
 }
 
-/** Badge squadra: il nostro logo, quello dell'avversario se caricato (bucket media), altrimenti le iniziali. */
+/** Badge squadra: il nostro logo, quello dell'avversario (tondo pieno, o intero su bianco se è nuovo), altrimenti le iniziali. */
 export function TeamBadge({ name, slug, own, logo, size = 40 }: { name: string; slug?: string | null; own?: boolean | null; logo?: string | null; size?: number }) {
   if (own) {
     return (
@@ -39,11 +39,18 @@ export function TeamBadge({ name, slug, own, logo, size = 40 }: { name: string; 
       </span>
     );
   }
-  const logoUrl = publicMediaUrl(logo);
-  if (logoUrl) {
+  const crest = teamLogo(logo);
+  if (crest?.round) {
+    return (
+      <span aria-hidden className="inline-flex shrink-0 overflow-hidden rounded-full ring-1 ring-white/20" style={{ width: size, height: size, minWidth: size }}>
+        <Thumb src={crest.src} size={size} className="h-full w-full" />
+      </span>
+    );
+  }
+  if (crest) {
     return (
       <span aria-hidden className="inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-white" style={{ width: size, height: size, minWidth: size }}>
-        <Thumb src={logoUrl} size={size * 0.8} style={{ width: size * 0.8, height: size * 0.8, objectFit: "contain" }} />
+        <Thumb src={crest.src} size={size * 0.8} style={{ width: size * 0.8, height: size * 0.8, objectFit: "contain" }} />
       </span>
     );
   }

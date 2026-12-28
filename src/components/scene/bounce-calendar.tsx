@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { teamLogo } from "@/lib/team-logo";
 import { Thumb } from "../thumb";
 import { Ball, ballFrame } from "./ball";
 import type { SceneGame } from "./games";
@@ -119,7 +120,7 @@ export function BounceCalendar({ games }: { games: SceneGame[] }) {
                 <li key={x.id} style={{ width: W }} aria-current={i === here ? "true" : undefined}>
                   <Link href={`/partite/${x.id}`} aria-label={`${x.opponent}, ${x.date}`}>
                     {x.logo ? (
-                      <Thumb src={x.logo} size={46} eager />
+                      <Thumb src={x.logo} size={46} eager className={teamLogo(x.logo)?.round ? "tondo" : undefined} />
                     ) : (
                       <span className="display">{x.opponent.slice(0, 2)}</span>
                     )}

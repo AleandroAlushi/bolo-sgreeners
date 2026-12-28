@@ -1,11 +1,13 @@
 "use client";
 
 import { useRef, useSyncExternalStore } from "react";
+import { takesBrick } from "@/lib/domain/brick";
 import { jerseyRank } from "@/lib/domain/roster";
 import { publicMediaUrl } from "@/lib/media";
 import { setVideosStopped, useVideosStopped } from "./loop-video";
 import { LockedPlayer } from "./odyssey";
-import { RosterCard, type RosterBadge } from "./player";
+import { PhotoButton, PhotoViewer } from "./photo-viewer";
+import { HungBrick, RosterCard, type RosterBadge } from "./player";
 import { rampColour } from "./scene/ramp";
 
 export interface RosterGridItem {
@@ -82,6 +84,19 @@ export function RosterGrid({ items }: { items: RosterGridItem[] }) {
                 trial={trial === p.slug}
                 unlocked={<RosterCard {...p} badges={[...p.badges, "unlocked"]} />}
               />
+              </div>
+            );
+          }
+          if (!p.videoPath && takesBrick(p.photoPath)) {
+            // la lama porta al profilo, il mattoncino alla sorpresa
+            const name = `${p.firstName} ${p.lastName}`;
+            return (
+              <div key={p.slug} className="relative" style={tint}>
+                <PhotoViewer photos={[{ url: publicMediaUrl(p.photoPath)!, caption: name }]}>
+                  <RosterCard {...p} />
+                  <HungBrick />
+                  <PhotoButton index={0} label={`Un mattone sopra la testa di ${p.nickname ?? p.firstName}`} className="mattoncino-tasto" />
+                </PhotoViewer>
               </div>
             );
           }

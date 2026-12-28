@@ -8,7 +8,9 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import dynamic from "next/dynamic";
 import { createPortal } from "react-dom";
+import { takesBrick } from "@/lib/domain/brick";
 import { useDialogFocus } from "./use-dialog-focus";
 
 export interface ViewerPhoto {
@@ -17,6 +19,9 @@ export interface ViewerPhoto {
   /** video in loop della stagione (senza audio) al posto della foto */
   video?: boolean;
 }
+
+/** la sorpresa della caricatura di Alu: si scarica solo aprendo quella foto */
+const BrickDrop = dynamic(() => import("./scene/brick-drop").then((m) => m.BrickDrop), { ssr: false });
 
 const Ctx = createContext<(index: number) => void>(() => {});
 
@@ -60,6 +65,7 @@ export function PhotoViewer({
   }, [open, close, step]);
 
   const photo = open === null ? null : photos[open];
+  const brick = photo !== null && !photo.video && takesBrick(photo.url);
   return (
     <Ctx.Provider value={setOpen}>
       {children}
@@ -74,7 +80,9 @@ export function PhotoViewer({
             className="fixed inset-0 z-[300] flex flex-col items-center justify-center bg-black/90 p-4 backdrop-blur-sm"
             onClick={close}
           >
-            {photo.video ? (
+            {brick ? (
+              <BrickDrop caption={photo.caption} />
+            ) : photo.video ? (
               <video
                 key={photo.url}
                 src={photo.url}
@@ -95,9 +103,11 @@ export function PhotoViewer({
                 onClick={(e) => e.stopPropagation()}
               />
             )}
-            <p className="mt-3 text-sm font-semibold text-white/85">
-              {photo.caption}
-            </p>
+            {!brick && (
+              <p className="mt-3 text-sm font-semibold text-white/85">
+                {photo.caption}
+              </p>
+            )}
             <button
               type="button"
               aria-label="Chiudi"

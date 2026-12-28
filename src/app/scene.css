@@ -493,6 +493,7 @@ main:has(.insegna-sopra), main:has(.insegna-squadra) { position: relative; }
 .rimbalzi li { position: relative; scroll-snap-align: center; }
 .rimbalzi li a { display: grid; justify-items: center; gap: 0.35rem; padding: 0.7rem 0 0.4rem; font-weight: 700; font-size: 0.9375rem; text-shadow: 0 0 3px var(--buio), 0 0 7px var(--buio), 0 1px 10px var(--buio); }
 .rimbalzi li :is(img, a > .display) { width: 46px; height: 46px; border-radius: 50%; background: #fff; object-fit: contain; padding: 4px; opacity: 0.85; transform: scale(0.8); box-shadow: 0 5px 9px -2px #1a0800cc; transition: transform 220ms var(--ease-esce), opacity 220ms; }
+.rimbalzi li img.tondo { padding: 0; background: none; box-shadow: 0 0 0 1px #ffffff40, 0 5px 9px -2px #1a0800cc; }
 .rimbalzi li a > .display { display: grid; place-items: center; color: #1a0800; text-shadow: none; }
 .rimbalzi li[aria-current] :is(img, a > .display) { opacity: 1; transform: scale(1.1); }
 .rimbalzi-palla { position: absolute; top: 0; left: calc(50% - 21px); pointer-events: none; }
@@ -1114,6 +1115,38 @@ li[data-migliore] .campo-targa :is(strong, b) { color: var(--tinta-ink); }
 .asse-vinta, .asse-persa { position: relative; flex: 1 1 0; height: 1.5rem; margin-top: var(--giu); border-radius: 2px; transform: skewX(-16deg); background: url("/scene/legno.webp") 0 0 / 220px, #f07a10; background-blend-mode: hard-light; box-shadow: inset 0 1px 0 #fff6, inset 0 -5px 0 #0005, 0 6px 7px -2px #000a; }
 .asse-persa { top: 9px; background-color: #d9d4c6; }
 
+/* ---------- il mattone in testa ad Alu (brick-drop.tsx): sorpresa dentro la caricatura aperta in grande ---------- */
+/* l'altezza lascia sempre spazio sopra la testa per la corda e per il fumetto */
+.mattone-palco { --w: min(100vw - 2rem, max(10.5rem, (100dvh - 21rem) * 0.8), 26rem); position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; overflow: hidden; padding-bottom: max(1rem, env(safe-area-inset-bottom)); touch-action: none; -webkit-user-select: none; user-select: none; color: #fff; background: radial-gradient(80% 46% at 50% 24%, #0000, #020a07b3 78%, #020a07e6), linear-gradient(#020a0733, #020a07a6 60%, #020a07f2), var(--img-muro) 50% 0 / 40rem auto #020a07; }
+.mattone-palco img { -webkit-user-drag: none; -webkit-touch-callout: none; pointer-events: none; }
+.mattone-palco > canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.mattone-posto { position: relative; width: var(--w); }
+.mattone-quadro { position: relative; will-change: transform; }
+.mattone-quadro > img { display: block; width: 100%; height: auto; border-radius: 1rem; box-shadow: 0 0 0 1px #ffffff2b, 0 30px 50px -24px #000; }
+/* dove sta la testa nella figurina: le misure sono quelle di scripts/scene/alu.py */
+.mattone-testa { position: absolute; left: 36.667%; top: 1.778%; width: 45.926%; aspect-ratio: 413 / 555; transform-origin: 50% 99%; will-change: transform; }
+.mattone-testa > img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mattone-testa > [data-e] { opacity: 0; }
+/* la faccia di partenza resta sotto le altre: cambiando espressione la testa non sparisce mai, nemmeno per un attimo */
+.mattone-testa > [data-e="testa"], .mattone-testa[data-viso="botta"] > [data-e="botta"], .mattone-testa[data-viso="urlo"] > [data-e="urlo"], .mattone-testa[data-viso="sillaba"] > [data-e="sillaba"] { opacity: 1; }
+.mattone-bernoccolo { transform-origin: 49.8% 19%; transform: scale(0.6, 0); }
+/* il fumetto e' dello stesso vetro delle assi, con l'orlo dei tre colori; nasce dalla punta */
+.mattone-fumetto { position: absolute; z-index: 1; left: 14%; bottom: calc(100% + 0.1rem); width: 76%; container-type: inline-size; aspect-ratio: 300 / 196; transform-origin: 56% 98%; transform: scale(0.3) rotate(8deg); opacity: 0; pointer-events: none; transition: opacity 120ms; }
+.mattone-fumetto[data-detto] { opacity: 1; transform: none; animation: fumetto 460ms cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+.mattone-fumetto svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 14px 18px #000a); }
+.mattone-fumetto p { position: absolute; inset: 3% 0 22%; display: grid; place-content: center; margin: 0; text-align: center; font-size: 24.5cqi; line-height: 0.88; letter-spacing: 0.01em; text-shadow: 0 0.04em 0 #04140d, 0 0.09em 0.16em #000c; transform: skewX(-4deg); }
+.mattone-fumetto b { display: block; font-weight: inherit; font-size: 1.14em; color: var(--tinta); }
+@keyframes fumetto { from { transform: scale(0.3) rotate(8deg); } }
+.mattone-sotto { position: relative; z-index: 1; display: grid; justify-items: center; gap: 0.5rem; margin-top: 0.85rem; }
+.mattone-sotto .bottone { min-width: 13.5rem; }
+.mattone-sotto .bottone:disabled { filter: saturate(0.4) brightness(0.65); }
+.mattone-sotto p { font-size: 0.875rem; font-weight: 600; color: #ffffffd9; }
+/* il mattoncino appeso sopra di lui nella pagina Squadra, nello spazio fra una fila e l'altra: si tocca e si apre la scena */
+.mattoncino { position: absolute; z-index: 3; left: 42%; top: -1.6rem; width: 23%; max-width: 3.4rem; pointer-events: none; transform-origin: 50% 0; animation: dondola 2.6s ease-in-out infinite alternate; filter: drop-shadow(0 6px 4px #0009); }
+.mattoncino img { display: block; width: 100%; height: auto; }
+.mattoncino-tasto { position: absolute; z-index: 6; left: 40%; top: -1.7rem; width: 3.4rem; height: 3.4rem; cursor: pointer; }
+@keyframes dondola { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+
 /* ==========================================================================
  * MOVIMENTO. Cambiando pagina la stanza resta ferma e scorre solo il contenuto, nella direzione
  * della sezione toccata (page-motion.tsx). Scorrendo, i contenuti ci sono sempre: si muovono solo barre e grafici.
@@ -1135,7 +1168,7 @@ li[data-migliore] .campo-targa :is(strong, b) { color: var(--tinta-ink); }
 
 @media (prefers-reduced-motion: reduce) {
   .intro { display: none !important; }
-  .scena *, .menu, .menu *, .menu::backdrop, .lunetta, .lunetta-velo, .lunetta-fine, .barra *, .palla-vuoto, .art *, .pannello * { animation: none !important; transition-duration: 1ms !important; transition-delay: 0ms !important; }
+  .scena *, .menu, .menu *, .menu::backdrop, .lunetta, .lunetta-velo, .lunetta-fine, .barra *, .palla-vuoto, .art *, .pannello *, .mattoncino, .mattone-fumetto { animation: none !important; transition-duration: 1ms !important; transition-delay: 0ms !important; }
 }
 
 /* ---------- telefoni stretti: il carattere degli Sgreeners è un po' più largo del vecchio ---------- */
