@@ -6,12 +6,12 @@ import { LoadingBlock } from "@/components/loading";
 import { PeriodScores, RowScore, TeamBadge } from "@/components/match";
 import { MatchDuel, hasDuel } from "@/components/match-preview";
 import { Icona } from "@/components/scene/icona";
-import { jerseyName } from "@/components/scene/jersey";
 import { Scoreboard } from "@/components/scene/scoreboard";
 import { SectionTitle } from "@/components/ui";
 import { resolveSeason } from "@/lib/data/params";
 import { getLeagueMatchIds, getRoundMatches, type RoundMatch } from "@/lib/data/rounds";
-import { getSeasonRoster } from "@/lib/data/players";
+import { getSeasonRoster, getSeasonStaff } from "@/lib/data/players";
+import { bannerHelpers } from "@/lib/domain/squad";
 import { getSeasons } from "@/lib/data/seasons";
 import { getSeasonStandings } from "@/lib/data/standings";
 import { getTeamSeason } from "@/lib/data/teams";
@@ -51,7 +51,7 @@ async function LeagueMatch({ params }: { params: Promise<{ stagione: string; par
   const standings = (await getSeasonStandings(season.id)).find((s) => s.competition.id === m.competition_id);
   const done = played(m);
   const label = roundLabel(m);
-  const helpers = (await getSeasonRoster(season.id)).filter((p) => p.jersey_number && p.last_name && p.is_active !== false).map((p) => ({ nick: p.nickname ?? p.last_name!, name: jerseyName(p.player_slug ?? "", p.last_name!), number: p.jersey_number! }));
+  const helpers = bannerHelpers(...(await Promise.all([getSeasonRoster(season.id), getSeasonStaff(season.id)])));
   const names = standings?.shortNames ?? {};
   const [home, away] = await Promise.all([m.home_team_id, m.away_team_id].map(async (id) => (id && standings?.slugs[id] ? getTeamSeason(season.id, standings.slugs[id]) : null)));
 

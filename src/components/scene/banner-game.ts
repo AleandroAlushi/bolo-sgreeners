@@ -1,7 +1,7 @@
 /**
  * La fisica attorno al banner della partita: il pallone si scaglia contro il telo, che si piega dove
  * viene colpito e lo rimanda indietro. Asta, corda e chiodo sono corpi veri: colpendo tre volte il chiodo
- * il banner cade sul parquet, e due manichini con la maglia della squadra (mannequin.ts) lo tirano su.
+ * il banner cade sul parquet, e due della squadra (people.ts) lo tirano su.
  *
  * Unità del telo (1 = 100 pixel a 390 di schermo), zero al centro del telo, y verso l'alto, z verso chi
  * guarda. Il pavimento sale verso il muro: più una cosa è vicina a chi guarda, più è in basso nello schermo.
@@ -10,7 +10,7 @@ import { ballFrame } from "./ball";
 import type { Cloth } from "./cloth";
 import type { ClothView, HangPose } from "./cloth-gl";
 import { model, mul, type V3 } from "./gl";
-import type { MannequinPose, Mannequins } from "./mannequin";
+import type { People, PersonPose } from "./people";
 
 /** la tela: larga come il riquadro, comincia `up` sopra il suo bordo (le corde di chi tira arrivano dall'alto) */
 export const STAGE = { w: 3.9, h: 4.85, top: 1.64, up: 0.95 };
@@ -53,28 +53,31 @@ interface Setup {
   parts: BannerParts;
   cloth: Cloth | null;
   view: ClothView | null;
-  crew: Mannequins | null;
+  crew: People | null;
   rod: number;
   hook: number;
   home: number;
   calm: boolean;
-  /** il banner sta cadendo: è il momento di scegliere chi lo rimette su */
+  /** il chiodo comincia a cedere: è il momento di scegliere chi lo rimetterà su */
+  onCrack: () => void;
   onFall: () => void;
   onFixed: () => void;
+  /** a ogni fotogramma disegnato; null = la scena si è fermata */
+  onFrame?: (now: number | null) => void;
 }
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const smooth = (u: number) => u * u * (3 - 2 * u);
 
-export function playBanner({ parts, cloth, view, crew: people, rod, hook, home, calm: still, onFall, onFixed }: Setup): BannerGame {
+export function playBanner({ parts, cloth, view, crew: people, rod, hook, home, calm: still, onCrack, onFall, onFixed, onFrame }: Setup): BannerGame {
   const [W, TALL] = cloth ? [cloth.o.width, cloth.o.height] : [3.44, 1.98];
   const rodY = TALL / 2 - rod / 2;
   const end = W / 2 + 0.03;
   const nailAt = { x: 0, y: rodY + hook };
 
-  /** dove lavorano i manichini e quanto sono grandi */
+  /** dove lavorano le persone e quanto sono grandi */
   // (z segue lo spazio che c'è: i piedi restano sempre sul parquet, sopra al pannello)
-  const POST = { x: 1.23, z: 0.95, scale: 0.76 };
+  const POST = { x: 1.23, z: 0.95, scale: 0.78 };
 
   // ---- misure prese dalla pagina
   let unit = 100;
@@ -106,7 +109,7 @@ export function playBanner({ parts, cloth, view, crew: people, rod, hook, home, 
   let mode: "su" | "cade" | "terra" | "sale" = "su";
   let clock = 0;
   let hits = 0;
-  /** secondi che mancano ai manichini per uscire di scena */
+  /** secondi che mancano alle persone per uscire di scena */
   let leaving = 0;
   const nail = { x: 0, y: 0, z: 0, a: 0, vx: 0, vy: 0, va: 0, loose: false };
   let calmFor = 0;
@@ -250,9 +253,13 @@ export function playBanner({ parts, cloth, view, crew: people, rod, hook, home, 
     rig.va += ball.vx >= 0 ? 0.9 : -0.9;
     cloth?.gust(0.6);
     // senza il disegno 3D non c'è niente che possa cadere
-    if (hits < 3 || !view) return;
+    if (!view) return;
+    if (hits === 1) onCrack();
+    if (hits < 3) return;
     // il chiodo salta via e il banner viene giù, prima da un lato
     hits = 0;
+    const first = Math.floor(Math.random() * 3);
+    moods = [first, (first + 1 + Math.floor(Math.random() * 2)) % 3];
     mode = "cade";
     clock = 0;
     rig.va = Math.random() < 0.5 ? 0.42 : -0.42;
@@ -372,8 +379,8 @@ export function playBanner({ parts, cloth, view, crew: people, rod, hook, home, 
       if (low.length === 2) rig.a *= 0.9;
       rig.a = clamp(rig.a, -0.2, 0.2);
       if (mode === "cade" && clock > 1.4) mode = "terra";
-      // si aspetta che le maglie dei manichini siano pronte
-      if (mode === "terra" && clock > 1.9 && (!people || people.ready || clock > 6)) {
+      // si aspetta che chi viene sia pronto
+      if (mode === "terra" && clock > 1.9 && (!people || people.ready || clock > 7)) {
         mode = "sale";
         clock = 0;
         Object.assign(rig, { vy: 0, va: 0 });
@@ -405,7 +412,7 @@ export function playBanner({ parts, cloth, view, crew: people, rod, hook, home, 
   const PULLS = 5;
   const PULL = 0.62;
   const FIX = 0.5;
-  const LEAVE = 2.5;
+  const LEAVE = 4;
   const START = ARRIVE + 0.2;
   /** quante bracciate sono state date, con la parte già fatta di quella in corso */
   const pulled = () => (mode === "sale" ? clamp((clock - START) / PULL, 0, PULLS) : PULLS);
@@ -447,60 +454,87 @@ export function playBanner({ parts, cloth, view, crew: people, rod, hook, home, 
 
   /** quanto davanti a loro passa la corda che tirano */
   const CORD = 0.3;
-  const poses = (): [MannequinPose, MannequinPose] | null => {
+  /** come esultano, ognuno a modo suo: braccia al cielo, pugno in alto, applauso */
+  let moods: [number, number] = [0, 1];
+  const poses = (): PersonPose[] | null => {
     if (mode !== "sale" && leaving <= 0) return null;
-    // appena fuori dalla tela, contando che chi è più vicino appare più grande
-    const out = (STAGE.w / 2 + extra + 0.42) * 0.8;
+    // su uno schermo largo la tela finisce prima della pagina: lì compaiono e spariscono sfumando
+    const fades = extra > 0.95;
+    // sul telefono partono da appena fuori dalla tela, contando che chi è più vicino appare più grande
+    const out = fades ? (STAGE.w / 2 + extra - 0.42) * 0.8 : (STAGE.w / 2 + extra + 0.62) * 0.82;
     const gone = LEAVE - leaving;
     const k = pulled();
-    return [-1, 1].map((side): MannequinPose => {
+    const up = mode === "sale" ? clamp((clock - START) / (PULLS * PULL), 0, 1) : 1;
+    return [-1, 1].map((side, i): PersonPose => {
       const t = mode === "sale" ? clock : 0;
-      const coming = mode === "sale" ? clamp(t / (ARRIVE - 0.3), 0, 1) : 1;
-      const going = mode === "sale" ? 0 : clamp((gone - 1.15) / (LEAVE - 1.15), 0, 1);
+      const coming = mode === "sale" ? clamp(t / (ARRIVE - 0.2), 0, 1) : 1;
+      const going = mode === "sale" ? 0 : clamp((gone - 2.5) / (LEAVE - 2.5), 0, 1);
       // partenza e arrivo morbidi; il passo segue la strada fatta, così i piedi non scivolano
-      const way = (u: number) => u * u * (3 - 2 * u) * 0.5 + u * 0.5;
+      const way = (u: number) => u * u * (3 - 2 * u) * 0.35 + u * 0.65;
       const x = POST.x + (out - POST.x) * (coming < 1 ? 1 - way(coming) : way(going));
-      const walking = coming < 1 ? Math.min(1, (1 - coming) * 5, coming * 8 + 0.4) : going > 0 && going < 1 ? Math.min(1, going * 6) : 0;
-      const facing = side * 90;
-      const turned = mode === "sale" ? smooth(clamp((t - ARRIVE + 0.42) / 0.42, 0, 1)) : 1 - smooth(clamp((gone - 0.85) / 0.4, 0, 1));
-      // entrano verso il centro, escono verso l'esterno
-      const yaw = (mode === "sale" ? facing : -facing) * (1 - turned);
+      const strolling = coming < 1 ? Math.min(1, (1 - coming) * 6) : going > 0 && going < 1 ? Math.min(1, going * 7) : 0;
+      // si gira verso il muro per tirare, poi verso chi guarda per esultare, poi esce: sempre nello stesso verso
+      const [front, toYou, off] = [
+        mode === "sale" ? smooth(clamp((t - ARRIVE + 0.4) / 0.5, 0, 1)) : 1,
+        smooth(clamp((gone - 0.3 - i * 0.08) / 0.6, 0, 1)),
+        smooth(clamp((gone - 2.15) / 0.5, 0, 1)),
+      ];
+      const yaw = mode === "sale" ? side * 90 * (1 - front) : side * (180 * toYou + 90 * off);
+      // mentre si gira sposta i piedi, non ruota come una statua
+      const turning = Math.max(...[front, toYou, off].map((q) => Math.sin(Math.PI * q)), 0) * 0.32;
+      const walking = Math.max(strolling, turning);
+      const stride = people?.stride(i) ?? 1.2;
+      const phase = ((coming < 1 ? POST.x - x : x - POST.x) / (stride * POST.scale)) * Math.PI * 2 + (strolling > 0 ? 0 : (t + gone) * 7) * (turning > 0 ? 1 : 0);
+
       const u = k - Math.floor(k);
       const effort = k > 0 && k < PULLS ? Math.sin(Math.PI * u) : 0;
-      const cheer = mode === "su" ? smooth(clamp(gone / 0.28, 0, 1)) * (1 - smooth(clamp((gone - 0.75) / 0.3, 0, 1))) : 0;
-      const ready = mode === "sale" ? smooth(clamp((t - ARRIVE + 0.3) / 0.45, 0, 1)) : 1 - smooth(clamp(gone / 0.25, 0, 1));
+      const ready = mode === "sale" ? smooth(clamp((t - ARRIVE + 0.25) / 0.45, 0, 1)) : 1 - smooth(clamp(gone / 0.3, 0, 1));
+      const cheer = mode === "su" ? smooth(clamp((gone - 0.55) / 0.35, 0, 1)) * (1 - smooth(clamp((gone - 1.95) / 0.35, 0, 1))) : 0;
+      const beat = gone * 9.5 + i;
+      const mood = moods[i];
+      const grip: [number, number] = [0.25, 0.25];
       const hand = (h: number): V3 | null => {
-        const s = h ? 1 : -1;
-        const hang: V3 = [s * 0.33, 0.91, -0.05];
-        if (cheer > 0 && ready <= 0.001) {
-          const up: V3 = [s * 0.36, 1.97 + 0.03 * Math.sin(gone * 18), -0.08];
-          return hang.map((v, c) => v + (up[c] - v) * cheer) as V3;
+        const s = h ? -1 : 1;
+        if (mode === "su" && gone > 0.45) {
+          if (cheer <= 0) return null;
+          const pump = Math.sin(beat);
+          grip[h] = mood === 2 ? 0 : 1;
+          if (mood === 0) return [s * 0.4, 1.94 + 0.05 * pump, 0.1];
+          if (mood === 1) return h ? [s * 0.3, 1.86 + 0.1 * pump, 0.16] : [s * 0.26, 1.18 + 0.03 * pump, 0.24];
+          return [s * (0.035 + 0.12 * Math.abs(Math.sin(beat * 0.9))), 1.4, 0.36];
         }
         if (ready <= 0.001) return null;
         // una mano tira giù mentre l'altra risale a prendere la corda più in alto
         const p = (k + h) % 2;
         const down = p < 1;
         const e = smooth(down ? p : p - 1);
-        const y = down ? 1.76 - 0.66 * e : 1.1 + 0.66 * e;
         const free = down ? 0 : Math.sin(Math.PI * (p - 1));
-        const grip: V3 = [s * (0.012 + 0.11 * free), y, -CORD + 0.1 * free];
-        const goal = mode === "sale" ? hang : ([s * 0.36, 1.97, -0.08] as V3);
-        return goal.map((v, c) => v + (grip[c] - v) * ready) as V3;
+        grip[h] = (0.35 + 0.65 * (1 - free)) * ready;
+        return [s * (0.004 + 0.1 * free), down ? 1.92 - 0.72 * e : 1.2 + 0.72 * e, CORD - 0.09 * free];
       };
-      const phase = ((x - POST.x) / (0.36 * POST.scale)) * Math.PI + (side > 0 ? 0.6 : 0);
-      const hop = cheer * 0.05 * Math.abs(Math.sin(gone * 9));
+      const hands: [V3 | null, V3 | null] = [hand(0), hand(1)];
+      const pulling = k % 2 < 1 ? 1 : -1;
+      const hop = cheer * (mood === 2 ? 0 : 0.055) * Math.abs(Math.sin(beat / 2));
+      const a = ((yaw + 180) * Math.PI) / 180;
       return {
         at: [side * x, ground(POST.z) + hop, POST.z],
         scale: POST.scale,
         yaw,
-        crouch: 0.035 * ready + 0.085 * effort,
-        lean: ready * (4 + 9 * effort),
+        crouch: 0.03 * ready + 0.075 * effort + 0.03 * cheer * (1 - Math.abs(Math.sin(beat / 2))) * (mood === 2 ? 0 : 1),
+        lean: ready * (-3 - 9 * effort) + cheer * -3,
+        twist: ready * effort * 9 * pulling,
+        tilt: ready * effort * 4 * pulling,
         walk: { phase, size: walking },
-        hands: walking > 0.02 && ready <= 0.001 && cheer === 0 ? [null, null] : [hand(0), hand(1)],
-        // su uno schermo largo la tela finisce prima della pagina: lì compaiono e spariscono sfumando
-        show: extra > 0.95 ? smooth(clamp(coming < 1 ? coming * 4 : (1 - going) * 4, 0, 1)) : 1,
+        hands,
+        reach: mode === "su" && gone > 0.45 ? cheer : ready,
+        rope: mode === "su" && gone > 0.45 ? 0 : 1,
+        grip,
+        // entrando guarda il banner per terra, poi lo segue mentre sale; alla fine guarda chi guarda
+        look: { side: 0, up: mode === "sale" ? (1 - ready) * -14 + ready * (4 + 20 * up) : (1 - toYou) * 22 + cheer * 3 },
+        slope: [SLOPE * Math.sin(a), 0, -SLOPE * Math.cos(a)],
+        show: fades ? smooth(clamp(coming < 1 ? coming * 3 : (1 - going) * 3, 0, 1)) : 1,
       };
-    }) as [MannequinPose, MannequinPose];
+    });
   };
 
   // ---- disegno
@@ -544,7 +578,9 @@ export function playBanner({ parts, cloth, view, crew: people, rod, hook, home, 
       dent: [ball.x, at, 0.95 * press],
     };
     cloth.shade();
-    view.draw(STAGE.w + extra * 2, STAGE.h, CY, true, pose, (camera) => crew?.forEach((c, i) => people?.draw(camera, i, c)));
+    people?.prepare(crew);
+    const pixel = STAGE.h / view.tall;
+    view.draw(STAGE.w + extra * 2, STAGE.h, CY, true, pose, (camera) => crew && people?.draw(camera, { y: floor, slope: SLOPE }, pixel));
   };
 
   const step = () => {
@@ -565,10 +601,12 @@ export function playBanner({ parts, cloth, view, crew: people, rod, hook, home, 
     const quiet =
       energy < 2.5e-9 && mode === "su" && leaving === 0 && !ball.held && !ball.flying && ball.h === 0 && ball.vh === 0 && Math.abs(ball.vx) < 0.004 && Math.abs(ball.vz) < 0.004 && Math.abs(rig.va) < 0.002;
     calmFor = quiet ? calmFor + 1 : 0;
+    onFrame?.(now);
     paint();
     if (calmFor > 20) {
       cancelAnimationFrame(raf);
       raf = 0;
+      onFrame?.(null);
     }
   };
   const wake = () => {

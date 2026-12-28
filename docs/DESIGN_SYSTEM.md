@@ -146,8 +146,14 @@ Tutto si ferma da solo quando non si muove più, e senza WebGL resta il testo.
 
 - **Banner della partita** (`banner.tsx`, fisica in `banner-game.ts`): il pallone si trascina e si
   scaglia, o si tocca il punto da colpire. Il telo si piega, l'asta oscilla. Tre colpi sul chiodo e il
-  banner cade ripiegandosi a fisarmonica; due manichini di legno snodati (`mannequin.ts`), con la maglia
-  di due giocatori a caso, entrano e lo tirano su con le corde. È una sorpresa: non scriverla sul sito.
+  banner cade ripiegandosi a fisarmonica; due della squadra a caso, giocatori o staff, entrano, lo tirano su
+  con le corde, esultano verso chi guarda ed escono. È una sorpresa: non scriverla sul sito.
+- **Le persone del banner** (`people.ts` il disegno, `people-rig.ts` lo scheletro, `scripts/scene/persone` chi le
+  genera): personaggi 3D modellati, **non** foto incollate su corpi che si muovono. Statura, corporatura, viso,
+  capelli, barba e scarpe di ciascuno stanno in `scripts/scene/persone/tratti.py`, letti a occhio dalle foto; gli
+  abiti cadono addosso con una simulazione di stoffa e portano gli stessi disegni di `shirt-art.ts`. I file
+  (`public/scene/persone`) si scaricano solo al primo colpo sul chiodo. Chi non ha il modello non viene
+  scelto, e nemmeno chi è in viaggio (`away_until`).
 - **Spogliatoio** (`jersey-line.tsx`, `cloth-line.ts`): tutte le maglie in un solo disegno WebGL. Il
   disegno della maglia è in `shirt-art.ts`, copiato dalla divisa vera: nome piccolo ad arco,
   numero alto e stretto della stessa altezza per tutti. Le maglie sono **tutte grandi uguali** (taglie provate

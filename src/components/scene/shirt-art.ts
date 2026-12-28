@@ -16,6 +16,8 @@ export interface ShirtPrint {
   number?: string | null;
   /** maglietta: il ruolo in una parola */
   role?: string | null;
+  /** addosso a qualcuno (le persone che rimettono su il banner), e da che lato la si vede */
+  worn?: "davanti" | "dietro";
 }
 export interface ShirtCut {
   /** misure della stoffa, in unità del telo */
@@ -118,7 +120,7 @@ function layered(c: Ctx, w: number, h: number, draw: (k: Ctx) => void, fill: str
   c.drawImage(tint(fill), 0, 0);
 }
 
-function paintJersey(c: Ctx, p: ShirtPrint, cut: ShirtCut, font: string) {
+function paintJersey(c: Ctx, p: ShirtPrint, cut: ShirtCut, font: string, logo: HTMLImageElement | null) {
   const { w, h, outline } = cut;
   c.save();
   c.clip(outline);
@@ -157,14 +159,50 @@ function paintJersey(c: Ctx, p: ShirtPrint, cut: ShirtCut, font: string) {
     curve(c, arm(9), 1.4, "#272a31");
     c.restore();
   }
-  // collo dietro, basso e tondo
-  const neck = (d: number) => () => { c.moveTo(246 - d, 18); c.bezierCurveTo(268 - d * 0.6, 66 + d, 312, 80 + d, 360, 80 + d); c.bezierCurveTo(408, 80 + d, 452 + d * 0.6, 66 + d, 474 + d, 18); };
+  // collo: a V davanti, basso e tondo dietro
+  const neck = (d: number) => p.worn === "davanti" ? () => { c.moveTo(246 - d, 18); c.bezierCurveTo(290 - d, 122, 330 - d * 0.7, 170 + d * 0.6, 360, 180 + d * 1.2); c.bezierCurveTo(390 + d * 0.7, 170 + d * 0.6, 430 + d, 122, 474 + d, 18); } : () => { c.moveTo(246 - d, 18); c.bezierCurveTo(268 - d * 0.6, 66 + d, 312, 80 + d, 360, 80 + d); c.bezierCurveTo(408, 80 + d, 452 + d * 0.6, 66 + d, 474 + d, 18); };
   curve(c, neck(5), 34, "#0b0c0f");
   curve(c, neck(11), 1.4, "#272a31");
   curve(c, neck(25), 1.8, "#444954", [8, 6]);
   // orlo doppio
   for (const d of [26, 34]) curve(c, () => { c.moveTo(20, 950 - d); c.bezierCurveTo(130, 964 - d, 590, 964 - d, 700, 950 - d); }, 1.7, "#4a4f5a", [9, 6]);
 
+  if (p.worn === "davanti") paintChest(c, p, font, logo);
+  else paintName(c, p, w, h, font);
+  // rete del tessuto tecnico: forellini appena visibili
+  c.globalAlpha = 0.16;
+  c.fillStyle = "#000";
+  const hole = sheet(14, 28);
+  const k = hole.getContext("2d")!;
+  for (const [x, y] of [[0, 0], [7, 0], [3.5, 7], [10.5, 7], [0, 14], [7, 14], [3.5, 21], [10.5, 21]]) k.fillRect(x, y, 2.4, 2.4);
+  c.fillStyle = c.createPattern(hole, "repeat")!;
+  c.fillRect(0, 0, w, h);
+  c.globalAlpha = 1;
+  c.restore();
+}
+
+/** il davanti della divisa: numero piccolo sul petto e il ponte del logo in grande */
+function paintChest(c: Ctx, p: ShirtPrint, font: string, logo: HTMLImageElement | null) {
+  if (p.number)
+    layered(
+      c,
+      720,
+      980,
+      (k) => {
+        k.font = `700 150px ${font}`;
+        k.textAlign = "center";
+        k.textBaseline = "alphabetic";
+        k.translate(360, 372);
+        k.scale(0.72, 1);
+        k.fillText(p.number!, 0, 0);
+      },
+      ORANGE,
+      [[4, BLUE]],
+    );
+  if (logo) printLogo(c, logo, 360, 420, 440);
+}
+
+function paintName(c: Ctx, p: ShirtPrint, w: number, h: number, font: string) {
   // il nome: piccolo, su un arco largo, sempre alto uguale; i cognomi lunghi si stringono, non si rimpiccioliscono
   const name = [...p.name.toUpperCase()];
   if (name.length) {
@@ -236,16 +274,6 @@ function paintJersey(c: Ctx, p: ShirtPrint, cut: ShirtCut, font: string) {
       ],
     );
   }
-  // rete del tessuto tecnico: forellini appena visibili
-  c.globalAlpha = 0.16;
-  c.fillStyle = "#000";
-  const hole = sheet(14, 28);
-  const k = hole.getContext("2d")!;
-  for (const [x, y] of [[0, 0], [7, 0], [3.5, 7], [10.5, 7], [0, 14], [7, 14], [3.5, 21], [10.5, 21]]) k.fillRect(x, y, 2.4, 2.4);
-  c.fillStyle = c.createPattern(hole, "repeat")!;
-  c.fillRect(0, 0, w, h);
-  c.globalAlpha = 1;
-  c.restore();
 }
 
 /**
@@ -274,14 +302,7 @@ function printLogo(c: Ctx, logo: HTMLImageElement, x: number, y: number, wide: n
   c.drawImage(print, x - wide / 2 - pad, y - pad);
 }
 
-function paintTee(c: Ctx, p: ShirtPrint, cut: ShirtCut, font: string, logo: HTMLImageElement | null) {
-  const { w, h, outline } = cut;
-  const flip = (x: number) => w - x;
-  c.save();
-  c.clip(outline);
-  c.fillStyle = "#f5f4f0";
-  c.fillRect(0, 0, w, h);
-  // dentro il collo si vede il dietro, in ombra, con l'etichetta
+function paintCollar(c: Ctx) {
   c.save();
   c.beginPath();
   c.moveTo(424, 28);
@@ -297,7 +318,20 @@ function paintTee(c: Ctx, p: ShirtPrint, cut: ShirtCut, font: string, logo: HTML
   c.fillStyle = INK;
   c.fillRect(516, 54, 48, 24);
   c.restore();
-  const neck = (d: number) => () => { c.moveTo(418 - d, 26); c.bezierCurveTo(436 - d, 124 + d * 1.1, 644 + d, 124 + d * 1.1, 662 + d, 26); };
+}
+
+function paintTee(c: Ctx, p: ShirtPrint, cut: ShirtCut, font: string, logo: HTMLImageElement | null) {
+  const { w, h, outline } = cut;
+  const flip = (x: number) => w - x;
+  c.save();
+  c.clip(outline);
+  c.fillStyle = "#f5f4f0";
+  c.fillRect(0, 0, w, h);
+  // dentro il collo si vede il dietro, in ombra, con l'etichetta
+  if (!p.worn) paintCollar(c);
+  // addosso il collo è più stretto (scripts/scene/persone/abiti.py) e dietro è più alto
+  const [half, low] = p.worn ? [94, p.worn === "davanti" ? 136 : 70] : [122, 124];
+  const neck = (d: number) => () => { c.moveTo(w / 2 - half - d, 26); c.bezierCurveTo(w / 2 - half + 18 - d, low + d * 1.1, w / 2 + half - 18 + d, low + d * 1.1, w / 2 + half + d, 26); };
   curve(c, neck(4), 28, "#dedbd4");
   curve(c, neck(19), 3, "#b3aea4");
   curve(c, neck(25), 1.7, "#a8a399", [8, 6]);
@@ -310,7 +344,10 @@ function paintTee(c: Ctx, p: ShirtPrint, cut: ShirtCut, font: string, logo: HTML
   for (const d of [24, 33]) curve(c, () => { c.moveTo(214, 950 - d); c.bezierCurveTo(330, 966 - d, 750, 966 - d, 866, 950 - d); }, 1.8, "#a9a49a", [8, 6]);
 
   // la stampa: logo, soprannome e ruolo, uno sotto l'altro
-  if (logo) printLogo(c, logo, w / 2, 176, 470);
+  // addosso la stampa è più piccola che sulla maglietta appesa, se no gira attorno ai fianchi
+  const back = p.worn === "dietro";
+  const [size, wide, y] = p.worn ? [back ? 118 : 104, back ? 350 : 330, back ? 330 : 560] : [168, 470, 684];
+  if (logo && !back) printLogo(c, logo, w / 2, p.worn ? 196 : 176, p.worn ? 350 : 470);
   // il nome è come quello delle maglie dei giocatori: arancio, filo nero, bordo azzurro
   const spaced = (k: Ctx, text: string, size: number, gap: number, max: number, y: number) => {
     k.font = `700 ${size}px ${font}`;
@@ -331,13 +368,13 @@ function paintTee(c: Ctx, p: ShirtPrint, cut: ShirtCut, font: string, logo: HTML
       at += cw + gap * squeeze;
     }
   };
-  layered(c, w, h, (k) => spaced(k, p.name.toUpperCase(), 168, 13, 470, 684), ORANGE, [
-    [9, BLUE],
-    [4, INK],
+  layered(c, w, h, (k) => spaced(k, p.name.toUpperCase(), size, size * 0.077, wide, y), ORANGE, [
+    [size * 0.054, BLUE],
+    [size * 0.024, INK],
   ]);
   if (p.role) {
     c.fillStyle = INK;
-    spaced(c, p.role.toUpperCase(), 72, 11, 400, 764);
+    spaced(c, p.role.toUpperCase(), size * 0.43, size * 0.065, wide * 0.85, y + size * 0.476);
   }
   // i fianchi e le maniche girano verso dietro (a strisce sempre più strette: Safari non sfuma i disegni)
   c.strokeStyle = "#6f6d69";
@@ -372,10 +409,10 @@ export async function shirtArt(p: ShirtPrint): Promise<HTMLCanvasElement> {
   const family = (name: string) => css.getPropertyValue(name).trim();
   // numeri e nomi hanno il carattere della divisa, qualunque sia quello dei titoli
   const kit = family("--font-maglia") || family("--font-display") || "sans-serif";
-  const [logo] = await Promise.all([p.kind === "maglietta" ? picture("/brand/logo-grande.webp") : null, document.fonts.load(`700 100px ${kit}`, "ABC123").catch(() => [])]);
+  const [logo] = await Promise.all([p.worn === "davanti" || (p.kind === "maglietta" && !p.worn) ? picture("/brand/logo-grande.webp") : null, document.fonts.load(`700 100px ${kit}`, "ABC123").catch(() => [])]);
   const art = sheet(cut.w, cut.h);
   const c = art.getContext("2d")!;
-  if (p.kind === "canotta") paintJersey(c, p, cut, kit);
+  if (p.kind === "canotta") paintJersey(c, p, cut, kit, logo);
   else paintTee(c, p, cut, kit, logo);
   return art;
 }

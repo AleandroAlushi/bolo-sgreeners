@@ -52,3 +52,6 @@ supabase/.temp
 
 # skill di Claude Code installate in locale (codice di altri, non va nel repository)
 /.claude/skills/
+
+# Python
+__pycache__/
