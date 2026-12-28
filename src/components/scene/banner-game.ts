@@ -11,6 +11,7 @@ import type { Cloth } from "./cloth";
 import type { ClothView, HangPose } from "./cloth-gl";
 import { model, mul, type V3 } from "./gl";
 import type { People, PersonPose } from "./people";
+import { clapHands } from "./people-rig";
 
 /** la tela: larga come il riquadro, comincia `up` sopra il suo bordo (le corde di chi tira arrivano dall'alto) */
 export const STAGE = { w: 3.9, h: 4.85, top: 1.64, up: 0.95 };
@@ -77,7 +78,7 @@ export function playBanner({ parts, cloth, view, crew: people, rod, hook, home, 
 
   /** dove lavorano le persone e quanto sono grandi */
   // (z segue lo spazio che c'è: i piedi restano sempre sul parquet, sopra al pannello)
-  const POST = { x: 1.23, z: 0.95, scale: 0.78 };
+  const POST = { x: 1.23, z: 0.95, scale: 0.85 };
 
   // ---- misure prese dalla pagina
   let unit = 100;
@@ -412,7 +413,9 @@ export function playBanner({ parts, cloth, view, crew: people, rod, hook, home, 
   const PULLS = 5;
   const PULL = 0.62;
   const FIX = 0.5;
-  const LEAVE = 4;
+  const LEAVE = 5.2;
+  /** dopo quanti secondi dalla fine del lavoro cominciano ad andarsene: il tempo di riconoscerli */
+  const OFF = 3.35;
   const START = ARRIVE + 0.2;
   /** quante bracciate sono state date, con la parte già fatta di quella in corso */
   const pulled = () => (mode === "sale" ? clamp((clock - START) / PULL, 0, PULLS) : PULLS);
@@ -468,7 +471,7 @@ export function playBanner({ parts, cloth, view, crew: people, rod, hook, home, 
     return [-1, 1].map((side, i): PersonPose => {
       const t = mode === "sale" ? clock : 0;
       const coming = mode === "sale" ? clamp(t / (ARRIVE - 0.2), 0, 1) : 1;
-      const going = mode === "sale" ? 0 : clamp((gone - 2.5) / (LEAVE - 2.5), 0, 1);
+      const going = mode === "sale" ? 0 : clamp((gone - OFF - 0.35) / (LEAVE - OFF - 0.35), 0, 1);
       // partenza e arrivo morbidi; il passo segue la strada fatta, così i piedi non scivolano
       const way = (u: number) => u * u * (3 - 2 * u) * 0.35 + u * 0.65;
       const x = POST.x + (out - POST.x) * (coming < 1 ? 1 - way(coming) : way(going));
@@ -477,7 +480,7 @@ export function playBanner({ parts, cloth, view, crew: people, rod, hook, home, 
       const [front, toYou, off] = [
         mode === "sale" ? smooth(clamp((t - ARRIVE + 0.4) / 0.5, 0, 1)) : 1,
         smooth(clamp((gone - 0.3 - i * 0.08) / 0.6, 0, 1)),
-        smooth(clamp((gone - 2.15) / 0.5, 0, 1)),
+        smooth(clamp((gone - OFF) / 0.5, 0, 1)),
       ];
       const yaw = mode === "sale" ? side * 90 * (1 - front) : side * (180 * toYou + 90 * off);
       // mentre si gira sposta i piedi, non ruota come una statua
@@ -489,7 +492,7 @@ export function playBanner({ parts, cloth, view, crew: people, rod, hook, home, 
       const u = k - Math.floor(k);
       const effort = k > 0 && k < PULLS ? Math.sin(Math.PI * u) : 0;
       const ready = mode === "sale" ? smooth(clamp((t - ARRIVE + 0.25) / 0.45, 0, 1)) : 1 - smooth(clamp(gone / 0.3, 0, 1));
-      const cheer = mode === "su" ? smooth(clamp((gone - 0.55) / 0.35, 0, 1)) * (1 - smooth(clamp((gone - 1.95) / 0.35, 0, 1))) : 0;
+      const cheer = mode === "su" ? smooth(clamp((gone - 0.55) / 0.35, 0, 1)) * (1 - smooth(clamp((gone - OFF + 0.2) / 0.35, 0, 1))) : 0;
       const beat = gone * 9.5 + i;
       const mood = moods[i];
       const grip: [number, number] = [0.25, 0.25];
@@ -501,7 +504,7 @@ export function playBanner({ parts, cloth, view, crew: people, rod, hook, home, 
           grip[h] = mood === 2 ? 0 : 1;
           if (mood === 0) return [s * 0.4, 1.94 + 0.05 * pump, 0.1];
           if (mood === 1) return h ? [s * 0.3, 1.86 + 0.1 * pump, 0.16] : [s * 0.26, 1.18 + 0.03 * pump, 0.24];
-          return [s * (0.035 + 0.12 * Math.abs(Math.sin(beat * 0.9))), 1.4, 0.36];
+          return clapHands(0.2 * Math.abs(Math.sin(beat * 0.9)))[h];
         }
         if (ready <= 0.001) return null;
         // una mano tira giù mentre l'altra risale a prendere la corda più in alto
@@ -528,6 +531,7 @@ export function playBanner({ parts, cloth, view, crew: people, rod, hook, home, 
         hands,
         reach: mode === "su" && gone > 0.45 ? cheer : ready,
         rope: mode === "su" && gone > 0.45 ? 0 : 1,
+        clap: mode === "su" && gone > 0.45 && mood === 2 ? 1 : 0,
         grip,
         // entrando guarda il banner per terra, poi lo segue mentre sale; alla fine guarda chi guarda
         look: { side: 0, up: mode === "sale" ? (1 - ready) * -14 + ready * (4 + 20 * up) : (1 - toYou) * 22 + cheer * 3 },

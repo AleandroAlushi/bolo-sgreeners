@@ -30,7 +30,17 @@ export interface Pose {
   slope: V3;
   /** 1 = le mani stringono una corda che scende davanti a lui, 0 = braccia in aria */
   rope: number;
+  /** 1 = le mani applaudono: palmo contro palmo, dita in su (le posizioni le dà `clapHands`) */
+  clap: number;
 }
+
+/** Applauso: verso dove puntano le dita di ogni mano (sinistra, destra). Non sono parallele: ci si batte di traverso. */
+const CLAP: [V3, V3] = [[0, 0.64, 0.77], [0, 0.9, 0.44]];
+/** dal polso al centro del palmo, e quanto è spessa la mano dalla parte del palmo (metri) */
+const PALM = { along: 0.072, thick: 0.024 };
+/** I polsi di chi applaude, con i palmi distanti `open` metri; i due palmi si toccano al centro, davanti al petto. */
+export const clapHands = (open: number): [V3, V3] =>
+  CLAP.map((d, i) => [(i ? -1 : 1) * (PALM.thick + open / 2), 1.33 - d[1] * PALM.along, 0.37 - d[2] * PALM.along]) as [V3, V3];
 
 export interface Rig {
   bones: string[];
@@ -213,7 +223,8 @@ export class Skeleton {
       this.set(n("clavicle"), cl);
       const shoulder = add(this.at[this.id[n("clavicle")]], apply(cl, sub(restSh, restCl)));
       const loose: V3 = [s * 0.35, 0, -1];
-      const work: V3 = mix([s, -0.35, 0.1], [s * 0.75, -0.8, -0.35], p.rope);
+      // applaudendo i gomiti stanno bassi, vicino ai fianchi
+      const work: V3 = mix(mix([s, -0.35, 0.1], [s * 0.75, -0.8, -0.35], p.rope), [s * 0.55, -1, -0.25], p.clap);
       const pole = mix(loose, work, goal ? p.reach : 0);
       const a = bend(shoulder, target, upper, fore, pole);
       const [u1, u2] = [norm(sub(restEl, restSh)), norm(sub(restWr, restEl))];
@@ -223,13 +234,14 @@ export class Skeleton {
       this.set(n("upperarm"), times(frame(sub(a.mid, shoulder), a.hinge), flip(frame(u1, restAxis))), shoulder);
       const forearm = times(frame(sub(a.end, a.mid), a.hinge), flip(frame(u2, restAxis)));
 
-      // ---- mano: prosegue l'avambraccio; il palmo guarda la gamba, o la corda quando stringe
+      // ---- mano: prosegue l'avambraccio; il palmo guarda la gamba, la corda quando stringe, l'altra mano quando applaude
       const [index, pinky, middle] = [this.rest(n("index_01")), this.rest(n("pinky_01")), this.rest(n("middle_01"))];
       const restDir = norm(sub(middle, restWr));
       const restPalm = norm(cross(sub(pinky, restWr), sub(index, restWr)).map((v) => v * s) as V3);
       const busy = goal ? p.reach : 0;
-      const along = norm(mix(norm(sub(a.end, a.mid)), fist, 0.8 * busy * p.rope));
-      const inward: V3 = mix([-s, 0, 0.12], mix([-s * 0.75, 0, 0.66], [-s, 0.05, 0.1], p.rope), busy);
+      const palms = busy * p.clap;
+      const along = norm(mix(norm(mix(norm(sub(a.end, a.mid)), fist, 0.8 * busy * p.rope)), CLAP[i], palms));
+      const inward: V3 = mix(mix([-s, 0, 0.12], mix([-s * 0.75, 0, 0.66], [-s, 0.05, 0.1], p.rope), busy), [-s, 0, 0], palms);
       const want = frame(along, inward);
       const own = frame(restDir, restPalm);
       const hand = times(want, flip(own));
@@ -237,7 +249,8 @@ export class Skeleton {
       const twisted = this.untwist(forearm, hand, u2);
       this.set(n("lowerarm"), twisted, a.mid);
       this.set(n("hand"), hand, a.end);
-      const c = 0.22 + 0.78 * p.grip[i];
+      // le dita a riposo sono un po' chiuse; applaudendo si stendono, se no entrano nell'altra mano
+      const c = (0.22 + 0.78 * p.grip[i]) * (1 - 0.8 * palms);
       for (const [finger, spread] of [["index", 0], ["middle", 1], ["ring", 2], ["pinky", 3]] as const) {
         let q = hand;
         for (const [j, deg] of [[1, 62], [2, 88], [3, 52]] as const) {
@@ -254,7 +267,7 @@ export class Skeleton {
       const across = norm(add(sub(this.rest(n("ring_01")), thumb[1]), restPalm, 0.055));
       for (const [j, deg] of [[1, 22], [2, 38], [3, 46]] as const) {
         const dir = norm(sub(thumb[Math.min(2, j)], thumb[Math.min(1, j - 1)]));
-        t = times(t, turn(cross(dir, across), deg * (0.12 + 0.88 * p.grip[i])));
+        t = times(t, turn(cross(dir, across), deg * (0.12 + 0.88 * p.grip[i]) * (1 - palms)));
         this.set(n(`thumb_0${j}`), t);
       }
     });

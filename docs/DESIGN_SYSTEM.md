@@ -149,11 +149,17 @@ Tutto si ferma da solo quando non si muove più, e senza WebGL resta il testo.
   banner cade ripiegandosi a fisarmonica; due della squadra a caso, giocatori o staff, entrano, lo tirano su
   con le corde, esultano verso chi guarda ed escono. È una sorpresa: non scriverla sul sito.
 - **Le persone del banner** (`people.ts` il disegno, `people-rig.ts` lo scheletro, `scripts/scene/persone` chi le
-  genera): personaggi 3D modellati, **non** foto incollate su corpi che si muovono. Statura, corporatura, viso,
-  capelli, barba e scarpe di ciascuno stanno in `scripts/scene/persone/tratti.py`, letti a occhio dalle foto; gli
+  genera): personaggi 3D, **non** foto incollate su corpi che si muovono. **Il viso è misurato, non regolato a occhio**
+  (dal 28/12/2026: quelli a occhio "non sembravano minimamente loro"): `volti.py` trova 478 punti su una foto frontale e
+  deforma la testa finché i suoi punti cadono negli stessi posti (scarto medio circa 1 mm); poi dipinge la tavola del viso
+  (`<slug>.webp`: pelle, sopracciglia, barba, labbra) togliendo luce, brufoli e pori. Dalla stessa foto vengono sagoma,
+  frangia, attaccatura e colore dei capelli (`Sagoma` in `capelli.py`). In `tratti.py` restano statura, corporatura,
+  direzione e ricci dei capelli, scarpe. Chi arriva nuovo: una foto frontale, sguardo in camera e bocca chiusa, in
+  `data/private/volti/foto.json`, una riga in `tratti.py`, poi `volti.py` e `persone.py`. Gli
   abiti cadono addosso con una simulazione di stoffa e portano gli stessi disegni di `shirt-art.ts`. I file
   (`public/scene/persone`) si scaricano solo al primo colpo sul chiodo. Chi non ha il modello non viene
-  scelto, e nemmeno chi è in viaggio (`away_until`).
+  scelto, e nemmeno chi è in viaggio (`away_until`). **Applauso:** le mani hanno una posa loro (`clap` e `clapHands` in
+  `people-rig.ts`), palmo contro palmo; un test controlla che non si tocchino i dorsi.
 - **Spogliatoio** (`jersey-line.tsx`, `cloth-line.ts`): tutte le maglie in un solo disegno WebGL. Il
   disegno della maglia è in `shirt-art.ts`, copiato dalla divisa vera: nome piccolo ad arco,
   numero alto e stretto della stessa altezza per tutti. Le maglie sono **tutte grandi uguali** (taglie provate

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
-import { sub, type V3 } from "../src/components/scene/gl";
-import { Skeleton, type Pose } from "../src/components/scene/people-rig";
+import { existsSync, readFileSync } from "node:fs";
+import { cross, dot, norm, sub, type V3 } from "../src/components/scene/gl";
+import { Skeleton, clapHands, type Pose } from "../src/components/scene/people-rig";
 import { PEOPLE } from "../src/components/scene/people-list";
 
 /** intestazione di un file delle persone (public/scene/persone) */
@@ -15,7 +15,7 @@ const make = (slug: string) => {
   const rest = bones.map((_, i) => p.joints.slice(i * 3, i * 3 + 3) as V3);
   return { rest, tall: p.tall, body: new Skeleton({ bones, parent, rest }, p.tall) };
 };
-const calm: Pose = { crouch: 0, lean: 0, twist: 0, tilt: 0, walk: { phase: 0, size: 0 }, hands: [null, null], reach: 0, rope: 0, grip: [0, 0], look: { side: 0, up: 0 }, slope: [0, 0, 0] };
+const calm: Pose = { crouch: 0, lean: 0, twist: 0, tilt: 0, walk: { phase: 0, size: 0 }, hands: [null, null], reach: 0, rope: 0, clap: 0, grip: [0, 0], look: { side: 0, up: 0 }, slope: [0, 0, 0] };
 const far = (a: V3, b: V3) => Math.hypot(...sub(a, b));
 
 describe("le persone del banner", () => {
@@ -33,6 +33,37 @@ describe("le persone del banner", () => {
         for (const [a, b] of [["upperarm", "lowerarm"], ["lowerarm", "hand"], ["thigh", "calf"], ["calf", "foot"]])
           for (const s of ["l", "r"]) expect(far(body.joint(`${a}_${s}`), body.joint(`${b}_${s}`))).toBeCloseTo(long(`${a}_${s}`, `${b}_${s}`), 3);
         expect(body.matrices.every(Number.isFinite)).toBe(true);
+      }
+    }
+  });
+
+  it("ognuno ha il suo viso, e capelli che il disegno riesce a contare", () => {
+    for (const slug of PEOPLE) {
+      const { strands } = head(slug) as { strands: [number, number] };
+      expect(strands[0] * strands[1] * 2, slug).toBeLessThanOrEqual(65536);
+      expect(existsSync(`public/scene/persone/${slug}.webp`), slug).toBe(true);
+    }
+  });
+
+  it("applaudendo si toccano i palmi, non i dorsi", () => {
+    for (const slug of PEOPLE) {
+      const { body } = make(slug);
+      const hand = (side: "l" | "r") => {
+        const [wrist, index, pinky, middle] = ["hand", "index_01", "pinky_01", "middle_01"].map((b) => body.joint(`${b}_${side}`));
+        // la perpendicolare al palmo, dalla parte in cui si chiudono le dita
+        const palm = norm(cross(sub(pinky, wrist), sub(index, wrist)).map((v) => v * (side === "l" ? 1 : -1)) as V3);
+        return { palm, up: norm(sub(middle, wrist)), centre: wrist.map((v, i) => (v + middle[i]) / 2) as V3 };
+      };
+      for (const open of [0, 0.1, 0.2]) {
+        body.pose({ ...calm, reach: 1, clap: 1, hands: clapHands(open) });
+        const [l, r] = [hand("l"), hand("r")];
+        const between = norm(sub(r.centre, l.centre));
+        expect(dot(l.palm, between)).toBeGreaterThan(0.85);
+        expect(dot(r.palm, between)).toBeLessThan(-0.85);
+        expect(l.up[1]).toBeGreaterThan(0.4);
+        expect(r.up[1]).toBeGreaterThan(0.4);
+        // chiuse si toccano (una mano è spessa circa cinque centimetri), aperte sono staccate
+        expect(far(l.centre, r.centre)).toBeCloseTo(open * (body.k) + 0.048 * body.k, 1);
       }
     }
   });
