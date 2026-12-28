@@ -1,6 +1,6 @@
 import type { MatchView } from "@/lib/data/matches";
 import { formatDate, formatTime } from "@/lib/domain/format";
-import { publicMediaUrl } from "@/lib/media";
+import { teamLogo } from "@/lib/team-logo";
 
 /** Una partita nostra, ridotta a quello che serve alle scene. */
 export interface SceneGame {
@@ -32,7 +32,7 @@ export function sceneGames(matches: MatchView[], shortNames: Record<string, stri
         time: formatTime(m.start_time),
         home,
         opponent: shortNames[(home ? m.away_team_id : m.home_team_id) ?? ""] ?? m.opponent_name ?? "Avversari",
-        logo: publicMediaUrl(home ? m.away_team_logo : m.home_team_logo),
+        logo: teamLogo(home ? m.away_team_logo : m.home_team_logo)?.src ?? null,
         own: played ? m.own_score : null,
         opp: played ? m.opponent_score : null,
       };

@@ -17,7 +17,7 @@ import { getSeasonStandings } from "@/lib/data/standings";
 import { getTeamSeason } from "@/lib/data/teams";
 import { formatDate, formatTime } from "@/lib/domain/format";
 import { roundKey, roundLabel } from "@/lib/domain/rounds";
-import { publicMediaUrl } from "@/lib/media";
+import { teamLogo } from "@/lib/team-logo";
 
 // in build le gare del girone di ogni stagione; una gara nuova si genera alla prima visita
 export async function generateStaticParams({ params }: { params: { stagione: string } }) {
@@ -60,7 +60,7 @@ async function LeagueMatch({ params }: { params: Promise<{ stagione: string; par
     { id: m.away_team_id, name: names[m.away_team_id ?? ""] ?? m.away_name ?? "?", own: Boolean(m.away_is_own), logo: m.away_team_logo, href: m.awayHref, score: m.away_score, periods: m.away_periods, games: away?.games ?? [] },
   ];
   const periods = sides.flatMap((t) => (t.periods ?? []).map((points, i) => ({ team_id: t.id!, period: i + 1, points })));
-  const banner = (t: (typeof sides)[number]) => ({ name: t.name, own: t.own, score: done ? t.score : null, logo: t.own ? "/brand/logo.png" : publicMediaUrl(t.logo) });
+  const banner = (t: (typeof sides)[number]) => ({ name: t.name, own: t.own, score: done ? t.score : null, logo: t.own ? "/brand/logo.png" : (teamLogo(t.logo)?.src ?? null) });
 
   // le altre partite tra le due squadre nella stagione (andata, ritorno, playoff)
   const pair = new Set([m.home_team_id, m.away_team_id]);
