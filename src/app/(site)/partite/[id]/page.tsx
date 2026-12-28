@@ -13,13 +13,13 @@ import { PeriodScores, ScoreLine, matchSubtitle, statusLabel } from "@/component
 import { Court } from "@/components/scene/court";
 import { Room } from "@/components/scene/room";
 import { Icona } from "@/components/scene/icona";
-import { jerseyName } from "@/components/scene/jersey";
 import { Scoreboard } from "@/components/scene/scoreboard";
 import { BoxScore, TeamComparison } from "@/components/stats";
 import { Notice } from "@/components/ui";
 import { getMatchDetail, getMatchFlow, getSeasonMatches, type MatchView, type PlayerGameLine } from "@/lib/data/matches";
 import { ScoreFlowChart } from "@/components/score-flow";
-import { getSeasonRoster, type RosterEntry } from "@/lib/data/players";
+import { getSeasonRoster, getSeasonStaff, type RosterEntry } from "@/lib/data/players";
+import { bannerHelpers } from "@/lib/domain/squad";
 import { getFeaturedSeason, getSeasons } from "@/lib/data/seasons";
 import { getSeasonStandings, teamShortNames } from "@/lib/data/standings";
 import { getTeamSeason } from "@/lib/data/teams";
@@ -97,11 +97,11 @@ async function MatchContent({ params }: { params: Promise<{ id: string }> }) {
   const detail = await getMatchDetail(id);
   if (!detail) notFound();
   const { match: m, periods, playerLines, teamStats, mvpPlayerId } = detail;
-  const [flow, roster] = m.involves_own_team
-    ? await Promise.all([getMatchFlow(id), m.season_id ? getSeasonRoster(m.season_id) : []])
-    : [null, []];
+  const [flow, roster, staff] = m.involves_own_team
+    ? await Promise.all([getMatchFlow(id), m.season_id ? getSeasonRoster(m.season_id) : [], m.season_id ? getSeasonStaff(m.season_id) : []])
+    : [null, [], []];
   // chi può rimettere su il banner, se qualcuno lo butta giù
-  const helpers = roster.filter((p) => p.jersey_number && p.last_name && p.is_active !== false).map((p) => ({ nick: p.nickname ?? p.last_name!, name: jerseyName(p.player_slug ?? "", p.last_name!), number: p.jersey_number! }));
+  const helpers = bannerHelpers(roster, staff);
   const played = m.status === "played" || m.status === "forfeit";
   const preview = !played && m.involves_own_team ? await matchPreview(m) : null;
   const ownTeamId = m.home_is_own ? m.home_team_id : m.away_is_own ? m.away_team_id : null;

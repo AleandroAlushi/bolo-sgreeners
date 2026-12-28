@@ -1,7 +1,10 @@
 /** La rosa della stagione per le pagine Squadra: giocatori e staff. Funzioni pure. */
 import type { RosterBadge } from "@/components/player";
 import type { RosterGridItem } from "@/components/roster-grid";
-import type { RosterEntry } from "@/lib/data/players";
+import type { Helper } from "@/components/scene/banner";
+import { jerseyName } from "@/components/scene/jersey";
+import { PEOPLE } from "@/components/scene/people-list";
+import type { RosterEntry, StaffEntry } from "@/lib/data/players";
 
 /** I giocatori della stagione. "Nuovo" vale solo dalla seconda stagione in archivio in poi. */
 export function rosterItems(roster: RosterEntry[], seasonSlug: string, firstSeason: string | undefined): RosterGridItem[] {
@@ -37,4 +40,20 @@ export function staffPrint(role: string): string {
   if (/allenatore|coach/i.test(role)) return "Coach";
   if (/statistic/i.test(role)) return "Stats";
   return role.trim().split(/\s+/)[0] ?? "Staff";
+}
+
+/** Chi può rimettere su il banner della partita quando cade: giocatori e staff della stagione di cui c'è il modello 3D. */
+export function bannerHelpers(roster: RosterEntry[], staff: StaffEntry[]): Helper[] {
+  const players = activeRoster(roster).flatMap((p): Helper[] =>
+    p.player_slug && p.last_name && p.jersey_number && !p.staff_role
+      ? [{ slug: p.player_slug, nick: p.nickname ?? p.last_name, name: jerseyName(p.player_slug, p.last_name), number: p.jersey_number, away: p.away_until }]
+      : [],
+  );
+  const others = staff.flatMap((p): Helper[] => {
+    const slug = p.player_slug ?? p.slug;
+    if (!slug || !p.last_name) return [];
+    const name = jerseyName(slug, p.last_name);
+    return [{ slug, nick: name, name, role: staffPrint(p.role ?? "Staff") }];
+  });
+  return [...players, ...others.filter((s) => !players.some((p) => p.slug === s.slug))].filter((h) => PEOPLE.has(h.slug));
 }

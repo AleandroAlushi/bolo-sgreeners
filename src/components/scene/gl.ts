@@ -127,28 +127,42 @@ export function upload(gl: WebGL2RenderingContext, m: Mesh): Drawable {
   return { vao, count: m.i.length };
 }
 
-export function program(gl: WebGL2RenderingContext, vs: string, fs: string) {
+type Program = { p: WebGLProgram; u: (name: string) => WebGLUniformLocation | null };
+/** comincia a compilare; `check` dice com'è andata e, se la scheda non ha finito, la aspetta */
+function compile(gl: WebGL2RenderingContext, vs: string, fs: string) {
   const p = gl.createProgram()!;
-  for (const [type, src] of [
+  const parts = [
     [gl.VERTEX_SHADER, vs],
     [gl.FRAGMENT_SHADER, fs],
-  ] as const) {
-    const s = gl.createShader(type)!;
+  ].map(([type, src]) => {
+    const s = gl.createShader(type as number)!;
     gl.shaderSource(s, `#version 300 es\nprecision highp float;\nprecision highp sampler2DShadow;\n${src}`);
     gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) ?? "shader");
     gl.attachShader(p, s);
-  }
+    return s;
+  });
   gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) ?? "program");
-  const cache = new Map<string, WebGLUniformLocation | null>();
-  return {
-    p,
-    u: (name: string) => {
-      if (!cache.has(name)) cache.set(name, gl.getUniformLocation(p, name));
-      return cache.get(name)!;
-    },
+  const check = (): Program => {
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(parts.map((s) => gl.getShaderInfoLog(s)).find(Boolean) ?? gl.getProgramInfoLog(p) ?? "program");
+    const cache = new Map<string, WebGLUniformLocation | null>();
+    return {
+      p,
+      u: (name) => {
+        if (!cache.has(name)) cache.set(name, gl.getUniformLocation(p, name));
+        return cache.get(name)!;
+      },
+    };
   };
+  return { p, check };
+}
+export const program = (gl: WebGL2RenderingContext, vs: string, fs: string) => compile(gl, vs, fs).check();
+
+/** Come `program`, ma la compilazione va avanti mentre la scena si muove: niente scatto quando servono disegni nuovi. */
+export async function programs<K extends string>(gl: WebGL2RenderingContext, sources: Record<K, [string, string]>): Promise<Record<K, Program>> {
+  const ext = gl.getExtension("KHR_parallel_shader_compile");
+  const all = (Object.keys(sources) as K[]).map((k) => [k, compile(gl, sources[k][0], sources[k][1])] as const);
+  while (ext && !gl.isContextLost() && !all.every(([, c]) => gl.getProgramParameter(c.p, ext.COMPLETION_STATUS_KHR))) await new Promise((r) => setTimeout(r, 24));
+  return Object.fromEntries(all.map(([k, c]) => [k, c.check()])) as Record<K, Program>;
 }
 
 /** Il pallone di cuoio: cuciture incise e grana. p è il punto sulla sfera (raggio 1), nel suo sistema. */

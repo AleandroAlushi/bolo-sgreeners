@@ -28,7 +28,8 @@ test("rivivendo la partita pallone e telo restano al loro posto", () => {
   const view = { draw: (_w: number, _h: number, _c: number, _r: boolean, p: HangPose) => (pose = p) } as unknown as ClothView;
   const game = playBanner({
     parts: { host: { getBoundingClientRect: () => rect(0, 284) } as unknown as HTMLElement, ball: ball as unknown as HTMLElement, shade: { style } as unknown as HTMLElement, horizon: () => 262 },
-    cloth, view, crew: null, rod: 0.13, hook: 0.52, home: 0.42, calm: false, onFall() {}, onFixed() {},
+    cloth, view, crew: null, rod: 0.13, hook: 0.52, home: 0.42, calm: false, onCrack() {},
+      onFall() {}, onFixed() {},
   });
   game.resize(0);
   let [ballTop, clothTop, clothSide, lift] = [-9, -9, 0, 0];

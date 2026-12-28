@@ -7,3 +7,5 @@ icone/*: generate con scripts/scene/icons.mts
 resina, ringhiera, finestre: generate con scripts/scene/palestra.mts
 maglietta, maglietta-ombra: generate con scripts/scene/maglietta.mts
 fondale, grana: generati con scripts/scene/fondale.mts
+persone/*: generate con scripts/scene/persone; corpo, scheletro, tratti, pelle e scarpe di partenza da
+                     MakeHuman (makehumancommunity.org), CC0 (forme, colori e trame modificati)

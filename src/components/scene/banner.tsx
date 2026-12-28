@@ -5,7 +5,8 @@ import { Ball } from "./ball";
 import { STAGE, playBanner, type BannerGame } from "./banner-game";
 import { Cloth } from "./cloth";
 import { ClothView } from "./cloth-gl";
-import { Mannequins } from "./mannequin";
+import { Pace } from "./pace";
+import { People } from "./people";
 import { shirtArt } from "./shirt-art";
 import { useRevive } from "./use-revive";
 import { lessMotion } from "./use-scene";
@@ -185,14 +186,20 @@ async function print(canvas: HTMLCanvasElement, plain: BannerPrint) {
 /** Quello che il resto della pagina può chiedere al banner: far rimbalzare il pallone da un lato. */
 export type BannerControl = Pick<BannerGame, "kick">;
 
-/** Chi può rimettere su il banner quando cade: come si chiama, e nome e numero sulla sua maglia. */
+/** Chi può rimettere su il banner quando cade: come si chiama e che cosa c'è sulla sua maglia. */
 export interface Helper {
+  slug: string;
   nick: string;
   name: string;
-  number: string;
+  /** i giocatori hanno il numero, lo staff la maglietta bianca con il ruolo */
+  number?: string;
+  role?: string;
+  /** in viaggio fino a questa data: non è in palestra */
+  away?: string | null;
 }
 const pickPair = (all: Helper[]) => {
-  const left = [...all];
+  const today = new Date().toLocaleDateString("sv");
+  const left = all.filter((h) => !h.away || h.away < today);
   return [0, 1].flatMap(() => left.splice(Math.floor(Math.random() * left.length), 1));
 };
 
@@ -232,13 +239,14 @@ export function Banner({ children, home, helpers, control, ...data }: BannerPrin
     let gone = false;
     let cloth: Cloth | null = null;
     let view: ClothView | null = null;
-    let crew: Mannequins | null = null;
+    let crew: People | null = null;
+    let two: Helper[] = [];
     if (gl)
       try {
         cloth = new Cloth({ width: W, height: H, nx: 45, ny: 27, pins: [], rail: 3, slack: 0.024, stiff: 0.2, bar: true });
         cloth.settle(50);
         view = new ClothView(gl, cloth, { nylon: 1, rod: ROD, hook: HOOK, far: 4.6 });
-        crew = new Mannequins(gl);
+        crew = new People(gl);
       } catch (e) {
         console.warn("Telo 3D non disponibile", e);
         cloth = null;
@@ -248,6 +256,8 @@ export function Banner({ children, home, helpers, control, ...data }: BannerPrin
     // il testo piatto si vede solo se il telo non si può disegnare: mostrarlo nell'attesa era un lampo di rettangolo
     if (view) delete host.dataset.piatto;
     else host.dataset.piatto = "";
+    // se il telefono non sta dietro si disegnano meno pixel
+    const pace = new Pace([3, 2, 1.4], () => size());
     // finché il telo non è stampato si muove solo il pallone
     const game = playBanner({
       parts: {
@@ -263,15 +273,20 @@ export function Banner({ children, home, helpers, control, ...data }: BannerPrin
       hook: HOOK,
       home,
       calm: lessMotion(),
+      // al primo colpo sul chiodo si sceglie chi verrà: quando il banner cade è già pronto
+      onCrack: () => {
+        two = pickPair(people.current);
+        two.forEach((h, i) => {
+          const art = (worn: "davanti" | "dietro") => shirtArt({ kind: h.number ? "canotta" : "maglietta", name: h.name, number: h.number, role: h.role, worn });
+          void crew?.load(i, h.slug, Promise.all([art("davanti"), art("dietro")]).then(([front, back]) => ({ front, back })));
+        });
+      },
       onFall: () => {
         setFallen(true);
-        // due giocatori a caso: i manichini mettono la loro maglia
-        const two = pickPair(people.current);
         setPair(two);
-        void shirtArt({ kind: "canotta", name: "", number: null }).then((art) => !gone && crew?.plain(art));
-        [0, 1].forEach((i) => void shirtArt({ kind: "canotta", name: two[i]?.name ?? "Sgreeners", number: two[i]?.number ?? null }).then((art) => !gone && crew?.dress(i, art)));
       },
       onFixed: () => setFallen(false),
+      onFrame: (now) => (now === null ? pace.rest() : pace.tick(now)),
     });
     play.current = game;
 
@@ -279,10 +294,10 @@ export function Banner({ children, home, helpers, control, ...data }: BannerPrin
     art.width = 1400;
     art.height = Math.round((1400 * H) / W);
     const size = () => {
-      const d = Math.min(3, window.devicePixelRatio || 1);
+      const d = pace.ratio;
       const w = host.clientWidth;
       if (!w) return;
-      // dove c'è spazio la tela si allarga: i manichini entrano camminando dai lati
+      // dove c'è spazio la tela si allarga: chi rimette su il banner entra camminando dai lati
       const unit = w / STAGE.w;
       const extra = Math.max(0, Math.min(1.6, (document.documentElement.clientWidth - w) / 2 / unit));
       const [cw, ch] = [w + extra * 2 * unit, STAGE.h * unit];
@@ -316,6 +331,7 @@ export function Banner({ children, home, helpers, control, ...data }: BannerPrin
       clearTimeout(t);
       ro.disconnect();
       game.destroy();
+      crew?.destroy();
       canvas.remove();
       delete host.dataset.tela;
       gl?.getExtension("WEBGL_lose_context")?.loseContext();

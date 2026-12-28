@@ -313,6 +313,10 @@ export class ClothView {
     if (sharp) gl.texParameterf(gl.TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, 4);
   }
 
+  /** pixel della tela in altezza */
+  get tall() {
+    return this.gl.drawingBufferHeight;
+  }
   /** w, h: grandezza della tela in unità del telo; cy: altezza del centro della tela */
   draw(w: number, h: number, cy: number, withShadow = true, pose?: HangPose, also?: (camera: M4) => void) {
     const { gl, cloth } = this;
