@@ -89,6 +89,22 @@ I pannelli sono di vetro scuro: lasciano vedere `.fondale`, la palestra fuori fu
 L'immagine è **già sfocata** (`scripts/scene/fondale.mts`), quindi non serve `backdrop-filter`, che su
 molti telefoni fa scattare lo scorrimento. Il filo di luce sul bordo e la grana sono in `.pannello`.
 I pannelli con una tabella hanno il fondo pieno, perché la prima colonna resta ferma sopra le altre.
+L'unica eccezione è la barra in basso, piccola e con la pagina che le scorre dietro: lì la sfocatura è vera.
+
+### La barra in basso
+
+`Bar` in `bar.tsx`, la stessa per sito e admin (dal 29/12/2026, dal reel sulle barre "a isola"): staccata dal fondo, un vetro solo.
+
+- **Il vetro è scuro quanto basta** perché scritte e icone si leggano anche con una foto bianca dietro (almeno 4,5:1): non schiarirlo.
+- **Un movimento solo per volta.** Scendendo nella pagina si fa piccola e restano le icone; risalendo o toccandola si apre, una volta, e resta
+  aperta. Le scritte **non cambiano mai misura**: compaiono quando il vetro è già largo. Prima si vedevano piccole e poi crescevano, e
+  l'utente l'ha notato subito.
+- **Lente e pallone vanno insieme:** stessa molla, il pallone rotola sull'orlo, un giro per sezione. Il pallone che saltava è stato tolto.
+  La molla supera appena il punto d'arrivo: di più, la lente uscirebbe dal vetro.
+- Il dito può scorrere sulla barra e scegliere alzandolo; allontanandolo si annulla, in su e in giù scorre la pagina. Si apre sempre la
+  sezione che si vede accesa. I tocchi appena sotto o di fianco al vetro non aprono quello che c'è dietro.
+- Con gli effetti leggeri è lo stesso vetro, senza sfocatura e quasi pieno.
+- Quello che sta fermo in basso (banner dei cookie) parte da 6rem più l'area sicura.
 
 ### Il ponte e le lame
 

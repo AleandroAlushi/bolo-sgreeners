@@ -129,6 +129,10 @@ body {
 html {
   background: var(--sg-bg);
   -webkit-tap-highlight-color: transparent;
+  /* spostandosi con la tastiera, il comando scelto non finisce dietro la barra in basso del telefono */
+  @media (max-width: 47.99rem) {
+    scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+  }
 }
 
 body {

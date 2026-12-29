@@ -112,62 +112,135 @@
 .effetti-tasto[aria-checked="true"] i { background: var(--tinta-piena); }
 .effetti-tasto[aria-checked="true"] i::after { transform: translateX(1.125rem); }
 
-/* ---------- barra in basso ---------- */
+/* ---------- barra in basso (bar.tsx): un'isola di vetro staccata dal fondo, con la pagina che continua dietro ---------- */
 .barra {
+  /* quanto spazio prende la linea di casa dell'iPhone */
+  --sotto: env(safe-area-inset-bottom, 0px);
+  --p: var(--dito, var(--posto));
+  --orlo: 0.3125rem;
+  /* supera il punto d'arrivo di un niente: di più, da un capo all'altro la lente uscirebbe dal vetro */
+  --molla: linear(0, 0.19 8%, 0.6 20%, 0.87 32%, 0.98 44%, 1.012 56%, 1.008 70%, 1);
+  /* grande o piccola: vetro e icone si muovono insieme; le scritte non cambiano mai misura, compaiono quando c'è posto */
+  --apre: 300ms var(--ease-esce);
   position: fixed;
+  z-index: 40;
   inset-inline: 0;
   bottom: 0;
-  z-index: 40;
-  background: linear-gradient(#ffffff0d, transparent 60%), var(--sg-bg);
-  box-shadow: 0 -1px 0 #ffffff1c, 0 -14px 26px -14px #000;
+  padding: 0 0.75rem max(0.75rem, calc(var(--sotto) - 0.75rem));
+  pointer-events: none;
 }
+/* la pagina si scurisce appena verso il fondo: sotto la barra non restano righe tagliate a metà */
+.barra::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -1.25rem 0 0;
+  background: linear-gradient(transparent, color-mix(in srgb, var(--sg-bg) 62%, transparent) 62%, color-mix(in srgb, var(--sg-bg) 88%, transparent));
+}
+/* i tocchi appena sotto o di fianco al vetro si fermano qui: non aprono quello che c'è dietro */
+.barra::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: auto;
+}
+.barra[data-piccola]::after { top: 0.6rem; }
 .barra ul {
   position: relative;
   display: flex;
-  max-width: 32rem;
+  max-width: 27rem;
+  height: 4rem;
   margin-inline: auto;
+  padding: var(--orlo);
+  pointer-events: auto;
+  /* di lato il dito sceglie la sezione, in su e in giù scorre la pagina */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
-.barra li {
-  flex: 1 1 0;
+/* il vetro */
+.barra .barra-fondo {
+  position: absolute;
+  inset: 0;
+  border-radius: 1.5rem;
+  pointer-events: none;
+  transform-origin: 50% 100%;
+  transition: transform var(--apre);
+  /* scuro quanto basta: sopra una foto bianca le scritte si leggono ancora */
+  background: linear-gradient(#ffffff1f, #ffffff08 42%, #ffffff00 70%, #ffffff0f), color-mix(in srgb, var(--penombra) 66%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(1.7);
+  backdrop-filter: blur(16px) saturate(1.7);
+  box-shadow: 0 18px 34px -12px #000c, 0 3px 10px #0007;
 }
+/* l'orlo: un filo di luce, più forte sopra, azzurro a sinistra e arancio a destra */
+.barra-fondo::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.25px;
+  background: linear-gradient(#ffffffb3, #ffffff26 34%, #ffffff0d 62%, #ffffff59), linear-gradient(90deg, #62cdee, #7ddb5f 50%, #f9902a);
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: 0.8;
+}
+/* lente e pallone sono larghi una sezione e seguono --p con la stessa molla: il pallone rotola, un giro per sezione */
+:is(.barra-luce, .barra-palla) {
+  position: absolute;
+  left: var(--orlo);
+  width: calc((100% - 2 * var(--orlo)) / var(--n));
+  translate: calc(var(--p) * 100%) 0;
+  transition: translate 480ms var(--molla), scale 220ms var(--ease-esce);
+}
+.barra-luce { inset-block: var(--orlo); }
+/* la lente: vetro più chiaro della tinta del sito, che scivola e si allunga come una goccia */
+.barra-luce span {
+  position: absolute;
+  inset: 0;
+  /* non più tondo di così: la scritta accesa uscirebbe dalla curva */
+  border-radius: 1.1875rem;
+  background: radial-gradient(90% 70% at 50% 112%, color-mix(in srgb, var(--tinta-piena) 46%, transparent), transparent), linear-gradient(#ffffff38, #ffffff14);
+  box-shadow: inset 0 1px 0 #ffffff80, inset 0 0 0 1px #ffffff24, 0 4px 14px -4px color-mix(in srgb, var(--tinta-piena) 60%, transparent);
+  animation: barra-goccia 480ms var(--ease-esce);
+}
+@keyframes barra-goccia {
+  0% { transform: none; }
+  30% { transform: scale(1.1, 0.92); }
+  62% { transform: scale(0.985, 1.02); }
+  100% { transform: none; }
+}
+.barra-palla { top: -8px; display: grid; justify-items: center; }
+.barra-palla .palla { rotate: calc(var(--p) * 360deg); transition: rotate 480ms var(--molla); }
+/* sotto il dito la lente si gonfia un po'; quando il dito scorre, lente e pallone gli stanno attaccati */
+.barra[data-tocco] .barra-luce { scale: 1.06 1.1; }
+.barra[data-scorre] :is(.barra-luce, .barra-palla, .palla) { transition-duration: 130ms; transition-timing-function: ease-out; }
+/* le sezioni */
+.barra li:not(.barra-fondo) { position: relative; flex: 1 1 0; min-width: 0; transition: transform var(--apre); }
 .barra a {
   display: flex;
+  height: 100%;
   flex-direction: column;
   align-items: center;
-  gap: 0.2rem;
-  padding: 0.85rem 0 0.5rem;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  line-height: 1;
-  color: var(--sg-muted);
-  transition: color 160ms, transform 140ms var(--ease-esce);
+  justify-content: center;
+  gap: 0.3rem;
+  color: #dfeae3;
+  transition: color 160ms;
 }
-.barra a:active {
-  transform: scale(0.95);
-}
-.barra a[aria-current] {
-  color: var(--sg-text);
-}
-.barra .barra-palla {
-  position: absolute;
-  top: -7px;
-  left: 0;
-  width: 20%;
-  display: grid;
-  justify-items: center;
-  pointer-events: none;
-  transition: transform 380ms cubic-bezier(0.45, 0.05, 0.55, 0.95);
-}
-.barra-palla span {
-  animation: barra-salto 560ms both;
-}
-@keyframes barra-salto {
-  0% { transform: none; animation-timing-function: var(--sale); }
-  34% { transform: translateY(-26px) rotate(140deg); animation-timing-function: var(--cade); }
-  68% { transform: rotate(280deg); animation-timing-function: var(--sale); }
-  84% { transform: translateY(-6px) rotate(320deg); animation-timing-function: var(--cade); }
-  100% { transform: rotate(360deg); }
-}
+.barra a[data-accesa] { color: #fff; }
+.barra a:focus-visible { outline-offset: -3px; border-radius: 1.1875rem; }
+.barra a > svg { transition: transform var(--apre); }
+.barra-nome { font-size: clamp(0.8125rem, 4vw, 1rem); line-height: 0.9; letter-spacing: 0.02em; white-space: nowrap; transition: opacity 160ms 130ms; }
+/* scendendo nella pagina si fa piccola: il vetro si stringe, le icone lo seguono verso il centro, le scritte spariscono subito */
+.barra[data-piccola] .barra-fondo { transform: scale(0.84); }
+.barra[data-piccola] li:not(.barra-fondo) { transform: translateX(calc((var(--i) - (var(--n) - 1) / 2) * -16%)); }
+.barra[data-piccola] a > svg { transform: translateY(0.9rem) scale(0.94); }
+.barra[data-piccola] .barra-nome { opacity: 0; transition: opacity 90ms; }
+
+/* telefoni che faticano, o chi ha chiesto meno trasparenze: lo stesso vetro senza sfocatura, quasi pieno */
+:root[data-effetti="leggeri"] .barra .barra-fondo { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: color-mix(in srgb, var(--penombra) 97%, transparent); }
+@media (prefers-reduced-transparency: reduce) { .barra .barra-fondo { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background-color: var(--penombra) !important; } }
 
 /* ---------- menu laterale ---------- */
 .menu-apri {
