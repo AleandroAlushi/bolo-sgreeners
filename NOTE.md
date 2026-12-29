@@ -69,6 +69,7 @@ Si leggono **solo quando il lavoro riguarda quell'argomento**. Una decisione nuo
 - **In primo piano** le foto di partita e i video veri; le caricature in profili e sorprese.
 - **Chi fa cosa:** Hallmark per lo stile (su misura, non uno dei suoi temi pronti); Emil Kowalski per tocco, gesti e movimenti di ogni giorno; genjutsu `cast` solo per i pochi momenti spettacolari; Hairline per il ponte; unslop-anything per il voto e il controllo finale. Non usare genjutsu `bunshin` (consuma moltissimo). Non usare insieme a Hallmark la skill `frontend-design` (doppione). Le skill stanno in `.claude/skills/` (versioni in `VERSIONI.txt`), solo in locale. Se due skill si contraddicono, vale questa pagina.
 - **Stemmi delle squadre (28/12/2026):** riempiono tutto il tondo, senza quadrati dentro cerchi bianchi (chiesto dall'utente). Una squadra nuova va aggiunta in `scripts/stemmi/ritaglia.py`: regole in `docs/DESIGN_SYSTEM.md`.
+- **Barra in basso a isola (29/12/2026):** scelta dall'utente da un reel, al posto della barra piena. Provata anche a cinque lame colorate come dietro al ponte: carina ma troppo colorata, scartata. Il pallone rotola insieme alla lente: quello che saltava non gli piaceva. Regole in `docs/DESIGN_SYSTEM.md`.
 - **Punteggi nelle righe delle partite (26/12/2026):** verde chi vince, rosso chi perde (`RowScore` in `match.tsx`).
 - Il restyling è online dal 26/12/2026 (PR #110).
 

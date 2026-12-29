@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useSyncExternalStore, type ReactNode } from "react";
+import { useSyncExternalStore } from "react";
+import { Bar, type BarItem } from "./bar";
 import { IconArchive, IconMessage } from "./icons";
 import { NavBridge, NavHoop, NavJersey, NavPodium, NavShots } from "./nav-icons";
-import { Ball } from "./scene/ball";
 import { cx } from "./ui";
 
 const SEASON_SECTIONS = ["calendario", "classifica", "squadra", "statistiche"] as const;
@@ -53,36 +53,14 @@ export function BottomNav({ seasonSlug }: { seasonSlug: string | null }) {
 export function BottomNavView({ seasonSlug, pathname: given }: { seasonSlug: string | null; pathname: string }) {
   const pathname = useKnownPath(given);
   const base = seasonBase(pathname, seasonSlug);
-  const items: { href: string; label: string; icon: ReactNode; match: (p: string) => boolean }[] = [
+  const items: (BarItem & { match: (p: string) => boolean })[] = [
     { href: "/", label: "Home", icon: <NavBridge />, match: (p) => p === "/" },
     { href: `${base}/calendario`, label: "Partite", icon: <NavHoop />, match: (p) => p.endsWith("/calendario") || p.includes("/giornate") || p.startsWith("/partite") },
     { href: `${base}/classifica`, label: "Classifica", icon: <NavPodium />, match: (p) => p.includes("/classifica") },
     { href: `${base}/statistiche`, label: "Stats", icon: <NavShots />, match: (p) => p.endsWith("/statistiche") },
     { href: `${base}/squadra`, label: "Squadra", icon: <NavJersey />, match: (p) => p.startsWith("/giocatori") || p.includes("/squadra") },
   ];
-  const active = items.findIndex((it) => it.match(pathname));
-  return (
-    <nav aria-label="Navigazione principale" className="barra pb-safe md:hidden">
-      <ul>
-        {/* il pallone salta sulla sezione aperta: "key" fa ripartire il salto a ogni cambio */}
-        {active >= 0 && (
-          <li aria-hidden className="barra-palla" style={{ transform: `translateX(${active * 100}%)` }}>
-            <span key={active}>
-              <Ball size={14} />
-            </span>
-          </li>
-        )}
-        {items.map((it, i) => (
-          <li key={it.label}>
-            <Link href={it.href} aria-current={i === active ? "page" : undefined} data-verso={active < 0 || i === active ? undefined : i > active ? "avanti" : "indietro"}>
-              {it.icon}
-              {it.label}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  );
+  return <Bar name="Navigazione principale" items={items} active={items.findIndex((it) => it.match(pathname))} path={pathname} ball />;
 }
 
 export function TopNavLinks({ seasonSlug }: { seasonSlug: string | null }) {

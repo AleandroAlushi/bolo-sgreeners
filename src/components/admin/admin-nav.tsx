@@ -2,11 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { Bar, type BarItem } from "../bar";
 import { IconCalendar, IconClock, IconHome, IconImage, IconUsers } from "../icons";
 import { MenuArt, type ArtName } from "../scene/menu-art";
 import { Drawer } from "../scene/side-menu";
-import { cx } from "../ui";
 
 /**
  * Menu dell'area admin: a gruppi nella colonna a sinistra (computer), barra in basso e menu da sinistra sul telefono.
@@ -109,27 +108,14 @@ export function AdminMenu({ isAdmin }: { isAdmin: boolean }) {
 /** Telefono: barra in basso con le pagine di tutti i giorni. */
 export function AdminBar({ isAdmin }: { isAdmin: boolean }) {
   const path = usePathname();
-  const items: { href: string; label: string; icon: ReactNode; adminOnly?: boolean }[] = [
-    { href: "/admin", label: "Oggi", icon: <IconHome /> },
-    { href: "/admin/partite", label: "Partite", icon: <IconCalendar />, adminOnly: true },
-    { href: LIVE, label: "Live", icon: <IconClock /> },
-    { href: "/admin/grafiche", label: "Grafiche", icon: <IconImage /> },
-    { href: "/admin/giocatori", label: "Giocatori", icon: <IconUsers />, adminOnly: true },
-  ];
-  return (
-    <nav aria-label="Area admin" className="barra pb-safe md:hidden">
-      <ul>
-        {items
-          .filter((i) => isAdmin || !i.adminOnly)
-          .map((i) => (
-            <li key={i.href}>
-              <Link href={i.href} aria-current={active(path, i.href) ? "page" : undefined} className={cx(i.href === LIVE && "!text-loss")}>
-                {i.icon}
-                {i.label}
-              </Link>
-            </li>
-          ))}
-      </ul>
-    </nav>
-  );
+  const items = (
+    [
+      { href: "/admin", label: "Oggi", icon: <IconHome /> },
+      { href: "/admin/partite", label: "Partite", icon: <IconCalendar />, adminOnly: true },
+      { href: LIVE, label: "Live", icon: <IconClock />, className: "!text-loss" },
+      { href: "/admin/grafiche", label: "Grafiche", icon: <IconImage /> },
+      { href: "/admin/giocatori", label: "Giocatori", icon: <IconUsers />, adminOnly: true },
+    ] satisfies (BarItem & { adminOnly?: boolean })[]
+  ).filter((i) => isAdmin || !i.adminOnly);
+  return <Bar name="Area admin" items={items} active={items.findIndex((i) => active(path, i.href))} path={path} />;
 }
