@@ -7,6 +7,7 @@ Il README rimanda alla documentazione (`docs/`, `CONTRIBUTING.md`); qui ci sono 
 
 - Si parla in **italiano**. Ogni modifica va su un ramo, poi PR su GitHub (`AleandroAlushi/bolo-sgreeners`), poi controllo di Vercel, poi **squash merge**. Il merge si fa solo con l'ok dell'utente.
 - **`main` è protetto** (dal 23/11/2026): serve una PR con un'approvazione. Le PR aperte dall'account dell'utente le unisce Claude con `gh pr merge <n> --squash --admin --delete-branch`, dopo l'ok in chat (la regola è nelle impostazioni di Claude Code dell'utente).
+- **Controlli automatici** (dal 2/1/2027): a ogni PR la GitHub Action "Controlli" lancia tipi, lint e test. Il merge con `--admin` salta anche questi: prima si guarda con `gh pr checks <n>` che siano verdi.
 - **Collaboratore:** Federico Hrvatin "Chicco" (`federico53`). Le sue PR le approva l'utente. Regole per chi contribuisce in `CONTRIBUTING.md`.
 - Sito: https://bolo-sgreeners.vercel.app. Database: Supabase (piano gratuito).
 - Le migration in `supabase/migrations/` partono da sole al merge (GitHub Action "Database Supabase").
