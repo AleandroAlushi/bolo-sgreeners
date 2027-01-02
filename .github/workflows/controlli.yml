@@ -1,0 +1,52 @@
+# Controlla il codice da solo a ogni pull request e a ogni modifica di main: gli stessi controlli di
+# `npm run check` (tipi, lint, test), uno per riga, così si vede subito quale non passa.
+# Non usa secrets e non tocca il database: funziona anche sulle PR di chi collabora.
+# A mano: GitHub → Actions → "Controlli" → Run workflow.
+name: Controlli
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# un push nuovo sullo stesso ramo ferma il controllo vecchio
+concurrency:
+  group: controlli-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  controlli:
+    name: Tipi, lint e test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      # --ignore-scripts: i pacchetti non eseguono programmi propri durante l'installazione
+      - name: Installa le dipendenze
+        id: installa
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      # i controlli partono tutti, anche se uno non passa
+      - name: Tipi (typecheck)
+        if: ${{ !cancelled() && steps.installa.outcome == 'success' }}
+        run: npm run typecheck
+
+      - name: Stile e errori comuni (lint)
+        if: ${{ !cancelled() && steps.installa.outcome == 'success' }}
+        run: npm run lint
+
+      - name: Test
+        if: ${{ !cancelled() && steps.installa.outcome == 'success' }}
+        run: npm run test

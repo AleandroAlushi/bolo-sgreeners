@@ -16,10 +16,12 @@ pull request e da un controllo prima di andare online.
    ```
 3. Fai push del ramo e apri una pull request verso `main`. Scrivi in italiano cosa cambia e come
    provarlo.
-4. Vercel crea in automatico un **sito di prova** per la PR (il link compare nella PR).
+4. GitHub rilancia da solo gli stessi controlli (Action "Controlli"): accanto alla PR compare una
+   spunta verde se passano, una ✗ rossa se no. Con la ✗ non si fa il merge: si corregge e si rifà push.
+5. Vercel crea in automatico un **sito di prova** per la PR (il link compare nella PR).
    ⚠️ Il sito di prova legge i **dati veri** di produzione: non usarlo per fare prove che scrivono
    nel database.
-5. `main` è protetto: serve **l'approvazione di Aleandro** prima del merge. Il merge è sempre
+6. `main` è protetto: serve **l'approvazione di Aleandro** prima del merge. Il merge è sempre
    *squash* (tutti i commit della PR diventano uno solo).
 
 ### Cosa succede al merge
